@@ -42,11 +42,11 @@ It shows you how much time you spend on your phone, then gently reminds you. If 
 
 <div align="center">
 
-<img src="docs/media/14-mockup-main.png" alt="IRL home, tasks and rewards screens" width="100%">
+<img src="docs/media/6-irl-mockup-main.png" alt="IRL home, tasks and rewards screens" width="100%">
 
 <br>
 
-<img src="docs/media/15-mockup-more.png" alt="IRL settings, appearance and task history" width="100%">
+<img src="docs/media/3-irl-mockup-more.png" alt="IRL settings, appearance and task history" width="100%">
 
 </div>
 
@@ -54,7 +54,7 @@ It shows you how much time you spend on your phone, then gently reminds you. If 
 
 <div align="center">
 
-<img src="docs/media/10-notification.png" alt="An IRL screen time reminder with a meme" width="70%">
+<img src="docs/media/4-irl-notification.png" alt="An IRL screen time reminder with a meme" width="80%">
 
 </div>
 
@@ -147,3 +147,4 @@ The memes in Chaotic mode keep their own licenses. You can find them listed in t
 Made with care for people who want their time back.
 
 </div>
+
