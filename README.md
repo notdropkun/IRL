@@ -32,7 +32,7 @@ It shows you how much time you spend on your phone, then gently reminds you. If 
 
 <div align="center">
 
-<img src="docs/media/irl-demo.gif" alt="IRL app demo" width="260">
+<img src="docs/media/17-irl-demo.gif" alt="IRL app demo" width="260">
 
 </div>
 
@@ -42,11 +42,11 @@ It shows you how much time you spend on your phone, then gently reminds you. If 
 
 <div align="center">
 
-<img src="docs/media/mockup-main.png" alt="IRL home, tasks and rewards screens" width="100%">
+<img src="docs/media/14-mockup-main.png" alt="IRL home, tasks and rewards screens" width="100%">
 
 <br>
 
-<img src="docs/media/mockup-more.png" alt="IRL settings, appearance and task history" width="100%">
+<img src="docs/media/15-mockup-more.png" alt="IRL settings, appearance and task history" width="100%">
 
 </div>
 
@@ -54,7 +54,7 @@ It shows you how much time you spend on your phone, then gently reminds you. If 
 
 <div align="center">
 
-<img src="docs/media/notification.png" alt="An IRL screen time reminder with a meme" width="70%">
+<img src="docs/media/10-notification.png" alt="An IRL screen time reminder with a meme" width="70%">
 
 </div>
 
