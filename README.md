@@ -28,6 +28,38 @@ It shows you how much time you spend on your phone, then gently reminds you. If 
 
 ---
 
+## See it in action
+
+<div align="center">
+
+<img src="docs/media/irl-demo.gif" alt="IRL app demo" width="260">
+
+</div>
+
+---
+
+## Inside the app
+
+<div align="center">
+
+<img src="docs/media/mockup-main.png" alt="IRL home, tasks and rewards screens" width="100%">
+
+<br>
+
+<img src="docs/media/mockup-more.png" alt="IRL settings, appearance and task history" width="100%">
+
+</div>
+
+### Reminders that feel human
+
+<div align="center">
+
+<img src="docs/media/notification.png" alt="An IRL screen time reminder with a meme" width="70%">
+
+</div>
+
+---
+
 ## What you get
 
 ### See your time clearly
