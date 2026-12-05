@@ -1,6 +1,6 @@
 <div align="center">
 
-<h1><img src="docs/media/irl-logo.svg" alt="IRL logo" width="52" align="middle"> IRL</h1>
+<h1><img src="docs/media/irl-app-icon-mint.svg" alt="IRL logo" width="52" align="middle"> IRL</h1>
 
 ### Put the phone down. Go live your life.
 
