@@ -1,6 +1,6 @@
 # IRL premium recovery
 
-The current installable candidate is the [Creator APK](../artifacts/IRL-2.0-Ranked-Creator.apk). It includes the Ranked reveal and progress fixes, task confirmations and expiry, returning mascot greetings, and guided onboarding.
+The current installable candidate is the [Creator APK](../artifacts/IRL-2.0-Dialog-Creator.apk). It includes native dialog motion, the Ranked reveal and progress fixes, task confirmations and expiry, returning mascot greetings, and guided onboarding.
 
 ## Recovery checkpoint
 
@@ -98,4 +98,12 @@ Five warmed, unrecorded sweeps of each signed build on the same Android 14 AVD p
 | Current Ranked Creator | 36 ms | 34–40 ms | 77 of 188 |
 | Selection graphics layer | 40 ms | 32–42 ms | 74 of 183 |
 
-Both Perfetto traces recorded zero losses and zero low-memory kills. Each recorded eight frames with an app deadline miss. The experiment cut mean Compose measure-and-layout time from 2.37 to 2.28 ms, while mean RenderThread drawing rose from 9.93 to 11.36 ms and buffer swap rose from 5.59 to 6.72 ms. These are nested slices from one trace per build. The result gives no consistent frame-pacing benefit, so the experiment was reverted and the Ranked Creator remains the installable candidate. The tracing also flagged prediction errors on both emulator runs. Physical-device frame timing remains unverified. [Baseline trace analysis](../artifacts/verification/premium-recovery/trace-dock-layer-baseline.log) · [Experiment trace analysis](../artifacts/verification/premium-recovery/trace-dock-layer-candidate.log)
+Both Perfetto traces recorded zero losses and zero low-memory kills. Each recorded eight frames with an app deadline miss. The experiment cut mean Compose measure-and-layout time from 2.37 to 2.28 ms, while mean RenderThread drawing rose from 9.93 to 11.36 ms and buffer swap rose from 5.59 to 6.72 ms. These are nested slices from one trace per build. The result gives no consistent frame-pacing benefit, so the experiment was reverted. The tracing also flagged prediction errors on both emulator runs. Physical-device frame timing remains unverified. [Baseline trace analysis](../artifacts/verification/premium-recovery/trace-dock-layer-baseline.log) · [Experiment trace analysis](../artifacts/verification/premium-recovery/trace-dock-layer-candidate.log)
+
+## Dialog motion
+
+IRL’s shared native dialog uses a 200 ms fade-in with a slight scale change and a 140 ms fade-out. Reduce motion selects a window style with neither animation. The shared component continues using Compose’s native Android dialog for focus, Back, outside-tap dismissal and keyboard behavior. [Android dialog](https://developer.android.com/develop/ui/compose/components/dialog) · [Window animation API](https://developer.android.com/reference/android/view/Window.html#setWindowAnimations(int))
+
+The ordinary build passed 31 Android tests and 80 JVM tests. The new test switches the window style while a dialog is open, checks the typed draft remains, then verifies one dismissal. Lint reported zero errors, 22 warnings and three hints with the documented detector workaround. [Android tests](../artifacts/verification/premium-recovery/dialog-motion-instrumentation.log) · [Build and lint](../artifacts/verification/premium-recovery/dialog-motion-build.log)
+
+The exact signed optimized APK ran on the disposable Android 14 AVD with system animation scales held at 1. The task editor showed intermediate fade frames at opening and closing in standard mode. With Reduce motion on, the same preset patch crossed the transition in one intermediate recorded frame. Back dismissed the editor in both modes. Tapping outside closed it, and the keyboard and timer preset still saved a task. Ranked’s share preview also opened and dismissed with Back. The APK was built from `7e9da1a989972c058551d3585b0fae29474a12df` and has SHA-256 `7ba666648db426f2d1d9e03a5db9ef362b5ab54f7f96b4c3914c0677b2830fc3`. [Standard motion video](../artifacts/verification/premium-recovery/dialog-motion-standard.webm) · [Reduced motion video](../artifacts/verification/premium-recovery/dialog-motion-reduced.webm) · [Frame samples](../artifacts/verification/premium-recovery/dialog-motion-frame-comparison.log) · [Installed APK checks](../artifacts/verification/premium-recovery/dialog-motion-optimized-ui.log)
