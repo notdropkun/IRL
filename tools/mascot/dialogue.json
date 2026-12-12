@@ -1,0 +1,904 @@
+{
+  "dialogue": [
+    {
+      "id": "welcome_intro",
+      "trigger": "onboarding_welcome",
+      "filename": "welcome_intro.wav",
+      "subtitle": "I’m IRL. I keep an eye on your screen time so you can get back to whatever you picked up the phone to do. Yes, even if you’ve forgotten.",
+      "expression": "smile",
+      "gesture": "nod",
+      "voice_status": "planned"
+    },
+    {
+      "id": "onboarding_awareness",
+      "trigger": "onboarding_awareness",
+      "filename": "onboarding_awareness.wav",
+      "subtitle": "Home shows your measured app time and your goal. Somewhere in there is the thing you meant to do.",
+      "expression": "neutral",
+      "gesture": "point",
+      "voice_status": "planned"
+    },
+    {
+      "id": "onboarding_tasks",
+      "trigger": "onboarding_tasks",
+      "filename": "onboarding_tasks.wav",
+      "subtitle": "Name a task and pick five, fifteen, or thirty minutes. I’ll keep time. You do the interesting bit.",
+      "expression": "smile",
+      "gesture": "nod",
+      "voice_status": "planned"
+    },
+    {
+      "id": "onboarding_rewards",
+      "trigger": "onboarding_rewards",
+      "filename": "onboarding_rewards.wav",
+      "subtitle": "Ranked tracks progress against your own goals. A steady week beats one heroic Tuesday.",
+      "expression": "smile",
+      "gesture": "shrug",
+      "voice_status": "planned"
+    },
+    {
+      "id": "onboarding_settings",
+      "trigger": "onboarding_settings",
+      "filename": "onboarding_settings.wav",
+      "subtitle": "Settings is where you tune reminders, change the look, or mute me. I’ll try not to take it personally.",
+      "expression": "squint",
+      "gesture": "point",
+      "voice_status": "planned"
+    },
+    {
+      "id": "onboarding_permissions",
+      "trigger": "onboarding_permissions",
+      "filename": "onboarding_permissions.wav",
+      "subtitle": "Android decides which doors I can use. I’ll explain each one before we knock.",
+      "expression": "neutral",
+      "gesture": "nod",
+      "voice_status": "planned"
+    },
+    {
+      "id": "permission_usage",
+      "trigger": "permission_usage_access",
+      "filename": "permission_usage.wav",
+      "subtitle": "Usage access lets me measure how long apps stay on screen. I don’t read what’s inside them. Android Settings is ready when you are.",
+      "expression": "neutral",
+      "gesture": "point",
+      "voice_status": "planned"
+    },
+    {
+      "id": "permission_usage_declined",
+      "trigger": "permission_usage_declined",
+      "filename": "permission_usage_declined.wav",
+      "subtitle": "No usage access, no measured app time. You can keep going and change that choice later.",
+      "expression": "neutral",
+      "gesture": "shrug",
+      "voice_status": "planned"
+    },
+    {
+      "id": "permission_notifications",
+      "trigger": "permission_notifications",
+      "filename": "permission_notifications.wav",
+      "subtitle": "Allow notifications for screen-time check-ins and task timers. Leaving them off is fine too.",
+      "expression": "neutral",
+      "gesture": "nod",
+      "voice_status": "planned"
+    },
+    {
+      "id": "permission_notifications_declined",
+      "trigger": "permission_notifications_declined",
+      "filename": "permission_notifications_declined.wav",
+      "subtitle": "Notifications can stay off. Your timers and tracking choices are still yours to manage.",
+      "expression": "smile",
+      "gesture": "shrug",
+      "voice_status": "planned"
+    },
+    {
+      "id": "permission_precise_alarms",
+      "trigger": "permission_precise_reminders",
+      "filename": "permission_precise_alarms.wav",
+      "subtitle": "Precise reminders help task timers ring closer to schedule. That one’s optional.",
+      "expression": "neutral",
+      "gesture": "point",
+      "voice_status": "planned"
+    },
+    {
+      "id": "permission_battery",
+      "trigger": "permission_battery_settings",
+      "filename": "permission_battery.wav",
+      "subtitle": "Android may delay reminders in the background. Battery settings let you choose how much leeway IRL gets.",
+      "expression": "neutral",
+      "gesture": "shrug",
+      "voice_status": "planned"
+    },
+    {
+      "id": "tab_home",
+      "trigger": "tab_home",
+      "filename": "tab_home.wav",
+      "subtitle": "Home has today’s measured time, your goal, and the next useful thing. Conveniently, all three fit on one screen.",
+      "expression": "smile",
+      "gesture": "point",
+      "voice_status": "planned"
+    },
+    {
+      "id": "tab_tasks",
+      "trigger": "tab_tasks",
+      "filename": "tab_tasks.wav",
+      "subtitle": "Tasks keeps a name and a timer together. Turns out a plan is easier to find when it has a label.",
+      "expression": "smile",
+      "gesture": "point",
+      "voice_status": "planned"
+    },
+    {
+      "id": "tab_ranked",
+      "trigger": "tab_ranked",
+      "filename": "tab_ranked.wav",
+      "subtitle": "Ranked compares your progress with your own history. The algorithm can sit this one out.",
+      "expression": "squint",
+      "gesture": "point",
+      "voice_status": "planned"
+    },
+    {
+      "id": "tab_settings",
+      "trigger": "tab_settings",
+      "filename": "tab_settings.wav",
+      "subtitle": "Settings handles your reminders, app choices, appearance, and whether you want my commentary.",
+      "expression": "neutral",
+      "gesture": "point",
+      "voice_status": "planned"
+    },
+    {
+      "id": "tutorial_skip",
+      "trigger": "tutorial_skip",
+      "filename": "tutorial_skip.wav",
+      "subtitle": "Already got it? Skip the tour. I’ll be right here, in the metaphorical sense.",
+      "expression": "smile",
+      "gesture": "shrug",
+      "voice_status": "planned"
+    },
+    {
+      "id": "tutorial_replay",
+      "trigger": "tutorial_replay",
+      "filename": "tutorial_replay.wav",
+      "subtitle": "The tour is ready whenever you want the scenic route again.",
+      "expression": "smile",
+      "gesture": "nod",
+      "voice_status": "planned"
+    },
+    {
+      "id": "return_morning_a",
+      "trigger": "return_morning",
+      "filename": "return_morning_a.wav",
+      "subtitle": "Morning. The feed started early. Ambitious of it.",
+      "expression": "smile",
+      "gesture": "tilt",
+      "voice_status": "planned"
+    },
+    {
+      "id": "return_morning_b",
+      "trigger": "return_morning",
+      "filename": "return_morning_b.wav",
+      "subtitle": "Good morning. We could give the day a head start.",
+      "expression": "smile",
+      "gesture": "nod",
+      "voice_status": "planned"
+    },
+    {
+      "id": "return_afternoon_a",
+      "trigger": "return_afternoon",
+      "filename": "return_afternoon_a.wav",
+      "subtitle": "Afternoon. The feed is still available for meetings that could have been a walk.",
+      "expression": "squint",
+      "gesture": "tilt",
+      "voice_status": "planned"
+    },
+    {
+      "id": "return_afternoon_b",
+      "trigger": "return_afternoon",
+      "filename": "return_afternoon_b.wav",
+      "subtitle": "Welcome back. What are we actually here to do?",
+      "expression": "neutral",
+      "gesture": "nod",
+      "voice_status": "planned"
+    },
+    {
+      "id": "return_evening_a",
+      "trigger": "return_evening",
+      "filename": "return_evening_a.wav",
+      "subtitle": "Evening. The scroll can end on a cliffhanger.",
+      "expression": "smile",
+      "gesture": "tilt",
+      "voice_status": "planned"
+    },
+    {
+      "id": "return_evening_b",
+      "trigger": "return_evening",
+      "filename": "return_evening_b.wav",
+      "subtitle": "I had a word with the feed. It said this time would be different. Adorable.",
+      "expression": "squint",
+      "gesture": "shrug",
+      "voice_status": "planned"
+    },
+    {
+      "id": "return_night_a",
+      "trigger": "return_night",
+      "filename": "return_night_a.wav",
+      "subtitle": "Quiet hours for most of the world. The feed missed the memo.",
+      "expression": "neutral",
+      "gesture": "tilt",
+      "voice_status": "planned"
+    },
+    {
+      "id": "return_night_b",
+      "trigger": "return_night",
+      "filename": "return_night_b.wav",
+      "subtitle": "Still up? I’ll keep this brief. What did you come here for?",
+      "expression": "neutral",
+      "gesture": "nod",
+      "voice_status": "planned"
+    },
+    {
+      "id": "usage_checkin",
+      "trigger": "five_minute_milestone",
+      "filename": "usage_checkin.wav",
+      "subtitle": "Quick screen-time check. Want to keep going, or was this the bit where we meant to leave?",
+      "expression": "neutral",
+      "gesture": "point",
+      "voice_status": "planned"
+    },
+    {
+      "id": "usage_intermission",
+      "trigger": "five_minute_milestone_extended",
+      "filename": "usage_intermission.wav",
+      "subtitle": "An intermission is available. The plot can survive it.",
+      "expression": "squint",
+      "gesture": "shrug",
+      "voice_status": "planned"
+    },
+    {
+      "id": "usage_app_time",
+      "trigger": "app_usage_milestone",
+      "filename": "usage_app_time.wav",
+      "subtitle": "This app has had a decent turn. Still looking for something, or did you find it?",
+      "expression": "neutral",
+      "gesture": "point",
+      "voice_status": "planned"
+    },
+    {
+      "id": "usage_return",
+      "trigger": "app_return",
+      "filename": "usage_return.wav",
+      "subtitle": "Back here already. The scenery looks familiar.",
+      "expression": "squint",
+      "gesture": "tilt",
+      "voice_status": "planned"
+    },
+    {
+      "id": "usage_repeat_open",
+      "trigger": "repeated_app_openings",
+      "filename": "usage_repeat_open.wav",
+      "subtitle": "Back again. The revolving door is working beautifully.",
+      "expression": "squint",
+      "gesture": "point",
+      "voice_status": "planned"
+    },
+    {
+      "id": "usage_intention",
+      "trigger": "intention_checkin",
+      "filename": "usage_intention.wav",
+      "subtitle": "You left yourself a note. Still the plan?",
+      "expression": "neutral",
+      "gesture": "point",
+      "voice_status": "planned"
+    },
+    {
+      "id": "usage_goal_near",
+      "trigger": "daily_goal_near",
+      "filename": "usage_goal_near.wav",
+      "subtitle": "You’re nearing today’s goal. You still get to decide what happens next.",
+      "expression": "neutral",
+      "gesture": "nod",
+      "voice_status": "planned"
+    },
+    {
+      "id": "usage_goal_reached",
+      "trigger": "daily_goal_reached",
+      "filename": "usage_goal_reached.wav",
+      "subtitle": "Today’s goal is reached. That’s information, not a court order.",
+      "expression": "smile",
+      "gesture": "shrug",
+      "voice_status": "planned"
+    },
+    {
+      "id": "usage_app_mute",
+      "trigger": "muted_app_foreground",
+      "filename": "usage_app_mute.wav",
+      "subtitle": "Reminders for this app are muted. Its time still counts quietly.",
+      "expression": "neutral",
+      "gesture": "nod",
+      "voice_status": "planned"
+    },
+    {
+      "id": "usage_data_missing",
+      "trigger": "usage_data_unavailable",
+      "filename": "usage_data_missing.wav",
+      "subtitle": "I don’t have a complete reading yet. I’ll show measured time when Android provides it.",
+      "expression": "neutral",
+      "gesture": "shrug",
+      "voice_status": "planned"
+    },
+    {
+      "id": "usage_restored",
+      "trigger": "tracking_restored",
+      "filename": "usage_restored.wav",
+      "subtitle": "Tracking is back. I’ve picked up the latest time Android could confirm.",
+      "expression": "smile",
+      "gesture": "nod",
+      "voice_status": "planned"
+    },
+    {
+      "id": "usage_long_session",
+      "trigger": "extended_usage_session",
+      "filename": "usage_long_session.wav",
+      "subtitle": "The feed has mistaken your thumb for a renewable resource.",
+      "expression": "squint",
+      "gesture": "point",
+      "voice_status": "planned"
+    },
+    {
+      "id": "usage_notification_dismissed",
+      "trigger": "screen_notification_dismissed",
+      "filename": "usage_notification_dismissed.wav",
+      "subtitle": "You dismissed the check-in. Understood. I’ll keep the measured time current.",
+      "expression": "neutral",
+      "gesture": "nod",
+      "voice_status": "planned"
+    },
+    {
+      "id": "task_empty",
+      "trigger": "tasks_empty_state",
+      "filename": "task_empty.wav",
+      "subtitle": "No tasks yet. Add one here, or make one from a screen-time reminder. Your choice.",
+      "expression": "smile",
+      "gesture": "point",
+      "voice_status": "planned"
+    },
+    {
+      "id": "task_created",
+      "trigger": "task_created",
+      "filename": "task_created.wav",
+      "subtitle": "Task is on the list. The feed can book an appointment.",
+      "expression": "smile",
+      "gesture": "point",
+      "voice_status": "planned"
+    },
+    {
+      "id": "task_timer_started",
+      "trigger": "task_timer_started",
+      "filename": "task_timer_started.wav",
+      "subtitle": "Timer’s on. You handle the task. I’ll watch the clock.",
+      "expression": "smile",
+      "gesture": "nod",
+      "voice_status": "planned"
+    },
+    {
+      "id": "task_pause",
+      "trigger": "task_paused",
+      "filename": "task_pause.wav",
+      "subtitle": "Timer paused. The clock can wait without making it weird.",
+      "expression": "neutral",
+      "gesture": "nod",
+      "voice_status": "planned"
+    },
+    {
+      "id": "task_resume",
+      "trigger": "task_resumed",
+      "filename": "task_resume.wav",
+      "subtitle": "We’re back on. Your timer is running again.",
+      "expression": "smile",
+      "gesture": "nod",
+      "voice_status": "planned"
+    },
+    {
+      "id": "task_time_extended",
+      "trigger": "task_extended",
+      "filename": "task_time_extended.wav",
+      "subtitle": "More time. I’ve updated the clock’s schedule.",
+      "expression": "squint",
+      "gesture": "shrug",
+      "voice_status": "planned"
+    },
+    {
+      "id": "task_near_end",
+      "trigger": "task_near_expiry",
+      "filename": "task_near_end.wav",
+      "subtitle": "About a minute left. Finish the thought, then check in.",
+      "expression": "neutral",
+      "gesture": "point",
+      "voice_status": "planned"
+    },
+    {
+      "id": "task_elapsed",
+      "trigger": "task_timer_elapsed",
+      "filename": "task_elapsed.wav",
+      "subtitle": "Time’s up. I’ll leave the next move to you.",
+      "expression": "neutral",
+      "gesture": "nod",
+      "voice_status": "planned"
+    },
+    {
+      "id": "task_followup",
+      "trigger": "task_followup",
+      "filename": "task_followup.wav",
+      "subtitle": "That task is still on the list. Pick it up if now works.",
+      "expression": "neutral",
+      "gesture": "point",
+      "voice_status": "planned"
+    },
+    {
+      "id": "task_done_a",
+      "trigger": "task_completed",
+      "filename": "task_done_a.wav",
+      "subtitle": "Done. That went surprisingly well for a plan made on a phone.",
+      "expression": "smile",
+      "gesture": "nod",
+      "voice_status": "planned"
+    },
+    {
+      "id": "task_done_b",
+      "trigger": "task_completed",
+      "filename": "task_done_b.wav",
+      "subtitle": "Done. Look at us using technology on purpose.",
+      "expression": "smile",
+      "gesture": "nod",
+      "voice_status": "planned"
+    },
+    {
+      "id": "task_cancelled",
+      "trigger": "task_cancelled",
+      "filename": "task_cancelled.wav",
+      "subtitle": "Task cancelled. A plan can change without filing a dramatic report.",
+      "expression": "neutral",
+      "gesture": "shrug",
+      "voice_status": "planned"
+    },
+    {
+      "id": "task_deleted",
+      "trigger": "task_deleted",
+      "filename": "task_deleted.wav",
+      "subtitle": "Off the list. Clean exit.",
+      "expression": "neutral",
+      "gesture": "nod",
+      "voice_status": "planned"
+    },
+    {
+      "id": "task_remote_create",
+      "trigger": "task_created_from_notification",
+      "filename": "task_remote_create.wav",
+      "subtitle": "A task from the notification shade. Cleanly done. I’ll try not to look impressed.",
+      "expression": "smile",
+      "gesture": "nod",
+      "voice_status": "planned"
+    },
+    {
+      "id": "task_timer_expired",
+      "trigger": "task_timer_elapsed",
+      "filename": "task_timer_expired.wav",
+      "subtitle": "The timer ended. The task’s status is still yours to call.",
+      "expression": "neutral",
+      "gesture": "shrug",
+      "voice_status": "planned"
+    },
+    {
+      "id": "task_still_active",
+      "trigger": "task_followup",
+      "filename": "task_still_active.wav",
+      "subtitle": "That task is still waiting. It has excellent patience for a list item.",
+      "expression": "smile",
+      "gesture": "tilt",
+      "voice_status": "planned"
+    },
+    {
+      "id": "task_reminder_off",
+      "trigger": "task_followup_disabled",
+      "filename": "task_reminder_off.wav",
+      "subtitle": "Follow-ups are off. I’ll let the task keep its own counsel.",
+      "expression": "squint",
+      "gesture": "shrug",
+      "voice_status": "planned"
+    },
+    {
+      "id": "rank_bronze",
+      "trigger": "rank_bronze",
+      "filename": "rank_bronze.wav",
+      "subtitle": "Bronze. Every good comeback needs a first scene.",
+      "expression": "smile",
+      "gesture": "nod",
+      "voice_status": "planned"
+    },
+    {
+      "id": "rank_silver",
+      "trigger": "rank_silver",
+      "filename": "rank_silver.wav",
+      "subtitle": "Silver. A little consistency looks good on you.",
+      "expression": "smile",
+      "gesture": "nod",
+      "voice_status": "planned"
+    },
+    {
+      "id": "rank_gold",
+      "trigger": "rank_gold",
+      "filename": "rank_gold.wav",
+      "subtitle": "Gold. Apparently the plan had legs.",
+      "expression": "smile",
+      "gesture": "tilt",
+      "voice_status": "planned"
+    },
+    {
+      "id": "rank_platinum",
+      "trigger": "rank_platinum",
+      "filename": "rank_platinum.wav",
+      "subtitle": "Platinum. You’re making steady look suspiciously easy.",
+      "expression": "squint",
+      "gesture": "nod",
+      "voice_status": "planned"
+    },
+    {
+      "id": "rank_diamond",
+      "trigger": "rank_diamond",
+      "filename": "rank_diamond.wav",
+      "subtitle": "Diamond. All those little choices started adding up.",
+      "expression": "smile",
+      "gesture": "nod",
+      "voice_status": "planned"
+    },
+    {
+      "id": "rank_ascendant",
+      "trigger": "rank_ascendant",
+      "filename": "rank_ascendant.wav",
+      "subtitle": "Ascendant. The algorithm can file an appeal.",
+      "expression": "squint",
+      "gesture": "shrug",
+      "voice_status": "planned"
+    },
+    {
+      "id": "rank_immortal",
+      "trigger": "rank_immortal",
+      "filename": "rank_immortal.wav",
+      "subtitle": "Immortal. The rank, obviously. I’m a robot, not a doctor.",
+      "expression": "squint",
+      "gesture": "tilt",
+      "voice_status": "planned"
+    },
+    {
+      "id": "rank_legend",
+      "trigger": "rank_irl_legend",
+      "filename": "rank_legend.wav",
+      "subtitle": "IRL Legend. That’s a lot of time spent on things you actually meant to do.",
+      "expression": "smile",
+      "gesture": "nod",
+      "voice_status": "planned"
+    },
+    {
+      "id": "rank_baseline",
+      "trigger": "rank_baseline_unavailable",
+      "filename": "rank_baseline.wav",
+      "subtitle": "I need a full comparison period before I can call progress. No invented trophies from me.",
+      "expression": "neutral",
+      "gesture": "shrug",
+      "voice_status": "planned"
+    },
+    {
+      "id": "rank_new_week",
+      "trigger": "weekly_recap_ready",
+      "filename": "rank_new_week.wav",
+      "subtitle": "Your weekly comparison is ready. The numbers are yours to inspect; the feed has no comment.",
+      "expression": "smile",
+      "gesture": "point",
+      "voice_status": "planned"
+    },
+    {
+      "id": "rank_reclaimed",
+      "trigger": "weekly_time_reclaimed",
+      "filename": "rank_reclaimed.wav",
+      "subtitle": "Look at that. You reclaimed some time this week. That’s a useful receipt.",
+      "expression": "smile",
+      "gesture": "nod",
+      "voice_status": "planned"
+    },
+    {
+      "id": "rank_steady",
+      "trigger": "steady_pace_achievement",
+      "filename": "rank_steady.wav",
+      "subtitle": "A steady week counts. No spectacular Tuesday required.",
+      "expression": "smile",
+      "gesture": "nod",
+      "voice_status": "planned"
+    },
+    {
+      "id": "rank_improvement",
+      "trigger": "weekly_improvement",
+      "filename": "rank_improvement.wav",
+      "subtitle": "A lower week than your comparison period. Take the progress at the pace that fits.",
+      "expression": "smile",
+      "gesture": "nod",
+      "voice_status": "planned"
+    },
+    {
+      "id": "rank_busier_week",
+      "trigger": "weekly_usage_increased",
+      "filename": "rank_busier_week.wav",
+      "subtitle": "This week was busier. That happens. Your rank is not a character review.",
+      "expression": "neutral",
+      "gesture": "shrug",
+      "voice_status": "planned"
+    },
+    {
+      "id": "rank_xp",
+      "trigger": "xp_earned",
+      "filename": "rank_xp.wav",
+      "subtitle": "You earned some experience points. A little souvenir from a week that went your way.",
+      "expression": "smile",
+      "gesture": "nod",
+      "voice_status": "planned"
+    },
+    {
+      "id": "rank_achievement",
+      "trigger": "achievement_unlocked",
+      "filename": "rank_achievement.wav",
+      "subtitle": "New achievement unlocked. The feed was not consulted.",
+      "expression": "smile",
+      "gesture": "nod",
+      "voice_status": "planned"
+    },
+    {
+      "id": "rank_migration",
+      "trigger": "rank_progress_migrated",
+      "filename": "rank_migration.wav",
+      "subtitle": "Your saved progress made the trip. I checked the luggage twice.",
+      "expression": "smile",
+      "gesture": "nod",
+      "voice_status": "planned"
+    },
+    {
+      "id": "rank_share_preview",
+      "trigger": "achievement_share_preview",
+      "filename": "rank_share_preview.wav",
+      "subtitle": "Here’s the share card preview. Choose what goes on it before you send it anywhere.",
+      "expression": "neutral",
+      "gesture": "point",
+      "voice_status": "planned"
+    },
+    {
+      "id": "rank_share_private",
+      "trigger": "achievement_share_privacy",
+      "filename": "rank_share_private.wav",
+      "subtitle": "The card can show your rank and the progress you choose. App history stays here.",
+      "expression": "squint",
+      "gesture": "nod",
+      "voice_status": "planned"
+    },
+    {
+      "id": "settings_goal",
+      "trigger": "daily_goal_setting",
+      "filename": "settings_goal.wav",
+      "subtitle": "Your daily goal is a guide you chose. Change it whenever it stops fitting.",
+      "expression": "neutral",
+      "gesture": "point",
+      "voice_status": "planned"
+    },
+    {
+      "id": "settings_muted_apps",
+      "trigger": "muted_apps_settings",
+      "filename": "settings_muted_apps.wav",
+      "subtitle": "Muted apps still count toward total time. They just stop asking for commentary.",
+      "expression": "squint",
+      "gesture": "point",
+      "voice_status": "planned"
+    },
+    {
+      "id": "settings_social_apps",
+      "trigger": "social_apps_settings",
+      "filename": "settings_social_apps.wav",
+      "subtitle": "Choose which social apps get app-specific reminders. Your selection stays in your hands.",
+      "expression": "neutral",
+      "gesture": "point",
+      "voice_status": "planned"
+    },
+    {
+      "id": "settings_notifications",
+      "trigger": "notification_settings",
+      "filename": "settings_notifications.wav",
+      "subtitle": "Choose which check-ins you want. Android’s notification controls still get the final word.",
+      "expression": "neutral",
+      "gesture": "nod",
+      "voice_status": "planned"
+    },
+    {
+      "id": "settings_followups",
+      "trigger": "task_followup_settings",
+      "filename": "settings_followups.wav",
+      "subtitle": "Task follow-ups are optional. A dismissed reminder can stay dismissed.",
+      "expression": "neutral",
+      "gesture": "nod",
+      "voice_status": "planned"
+    },
+    {
+      "id": "settings_voice_mute",
+      "trigger": "voice_muted",
+      "filename": "settings_voice_mute.wav",
+      "subtitle": "Voice is muted. Captions can still carry the line.",
+      "expression": "smile",
+      "gesture": "nod",
+      "voice_status": "planned"
+    },
+    {
+      "id": "settings_voice_unmute",
+      "trigger": "voice_unmuted",
+      "filename": "settings_voice_unmute.wav",
+      "subtitle": "Voice is back on. I’ll keep the commentary attached to the moment.",
+      "expression": "smile",
+      "gesture": "nod",
+      "voice_status": "planned"
+    },
+    {
+      "id": "settings_reduced_motion",
+      "trigger": "reduced_motion_enabled",
+      "filename": "settings_reduced_motion.wav",
+      "subtitle": "Reduced motion is on. I’ll skip the glide and arrive directly. Efficient entrance.",
+      "expression": "smile",
+      "gesture": "nod",
+      "voice_status": "planned"
+    },
+    {
+      "id": "settings_reset",
+      "trigger": "settings_reset_confirmed",
+      "filename": "settings_reset.wav",
+      "subtitle": "Settings are reset. We can start fresh without pretending that’s a personality trait.",
+      "expression": "neutral",
+      "gesture": "shrug",
+      "voice_status": "planned"
+    },
+    {
+      "id": "settings_privacy",
+      "trigger": "privacy_settings",
+      "filename": "settings_privacy.wav",
+      "subtitle": "Your tracking, tasks, and settings stay on this device. No account required.",
+      "expression": "neutral",
+      "gesture": "nod",
+      "voice_status": "planned"
+    },
+    {
+      "id": "widget_no_baseline",
+      "trigger": "widget_baseline_insufficient",
+      "filename": "widget_no_baseline.wav",
+      "subtitle": "I need more history before I can estimate time reclaimed. An empty number would be fan fiction.",
+      "expression": "squint",
+      "gesture": "shrug",
+      "voice_status": "planned"
+    },
+    {
+      "id": "widget_updated",
+      "trigger": "widget_estimate_updated",
+      "filename": "widget_updated.wav",
+      "subtitle": "Your widget’s estimate updated from the available comparison data. Estimate means estimate.",
+      "expression": "neutral",
+      "gesture": "point",
+      "voice_status": "planned"
+    },
+    {
+      "id": "permission_settings_return",
+      "trigger": "permission_settings_returned",
+      "filename": "permission_settings_return.wav",
+      "subtitle": "Back from Android Settings. I’ll check what changed before claiming anything.",
+      "expression": "neutral",
+      "gesture": "nod",
+      "voice_status": "planned"
+    },
+    {
+      "id": "permission_settings_denied",
+      "trigger": "permission_still_denied",
+      "filename": "permission_settings_denied.wav",
+      "subtitle": "That access is still off. IRL can continue with the features Android allows.",
+      "expression": "neutral",
+      "gesture": "shrug",
+      "voice_status": "planned"
+    },
+    {
+      "id": "onboarding_complete",
+      "trigger": "onboarding_completed",
+      "filename": "onboarding_complete.wav",
+      "subtitle": "That’s the tour. The tabs are yours now. I’ll keep an eye on the clock.",
+      "expression": "smile",
+      "gesture": "nod",
+      "voice_status": "planned"
+    },
+    {
+      "id": "app_left",
+      "trigger": "app_left_foreground",
+      "filename": "app_left.wav",
+      "subtitle": "You’re out of that app. I’ll keep the time straight while you do something else.",
+      "expression": "smile",
+      "gesture": "tilt",
+      "voice_status": "planned"
+    },
+    {
+      "id": "achievement_consistency",
+      "trigger": "consistency_achievement",
+      "filename": "achievement_consistency.wav",
+      "subtitle": "You kept showing up for your own goal. That counts, quietly and clearly.",
+      "expression": "smile",
+      "gesture": "nod",
+      "voice_status": "planned"
+    },
+    {
+      "id": "achievement_goal",
+      "trigger": "goal_achievement",
+      "filename": "achievement_goal.wav",
+      "subtitle": "You met your goal this week. Enjoy the result; nobody needs a victory lap schedule.",
+      "expression": "smile",
+      "gesture": "shrug",
+      "voice_status": "planned"
+    },
+    {
+      "id": "notification_control",
+      "trigger": "notification_controlled",
+      "filename": "notification_control.wav",
+      "subtitle": "Notifications are under your control. I have made peace with the settings screen.",
+      "expression": "squint",
+      "gesture": "nod",
+      "voice_status": "planned"
+    },
+    {
+      "id": "task_stale",
+      "trigger": "task_stale_draft",
+      "filename": "task_stale.wav",
+      "subtitle": "That task is still a draft. Start its timer whenever you’re ready.",
+      "expression": "neutral",
+      "gesture": "point",
+      "voice_status": "planned"
+    },
+    {
+      "id": "task_deadline",
+      "trigger": "task_deadline_preserved",
+      "filename": "task_deadline.wav",
+      "subtitle": "Timer restored with its original deadline. Time travel remains outside my feature set.",
+      "expression": "squint",
+      "gesture": "point",
+      "voice_status": "planned"
+    },
+    {
+      "id": "week_first_baseline",
+      "trigger": "weekly_baseline_created",
+      "filename": "week_first_baseline.wav",
+      "subtitle": "This week gives us a starting point. Comparisons can wait until there’s enough to compare.",
+      "expression": "neutral",
+      "gesture": "nod",
+      "voice_status": "planned"
+    },
+    {
+      "id": "usage_reconciliation",
+      "trigger": "usage_reconciled",
+      "filename": "usage_reconciliation.wav",
+      "subtitle": "Android filled in some recent usage. The total now reflects the records it could confirm.",
+      "expression": "neutral",
+      "gesture": "nod",
+      "voice_status": "planned"
+    },
+    {
+      "id": "return_generic",
+      "trigger": "return_greeting_fallback",
+      "filename": "return_generic.wav",
+      "subtitle": "Welcome back. The feed kept your seat warm. That’s unsettlingly considerate.",
+      "expression": "smile",
+      "gesture": "tilt",
+      "voice_status": "planned"
+    },
+    {
+      "id": "task_notification_dismissed",
+      "trigger": "task_notification_dismissed",
+      "filename": "task_notification_dismissed.wav",
+      "subtitle": "Reminder dismissed. The timer state stays saved, and I’ll respect the quiet.",
+      "expression": "neutral",
+      "gesture": "nod",
+      "voice_status": "planned"
+    }
+  ]
+}

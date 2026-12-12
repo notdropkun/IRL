@@ -1,0 +1,223 @@
+package com.irl.app.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.delay
+import kotlin.math.max
+
+internal val ongoingStatuses = setOf(UiTaskStatus.Draft, UiTaskStatus.Active, UiTaskStatus.Elapsed, UiTaskStatus.Paused)
+
+@Composable
+internal fun TasksScreen(tasks: List<UiTask>, onAction: (IrlAction) -> Unit) {
+    var editorOpen by rememberSaveable { mutableStateOf(false) }
+    var editingId by rememberSaveable { mutableStateOf<String?>(null) }
+    var extendingId by rememberSaveable { mutableStateOf<String?>(null) }
+    var cancellingId by rememberSaveable { mutableStateOf<String?>(null) }
+    var deletingId by rememberSaveable { mutableStateOf<String?>(null) }
+    val ongoing = tasks.filter { it.status in ongoingStatuses }
+    val history = tasks.filter { it.status !in ongoingStatuses }
+
+    Screen {
+        item {
+            PageTitle("Tasks") {
+                CircleButton(IrlIcon.Plus, "New task") {
+                    editingId = null
+                    editorOpen = true
+                }
+            }
+        }
+        item { SectionLabel("In progress") }
+        if (ongoing.isEmpty()) {
+            item {
+                GlassCard {
+                    Text("Nothing in progress", style = MaterialTheme.typography.titleMedium)
+                    Text("Add a task here or from a screen-time reminder.", style = MaterialTheme.typography.bodyMedium, color = irlColors.secondaryText)
+                    IrlButton("Add task", { editorOpen = true }, filled = true, icon = IrlIcon.Plus)
+                }
+            }
+        }
+        items(ongoing, key = { it.id }) { task ->
+            GlassCard(if (LocalIrlMotion.current) Modifier.animateItem() else Modifier) {
+                Text(task.title, style = MaterialTheme.typography.titleLarge)
+                TaskTiming(task)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (task.status == UiTaskStatus.Draft) {
+                        IrlButton("Choose duration", { editingId = task.id; editorOpen = true }, filled = true, icon = IrlIcon.Time)
+                    } else {
+                        IrlButton("Mark done", { onAction(IrlAction.CompleteTask(task.id)) }, filled = true, icon = IrlIcon.Check)
+                        if (task.status == UiTaskStatus.Active) IrlButton("Pause", { onAction(IrlAction.PauseTask(task.id)) })
+                        if (task.status == UiTaskStatus.Paused) IrlButton("Resume", { onAction(IrlAction.ResumeTask(task.id)) })
+                        IrlButton("Extend", { extendingId = task.id })
+                        IrlButton("Edit", { editingId = task.id; editorOpen = true })
+                    }
+                    IrlButton("Cancel task", { cancellingId = task.id })
+                }
+            }
+        }
+        item { SectionLabel("History") }
+        if (history.isEmpty()) {
+            item {
+                GlassCard {
+                    Text("Finished and cancelled tasks will appear here.", style = MaterialTheme.typography.bodyMedium, color = irlColors.secondaryText)
+                }
+            }
+        }
+        items(history, key = { it.id }) { task ->
+            GlassCard(if (LocalIrlMotion.current) Modifier.animateItem() else Modifier) {
+                val completed = task.status == UiTaskStatus.Completed
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp)) {
+                    Box(Modifier.size(34.dp).background(irlColors.mutedFill, CircleShape), contentAlignment = Alignment.Center) {
+                        IrlGlyph(if (completed) IrlIcon.Check else IrlIcon.Time, irlColors.accentText, Modifier.size(17.dp))
+                    }
+                    Text(task.title, style = MaterialTheme.typography.titleMedium)
+                }
+                Text(if (completed) "Completed" else "Cancelled", style = MaterialTheme.typography.labelLarge, color = irlColors.accentText)
+                IrlButton("Delete", { deletingId = task.id })
+            }
+        }
+    }
+    if (editorOpen) {
+        val task = tasks.firstOrNull { it.id == editingId }
+        TaskEditor(task, onDismiss = { editorOpen = false; editingId = null }) { title, minutes ->
+            when {
+                task == null -> onAction(IrlAction.CreateTask(title, minutes))
+                task.status == UiTaskStatus.Draft -> onAction(IrlAction.StartDraft(task.id, minutes))
+                else -> onAction(IrlAction.EditTask(task.id, title, minutes))
+            }
+            editorOpen = false
+            editingId = null
+        }
+    }
+    extendingId?.let { id ->
+        var selection by rememberSaveable(id) { mutableIntStateOf(5) }
+        IrlDialog("Add more time", "Choose how much time to add.", onDismiss = { extendingId = null }) {
+            Presets(taskPresets, selection, { "$it min" }) { selection = it }
+            DialogActions("Extend task", onDismiss = { extendingId = null }) {
+                onAction(IrlAction.ExtendTask(id, selection))
+                extendingId = null
+            }
+        }
+    }
+    cancellingId?.let { id ->
+        ConfirmationDialog("Cancel this task?", "Its timer and reminders will stop.", "Cancel task", { cancellingId = null }) {
+            onAction(IrlAction.CancelTask(id))
+            cancellingId = null
+        }
+    }
+    deletingId?.let { id ->
+        ConfirmationDialog("Delete this task?", "The task will be removed from your history.", "Delete task", { deletingId = null }) {
+            onAction(IrlAction.DeleteTask(id))
+            deletingId = null
+        }
+    }
+}
+
+@Composable
+internal fun TaskTiming(task: UiTask) {
+    val due = task.dueAtMillis
+    var now by remember(task.id, due) { mutableLongStateOf(System.currentTimeMillis()) }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    if (due != null && task.status == UiTaskStatus.Active) {
+        LaunchedEffect(due, lifecycle) {
+            lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                now = System.currentTimeMillis()
+                while (now < due) {
+                    delay(minOf(1000L, due - now))
+                    now = System.currentTimeMillis()
+                }
+            }
+        }
+    }
+    val timing = when {
+        task.status == UiTaskStatus.Draft -> "Choose a duration to start."
+        task.status == UiTaskStatus.Paused -> "Paused · ${((task.pausedRemainingMillis ?: 0L) + 59_999) / 60_000} min remaining"
+        task.status == UiTaskStatus.Elapsed || (due != null && due <= now) -> "Time's up"
+        due == null -> "${task.durationMinutes} min"
+        else -> {
+            val seconds = max(0, (due - now + 999) / 1000)
+            if (seconds >= 60) "${(seconds + 59) / 60} min remaining" else "$seconds sec remaining"
+        }
+    }
+    Text(timing, style = MaterialTheme.typography.labelLarge, color = irlColors.accentText)
+}
+
+private val taskPresets = listOf(5, 15, 30)
+
+@Composable
+internal fun TaskEditor(
+    task: UiTask? = null,
+    onDismiss: () -> Unit,
+    onSave: (String, Int) -> Unit,
+) {
+    val draft = task?.status == UiTaskStatus.Draft
+    var title by rememberSaveable(task?.id) { mutableStateOf(task?.title.orEmpty()) }
+    var inputMinutes by rememberSaveable(task?.id) {
+        mutableStateOf((task?.durationMinutes?.takeIf { it > 0 } ?: 15).toString())
+    }
+    val minutes = inputMinutes.toIntOrNull()
+    val validMinutes = minutes != null && (if (draft) minutes in taskPresets else minutes in 1..1440)
+    val heading = when {
+        draft -> "Start this task"
+        task != null -> "Edit task"
+        else -> "New task"
+    }
+    IrlDialog(heading, null, onDismiss) {
+        OutlinedTextField(
+            value = title,
+            onValueChange = { input ->
+                val count = input.codePointCount(0, input.length).coerceAtMost(120)
+                title = input.substring(0, input.offsetByCodePoints(0, count))
+            },
+            label = { Text("Task name") },
+            singleLine = true,
+            readOnly = draft,
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+            modifier = Modifier.fillMaxWidth().testTag("task-title"),
+        )
+        Text("Duration", style = MaterialTheme.typography.labelLarge)
+        Presets(taskPresets, minutes ?: -1, { "$it min" }) { inputMinutes = it.toString() }
+        if (!draft) {
+            OutlinedTextField(
+                value = inputMinutes,
+                onValueChange = { inputMinutes = it.filter { c -> c in '0'..'9' }.take(4) },
+                label = { Text("Minutes") },
+                singleLine = true,
+                isError = inputMinutes.isNotEmpty() && !validMinutes,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        DialogActions(if (task == null || draft) "Start task" else "Save changes", onDismiss, title.isNotBlank() && validMinutes) {
+            if (minutes != null) onSave(title.trim(), minutes)
+        }
+    }
+}

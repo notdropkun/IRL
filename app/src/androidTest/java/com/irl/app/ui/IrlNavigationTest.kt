@@ -1,0 +1,310 @@
+package com.irl.app.ui
+
+import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.unit.Density
+import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+
+class IrlNavigationTest {
+    @get:Rule val compose = createComposeRule()
+
+    @Test
+    fun onboardingExplainsPermissionAndSupportsContinuingWithDenials() {
+        val state = mutableStateOf(launched.copy(settings = UiSettings()))
+        val actions = mutableListOf<IrlAction>()
+        compose.setContent {
+            IrlApp(state.value) { action ->
+                actions += action
+                if (action == IrlAction.FinishOnboarding) state.value = launched
+            }
+        }
+        repeat(5) { settingsControl("Next").performClick() }
+        settingsControl("Usage access").assertIsDisplayed()
+        settingsControl("Review usage access").performClick()
+        compose.runOnIdle { assertEquals(emptyList<IrlAction>(), actions) }
+        settingsControl("Allow usage access").performClick()
+        compose.onNodeWithTag("irl-screen").performScrollToNode(hasText("Continue with current access"))
+        compose.onNodeWithText("Continue with current access").performClick()
+        compose.onNodeWithText("Enable usage access").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("That’s the tour.", substring = true).assertIsDisplayed()
+        compose.runOnIdle {
+            assertEquals(listOf(IrlAction.OpenUsageAccess, IrlAction.FinishOnboarding), actions)
+        }
+    }
+
+    @Test
+    fun mascotShowsOnlyFreshEventsOnTheVisibleRoute() {
+        val state = mutableStateOf(launched.copy(settings = launched.settings.copy(mascotVoiceMuted = true)))
+        compose.setContent { IrlApp(state.value) {} }
+        compose.runOnIdle {
+            val now = System.currentTimeMillis()
+            state.value = state.value.copy(latestMascotEvent = UiMascotEvent("task_still_active", now - 20_000, now - 1))
+        }
+        val caption = compose.onNodeWithText("That task is still waiting.", substring = true)
+        caption.assertDoesNotExist()
+        tab("Tasks").performClick()
+        compose.runOnIdle {
+            val now = System.currentTimeMillis()
+            state.value = state.value.copy(latestMascotEvent = UiMascotEvent("task_still_active", now, now + 10_000))
+        }
+        caption.assertIsDisplayed()
+        tab("Ranked").performClick()
+        caption.assertDoesNotExist()
+    }
+
+    @Test
+    fun tutorialCanBeSkippedAndReplayedWithoutChangingPreferences() {
+        val state = mutableStateOf(launched.copy(settings = UiSettings(reducedMotion = true)))
+        val actions = mutableListOf<IrlAction>()
+        compose.setContent {
+            IrlApp(state.value) { action ->
+                actions += action
+                if (action == IrlAction.FinishOnboarding) state.value = launched
+            }
+        }
+        compose.onNodeWithText("Skip tutorial").performClick()
+        compose.onNodeWithContentDescription("Settings").performClick()
+        settingsControl("Replay tutorial").performClick()
+        repeat(2) { settingsControl("Next").performClick() }
+        settingsControl("Try marking a task done").performClick()
+        settingsControl("Sample task completed").assertIsDisplayed()
+        settingsControl("Open Tasks").performClick()
+        compose.onNodeWithText("IRL walkthrough").assertIsDisplayed()
+        compose.onNodeWithText("Back to tutorial").performClick()
+        settingsControl("Sample task completed").assertIsDisplayed()
+        compose.onNodeWithText("Close tutorial").performClick()
+        settingsControl("Replay tutorial").assertIsDisplayed()
+        compose.runOnIdle { assertEquals(listOf(IrlAction.FinishOnboarding), actions) }
+    }
+
+    @Test
+    fun tasksCanBeCreatedAndCompletedFromTasksTab() {
+        val state = mutableStateOf(launched)
+        val actions = mutableListOf<IrlAction>()
+        compose.setContent {
+            IrlApp(state.value) { action ->
+                actions += action
+                when (action) {
+                    is IrlAction.CreateTask -> {
+                        val task = UiTask("walk", action.title, action.durationMinutes, null, UiTaskStatus.Active)
+                        state.value = state.value.copy(tasks = listOf(task))
+                    }
+                    is IrlAction.PauseTask -> state.value = state.value.copy(
+                        tasks = state.value.tasks.map { it.copy(status = UiTaskStatus.Paused, pausedRemainingMillis = 240_000L) },
+                    )
+                    is IrlAction.ResumeTask -> state.value = state.value.copy(
+                        tasks = state.value.tasks.map { it.copy(status = UiTaskStatus.Active, pausedRemainingMillis = null) },
+                    )
+                    is IrlAction.CompleteTask -> state.value = state.value.copy(
+                        tasks = state.value.tasks.map { it.copy(status = UiTaskStatus.Completed) },
+                    )
+                    else -> Unit
+                }
+            }
+        }
+        compose.onNodeWithText("Tasks").performClick()
+        compose.onNodeWithContentDescription("New task").performClick()
+        compose.onNodeWithTag("task-title").performTextInput("Take a walk")
+        compose.onNodeWithText("5 min").performClick()
+        compose.onNodeWithText("Start task").performScrollTo().performClick()
+        compose.onNodeWithText("Take a walk").assertIsDisplayed()
+        compose.onNodeWithText("Pause").performScrollTo().performClick()
+        compose.onNodeWithText("Paused · 4 min remaining").assertIsDisplayed()
+        compose.onNodeWithText("Resume").performScrollTo().performClick()
+        compose.onNodeWithText("Mark done").performClick()
+        compose.onNodeWithTag("irl-screen").performScrollToNode(hasText("Completed"))
+        compose.onNodeWithText("Completed").assertIsDisplayed()
+        compose.runOnIdle {
+            assertEquals(listOf(IrlAction.CreateTask("Take a walk", 5), IrlAction.PauseTask("walk"),
+                IrlAction.ResumeTask("walk"), IrlAction.CompleteTask("walk")), actions)
+        }
+    }
+
+    @Test
+    fun rewardsAndSettingsRemainReachableInBothThemesWithLargeText() {
+        val state = mutableStateOf(launched)
+        compose.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, 1.6f)) {
+                IrlApp(state.value) { action ->
+                    if (action is IrlAction.SetAppearance) {
+                        state.value = state.value.copy(settings = state.value.settings.copy(appearance = action.appearance))
+                    }
+                }
+            }
+        }
+        tab("Ranked").performClick()
+        settingsControl("Bronze").assertIsDisplayed()
+        tab("Settings").performClick()
+        settingsControl("Screen time").assertIsDisplayed()
+        val light = backdropLuminance()
+        settingsControl("Appearance").performClick()
+        settingsControl("Dark").performClick()
+        backAtTop()
+        settingsControl("Screen time").assertIsDisplayed()
+        val dark = backdropLuminance()
+        assertTrue("Dark appearance should darken the backdrop", light - dark > .5f)
+    }
+
+    @Test
+    fun settingsRouteAwarenessAndImagesToIndependentPreferences() {
+        val state = launched.copy(settings = launched.settings.copy(followUpEnabled = true))
+        val actions = mutableListOf<IrlAction>()
+        compose.setContent {
+            IrlApp(state, onAction = { actions += it }, creatorSettings = { Text("Test settings extension") })
+        }
+
+        compose.onNodeWithContentDescription("Settings").performClick()
+        settingsControl("Screen time").performClick()
+        settingsControl("Overall awareness").performClick()
+        settingsControl("Individual app awareness").performClick()
+        backAtTop()
+        settingsControl("Notifications").performClick()
+        settingsControl("Notification Images").performClick()
+        settingsControl("Task follow-up delay").performClick()
+        compose.onNodeWithText("20m").performClick()
+        compose.onNodeWithText("Save").performScrollTo().performClick()
+        backAtTop()
+        settingsControl("Creator Tools").performClick()
+        settingsControl("Test settings extension").assertIsDisplayed()
+
+        compose.runOnIdle {
+            assertEquals(
+                listOf(
+                    IrlAction.Toggle(UiToggle.OverallAwareness, false),
+                    IrlAction.Toggle(UiToggle.AppAwareness, false),
+                    IrlAction.Toggle(UiToggle.NotificationImages, true),
+                    IrlAction.SetInterval(UiInterval.FollowUp, 20),
+                ),
+                actions,
+            )
+        }
+    }
+
+    @Test
+    fun imagePacksShowOfflinePreviewsAndExtendedRewardStatus() {
+        compose.setContent { IrlApp(launched) {} }
+        compose.onNodeWithContentDescription("Settings").performClick()
+        settingsControl("Notifications").performClick()
+        settingsControl("Image Packs").performClick()
+        settingsControl("Professional Image Pack").performClick()
+        compose.onNodeWithText("Next image").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Close").performScrollTo().performClick()
+        settingsControl("Extended Meme Pack", "Unlock in Rewards").assertIsDisplayed()
+        backAtTop()
+        settingsControl("Notification Images").assertIsDisplayed()
+    }
+
+    @Test
+    fun softGlassIsAvailableWithoutSpendingXp() {
+        val actions = mutableListOf<IrlAction>()
+        compose.setContent { IrlApp(launched) { actions += it } }
+        tab("Settings").performClick()
+        settingsControl("Appearance").performClick()
+        settingsControl("Glass finishes and icons", "Midnight Glass").performClick()
+        settingsControl("Soft Glass").performClick()
+        compose.runOnIdle {
+            assertEquals(listOf(IrlAction.Toggle(UiToggle.GlassTheme, true)), actions)
+        }
+    }
+
+    @Test
+    fun animatedTabsRestoreTaskScrollPosition() {
+        val state = launched.copy(
+            settings = launched.settings.copy(reducedMotion = false),
+            tasks = List(18) { UiTask("finished-$it", "Finished task $it", 5, null, UiTaskStatus.Completed) },
+        )
+        compose.setContent { IrlApp(state) {} }
+
+        tab("Tasks").performClick()
+        compose.onNodeWithTag("irl-screen").performScrollToIndex(14)
+        val expectedScroll = taskScroll()
+        assertTrue(expectedScroll > 0f)
+
+        tab("Ranked").performClick()
+        tab("Home").performClick()
+        tab("Tasks").performClick()
+
+        assertEquals(expectedScroll, taskScroll(), 0.01f)
+    }
+
+    @Test
+    fun homeOptionsShowTheClosedDayAndRotateAnOfflineIdea() {
+        val state = mutableStateOf(launched.copy(today = java.time.LocalDate.ofEpochDay(0)))
+        compose.setContent {
+            IrlApp(state.value) { action ->
+                if (action is IrlAction.Toggle) {
+                    val old = state.value.settings
+                    state.value = state.value.copy(settings = when (action.setting) {
+                        UiToggle.DailyRecap -> old.copy(dailyRecapEnabled = action.enabled)
+                        UiToggle.Moments -> old.copy(momentsEnabled = action.enabled)
+                        else -> old
+                    })
+                }
+            }
+        }
+        compose.onNodeWithContentDescription("Settings").performClick()
+        settingsControl("Home preferences").performClick()
+        settingsControl("Daily recap").performClick()
+        settingsControl("IRL Moments").performClick()
+        backAtTop()
+        backAtTop()
+        settingsControl("Screen time unavailable for this day.").assertIsDisplayed()
+        settingsControl("Read one page of a book you already have nearby.").assertIsDisplayed()
+        settingsControl("Another idea").performClick()
+        settingsControl("Take a short walk and look for something you haven’t noticed before.").assertIsDisplayed()
+    }
+
+    private fun backAtTop() {
+        compose.onNodeWithTag("irl-screen").performScrollToIndex(0)
+        compose.onNodeWithContentDescription("Back").performClick()
+    }
+
+    private fun tab(name: String): SemanticsNodeInteraction =
+        compose.onNode(hasText(name) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab))
+
+    private fun taskScroll(): Float =
+        compose.onNodeWithTag("irl-screen").fetchSemanticsNode()
+            .config[SemanticsProperties.VerticalScrollAxisRange].value()
+
+    private fun settingsControl(name: String, supportingText: String? = null): SemanticsNodeInteraction {
+        compose.onNodeWithTag("irl-screen").performScrollToNode(hasText(name))
+        return if (supportingText == null) compose.onNodeWithText(name)
+        else compose.onNode(hasText(name) and hasText(supportingText, substring = true))
+    }
+
+    private fun backdropLuminance(): Float {
+        compose.waitForIdle()
+        val image = checkNotNull(InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot())
+        return try {
+            Color(image.getPixel(1, image.height / 2)).luminance()
+        } finally {
+            image.recycle()
+        }
+    }
+
+    private val launched = IrlUiState(ready = true, settings = UiSettings(onboarded = true, reducedMotion = true, appearance = "Light"))
+}

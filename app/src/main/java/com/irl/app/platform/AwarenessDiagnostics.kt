@@ -1,0 +1,25 @@
+package com.irl.app.platform
+
+internal data class AwarenessDiagnostics(
+    val monitoring: Boolean,
+    val recordedMillis: Long,
+    val lastReconciledAt: Long?,
+    val overallPublishedAt: Long?,
+    val appPublishedAt: Long?,
+    val overallDismissedAt: Long?,
+    val appDismissedAt: Long?,
+    val overallPresent: Boolean,
+    val appPresent: Boolean,
+    val lastPublishedMilestone: Long?,
+    val nextMilestone: Long,
+    val sampleDueInMillis: Long?,
+    val usageAccess: Boolean,
+    val notificationsAllowed: Boolean,
+    val overallAllowed: Boolean,
+    val appAllowed: Boolean,
+    val overallChannelEnabled: Boolean,
+    val appChannelEnabled: Boolean,
+    val interactive: Boolean,
+    val batteryRestricted: Boolean,
+    val lastError: String?,
+)

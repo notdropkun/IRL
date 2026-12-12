@@ -1,0 +1,12 @@
+/.gradle/
+/.idea/
+/.kotlin/
+/**/build/
+/local.properties
+*.iml
+*.jks
+*.keystore
+*.p12
+/tools/mascot/audio-inbox/*.wav
+/tools/mascot/processed/
+/.scratch/

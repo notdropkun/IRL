@@ -1,0 +1,182 @@
+package com.irl.app.ui
+
+import java.time.LocalDate
+import java.time.ZoneId
+import com.irl.app.data.ChaoticIntensity
+import com.irl.app.data.PhoneIntention
+
+data class IrlUiState(
+    val ready: Boolean = false,
+    val today: LocalDate = LocalDate.now(),
+    val zoneId: String = ZoneId.systemDefault().id,
+    val days: List<UiUsageDay> = emptyList(),
+    val tasks: List<UiTask> = emptyList(),
+    val settings: UiSettings = UiSettings(),
+    val permissions: UiPermissions = UiPermissions(),
+    val rewards: UiRewards = UiRewards(),
+    val eligibleApps: List<UiApp> = emptyList(),
+    val appVersion: String = "",
+    val message: String? = null,
+    val taskNavigationRequest: Int = 0,
+    val widgetNavigationRequest: Int = 0,
+    val widgetCaption: String? = null,
+    val resetCompleted: Boolean = false,
+    /** Latest optional foreground mascot cue; ignore it after [MascotEvent.expiresAtMillis]. */
+    val latestMascotEvent: UiMascotEvent? = null,
+)
+
+data class UiMascotEvent(val dialogueId: String, val emittedAtMillis: Long, val expiresAtMillis: Long)
+
+data class UiUsageDay(
+    val date: LocalDate,
+    val totalMillis: Long,
+    val eligibleMillis: Long,
+    val complete: Boolean,
+    val zoneId: String? = null,
+)
+
+enum class UiTaskStatus { Draft, Active, Elapsed, Completed, Cancelled, Paused }
+
+data class UiTask(
+    val id: String,
+    val title: String,
+    val durationMinutes: Int,
+    val dueAtMillis: Long?,
+    val status: UiTaskStatus,
+    val finishedAtMillis: Long? = null,
+    val pausedRemainingMillis: Long? = null,
+)
+
+data class UiSettings(
+    val onboarded: Boolean = false,
+    val goalMinutes: Int = 180,
+    val monitorEnabled: Boolean = true,
+    val comparisonsEnabled: Boolean = true,
+    val overallAwarenessEnabled: Boolean = true,
+    val appAwarenessEnabled: Boolean = true,
+    val personality: String = "Casual",
+    val chaoticIntensity: ChaoticIntensity = ChaoticIntensity.UNHINGED,
+    val loopAwareness: Boolean = false,
+    val intention: PhoneIntention = PhoneIntention.NONE,
+    val personalities: List<String> = listOf("Chaotic", "Casual", "Minimal"),
+    val notificationImagesEnabled: Boolean = false,
+    val followUpEnabled: Boolean = false,
+    val followUpMinutes: Int = 10,
+    val weeklyCelebrationEnabled: Boolean = true,
+    val appearance: String = "System",
+    val hapticsEnabled: Boolean = true,
+    val reducedMotion: Boolean = false,
+    val mascotVoiceMuted: Boolean = false,
+    val soundEffectsEnabled: Boolean = true,
+    val cosmeticThemeEnabled: Boolean = false,
+    val alternateIconEnabled: Boolean = false,
+    val dailyRecapEnabled: Boolean = false,
+    val momentsEnabled: Boolean = false,
+    val twilightEnabled: Boolean = false,
+    val irisEnabled: Boolean = false,
+    val duskIconEnabled: Boolean = false,
+    val excludedPackages: Set<String> = emptySet(),
+    val mutedAppPackages: Set<String> = emptySet(),
+    val socialAppPackages: Set<String> = emptySet(),
+)
+
+data class UiPermissions(
+    val usageGranted: Boolean = false,
+    val notificationsGranted: Boolean = false,
+    val batteryRestricted: Boolean = false,
+    val preciseRemindersAvailable: Boolean = false,
+    val preciseRemindersConfigurable: Boolean = false,
+)
+
+data class UiApp(val packageName: String, val label: String)
+
+data class UiWeeklyRecap(
+    val weekStart: LocalDate,
+    val valid: Boolean,
+    val reclaimedMillis: Long = 0L,
+    val improvementPercent: Double? = null,
+    val xpAwarded: Int = 0,
+    val achievement: String? = null,
+)
+
+data class UiRankProgress(
+    val points: Int = 0,
+    val goalWeeks: Int = 0,
+    val improvementWeeks: Int = 0,
+    val tierName: String = "Bronze",
+    val emblem: String = "I",
+    val tierColor: Long = 0xFFD4A289,
+    val nextTierName: String? = "Silver",
+    val pointsToNext: Int = 5,
+)
+
+data class UiCosmetic(
+    val id: String,
+    val name: String,
+    val description: String,
+    val cost: Int,
+    val unlocked: Boolean,
+)
+
+data class UiRewards(
+    val balance: Int = 0,
+    val rank: UiRankProgress = UiRankProgress(),
+    val recaps: List<UiWeeklyRecap> = emptyList(),
+    val achievements: List<String> = emptyList(),
+    val cosmetics: List<UiCosmetic> = emptyList(),
+)
+
+enum class UiToggle {
+    Monitoring,
+    Comparisons,
+    OverallAwareness,
+    AppAwareness,
+    NotificationImages,
+    FollowUps,
+    WeeklyCelebrations,
+    Haptics,
+    ReducedMotion,
+    MascotVoice,
+    SoundEffects,
+    GlassTheme,
+    AlternateIcon,
+    DailyRecap,
+    Moments,
+    Twilight,
+    Iris,
+    DuskIcon,
+}
+
+enum class UiInterval { Goal, FollowUp }
+
+sealed interface IrlAction {
+    data object FinishOnboarding : IrlAction
+    data object OpenUsageAccess : IrlAction
+    data object RequestNotifications : IrlAction
+    data object OpenBatterySettings : IrlAction
+    data object OpenAlarmSettings : IrlAction
+    data object LoadEligibleApps : IrlAction
+    data object ExportData : IrlAction
+    data object DeleteData : IrlAction
+    data object DismissMessage : IrlAction
+    data class CreateTask(val title: String, val durationMinutes: Int) : IrlAction
+    data class StartDraft(val id: String, val durationMinutes: Int) : IrlAction
+    data class EditTask(val id: String, val title: String, val durationMinutes: Int) : IrlAction
+    data class ExtendTask(val id: String, val minutes: Int) : IrlAction
+    data class CompleteTask(val id: String) : IrlAction
+    data class PauseTask(val id: String) : IrlAction
+    data class ResumeTask(val id: String) : IrlAction
+    data class CancelTask(val id: String) : IrlAction
+    data class DeleteTask(val id: String) : IrlAction
+    data class Toggle(val setting: UiToggle, val enabled: Boolean) : IrlAction
+    data class SetInterval(val type: UiInterval, val minutes: Int) : IrlAction
+    data class SetAppearance(val appearance: String) : IrlAction
+    data class SetPersonality(val personality: String) : IrlAction
+    data class SetIntensity(val intensity: ChaoticIntensity) : IrlAction
+    data class SetIntention(val intention: PhoneIntention) : IrlAction
+    data class SetLoopAwareness(val enabled: Boolean) : IrlAction
+    data class SetExclusion(val packageName: String, val excluded: Boolean) : IrlAction
+    data class SetMutedApp(val packageName: String, val muted: Boolean) : IrlAction
+    data class SetSocialApp(val packageName: String, val selected: Boolean) : IrlAction
+    data class UnlockReward(val id: String) : IrlAction
+}
