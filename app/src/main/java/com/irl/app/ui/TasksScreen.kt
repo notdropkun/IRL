@@ -130,18 +130,19 @@ internal fun TasksScreen(tasks: List<UiTask>, onAction: (IrlAction) -> Unit) {
         items(ongoing, key = { it.id }) { task ->
             GlassCard(if (LocalIrlMotion.current) Modifier.animateItem() else Modifier) {
                 Text(task.title, style = MaterialTheme.typography.titleLarge)
-                TaskTiming(task)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (task.status == UiTaskStatus.Draft) {
-                        IrlButton("Choose duration", { editingId = task.id; editorOpen = true }, filled = true, icon = IrlIcon.Time)
-                    } else {
-                        IrlButton("Mark done", { onAction(IrlAction.CompleteTask(task.id)) }, filled = true, icon = IrlIcon.Check)
-                        if (task.status == UiTaskStatus.Active) IrlButton("Pause", { onAction(IrlAction.PauseTask(task.id)) })
-                        if (task.status == UiTaskStatus.Paused) IrlButton("Resume", { onAction(IrlAction.ResumeTask(task.id)) })
-                        IrlButton("Extend", { extendingId = task.id })
-                        IrlButton("Edit", { editingId = task.id; editorOpen = true })
+                TaskTiming(task) { status ->
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (status == UiTaskStatus.Draft) {
+                            IrlButton("Choose duration", { editingId = task.id; editorOpen = true }, filled = true, icon = IrlIcon.Time)
+                        } else {
+                            IrlButton("Mark done", { onAction(IrlAction.CompleteTask(task.id)) }, filled = true, icon = IrlIcon.Check)
+                            if (status == UiTaskStatus.Active) IrlButton("Pause", { onAction(IrlAction.PauseTask(task.id)) })
+                            if (status == UiTaskStatus.Paused) IrlButton("Resume", { onAction(IrlAction.ResumeTask(task.id)) })
+                            IrlButton("Extend", { extendingId = task.id })
+                            IrlButton("Edit", { editingId = task.id; editorOpen = true })
+                        }
+                        IrlButton("Cancel task", { cancellingId = task.id })
                     }
-                    IrlButton("Cancel task", { cancellingId = task.id })
                 }
             }
         }
@@ -204,7 +205,7 @@ internal fun TasksScreen(tasks: List<UiTask>, onAction: (IrlAction) -> Unit) {
 }
 
 @Composable
-internal fun TaskTiming(task: UiTask) {
+internal fun TaskTiming(task: UiTask, controls: (@Composable (UiTaskStatus) -> Unit)? = null) {
     val due = task.dueAtMillis
     var now by remember(task.id, due) { mutableLongStateOf(System.currentTimeMillis()) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -241,6 +242,7 @@ internal fun TaskTiming(task: UiTask) {
         contentAlignment = Alignment.CenterStart,
         label = "Task timer status",
     ) { (_, label) -> Text(label, style = MaterialTheme.typography.labelLarge, color = irlColors.accentText) }
+    controls?.invoke(status)
 }
 
 private val taskPresets = listOf(5, 15, 30)

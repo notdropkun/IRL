@@ -169,6 +169,18 @@ class IrlNavigationTest {
     }
 
     @Test
+    fun expiredDeadlineHidesPauseBeforeTheRepositoryUpdates() {
+        val task = UiTask("elapsed", "Minute check", 1, System.currentTimeMillis() - 1_000L, UiTaskStatus.Active)
+        compose.setContent { IrlApp(launched.copy(tasks = listOf(task))) {} }
+
+        tab("Tasks").performClick()
+        settingsControl("Time's up").assertIsDisplayed()
+        compose.onNodeWithText("Pause").assertDoesNotExist()
+        settingsControl("Mark done").assertIsDisplayed()
+        settingsControl("Extend").assertIsDisplayed()
+    }
+
+    @Test
     fun rewardsAndSettingsRemainReachableInBothThemesWithLargeText() {
         val state = mutableStateOf(launched)
         compose.setContent {
