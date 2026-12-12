@@ -1,6 +1,6 @@
 # IRL premium recovery
 
-The current installable candidate is the [Creator APK](../artifacts/IRL-2.0-Greeting-Creator.apk). It retains the optimized build configuration and guided onboarding and includes the returning mascot update verified below.
+The current installable candidate is the [Creator APK](../artifacts/IRL-2.0-Task-Creator.apk). It includes the task confirmation and expiry fixes, returning mascot greetings, and guided onboarding.
 
 ## Recovery checkpoint
 
@@ -73,6 +73,8 @@ On the signed optimized APK, a foreground return during quiet hours showed the n
 
 ## Task motion
 
-Tasks shows a brief checkmark confirmation when a task in progress is recorded as complete. The finished entry stays in History. The countdown changes to its expiry phase when the stored deadline arrives. When the repository reports the same expiry, the label keeps the same visual phase. Reduced motion displays both states immediately.
+Tasks shows a brief checkmark confirmation when a task in progress is recorded as complete. The finished entry stays in History. When a timer caption is still visible, the completion replaces it and plays the completion effect if UI sounds are enabled. At the stored deadline, Tasks switches the countdown to “Time’s up” and removes Pause in the same update. The task remains available to complete or extend. Reduced motion displays both confirmation and expiry immediately.
 
-All 28 Android tests passed on the ordinary Creator build, including the completion confirmation and the existing timer and notification regressions. The build passed 80 JVM tests. Lint reported zero errors with the documented detector workaround. [Android tests](../artifacts/verification/premium-recovery/task-motion-instrumentation.log) · [Build and lint](../artifacts/verification/premium-recovery/task-motion-build-and-lint.log)
+The ordinary Creator build passed 29 Android tests and 80 JVM tests. The task flow checks that the completion caption replaces the running timer caption. The expiry regression seeds a task whose stored deadline has passed while the repository still reports it as active. It verifies that the expired label appears, Pause is gone, and completion and extension remain available. Lint reported zero errors, 21 warnings and three hints with the documented detector workaround. [Android tests](../artifacts/verification/premium-recovery/task-caption-instrumentation.log) · [Build and lint](../artifacts/verification/premium-recovery/task-caption-build.log)
+
+Android verified the optimized APK’s v2 signature. On the Android 14 AVD, the exact APK let a new task pause, resume and move into History. The recording shows the checkmark and the mascot’s completion caption, and its audio contains the bundled completion chime. A second task ran for one minute and showed “Time’s up” with Pause removed and Mark done and Extend still available. The APK was built from `d3668338dc040b793e7bf7a9450480ff1e98d7ce` and its SHA-256 is `3062feed618f177857b5c84f10f0f52d78ce23bd065c6241ae01cc3aeffcc929`. [Optimized build](../artifacts/verification/premium-recovery/task-caption-optimized-build.log) · [Installed APK checks](../artifacts/verification/premium-recovery/task-caption-optimized-ui.log) · [Completion recording](../artifacts/verification/premium-recovery/task-completion-caption-optimized.webm) · [Completion audio match](../artifacts/verification/premium-recovery/task-caption-completion-audio.log) · [Expiry screenshot](../artifacts/verification/premium-recovery/task-motion-caption-expired.png)
