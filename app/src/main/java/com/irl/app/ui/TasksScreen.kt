@@ -3,12 +3,16 @@ package com.irl.app.ui
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.Alignment
@@ -33,8 +37,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
@@ -51,13 +57,63 @@ internal fun TasksScreen(tasks: List<UiTask>, onAction: (IrlAction) -> Unit) {
     var deletingId by rememberSaveable { mutableStateOf<String?>(null) }
     val ongoing = tasks.filter { it.status in ongoingStatuses }
     val history = tasks.filter { it.status !in ongoingStatuses }
+    val motion = LocalIrlMotion.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    var previousOngoing by remember { mutableStateOf(ongoing) }
+    var completion by remember { mutableStateOf<UiTask?>(null) }
+
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { previousOngoing = ongoing }
+    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { completion = null }
+    LaunchedEffect(tasks) {
+        val ongoingIds = previousOngoing.mapTo(HashSet(), UiTask::id)
+        previousOngoing = ongoing
+        if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+            history.firstOrNull { it.status == UiTaskStatus.Completed && it.id in ongoingIds }?.let { completion = it }
+        }
+    }
+    LaunchedEffect(completion?.id) {
+        if (completion != null) {
+            delay(3200L)
+            completion = null
+        }
+    }
 
     Screen {
         item {
-            PageTitle("Tasks") {
-                CircleButton(IrlIcon.Plus, "New task") {
-                    editingId = null
-                    editorOpen = true
+            Column {
+                PageTitle("Tasks") {
+                    CircleButton(IrlIcon.Plus, "New task") {
+                        editingId = null
+                        editorOpen = true
+                    }
+                }
+                AnimatedContent(
+                    targetState = completion,
+                    contentKey = { it?.id },
+                    transitionSpec = {
+                        if (motion) {
+                            (fadeIn(tween(170)) togetherWith fadeOut(tween(120))) using
+                                SizeTransform { _, _ -> tween(190) }
+                        } else (EnterTransition.None togetherWith ExitTransition.None) using null
+                    },
+                    label = "Confirmed task completion",
+                ) { task ->
+                    if (task != null) {
+                        Row(
+                            Modifier.padding(top = 10.dp).fillMaxWidth().glassSurface(irlColors).padding(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Box(Modifier.size(34.dp).background(irlColors.mutedFill, CircleShape), contentAlignment = Alignment.Center) {
+                                IrlGlyph(IrlIcon.Check, irlColors.accentText, Modifier.size(18.dp))
+                            }
+                            Column {
+                                Text("Task complete", style = MaterialTheme.typography.labelLarge, color = irlColors.accentText)
+                                Text(task.title, style = MaterialTheme.typography.bodySmall, color = irlColors.secondaryText,
+                                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -163,10 +219,11 @@ internal fun TaskTiming(task: UiTask) {
             }
         }
     }
+    val status = if (task.status == UiTaskStatus.Active && due != null && due <= now) UiTaskStatus.Elapsed else task.status
     val timing = when {
-        task.status == UiTaskStatus.Draft -> "Choose a duration to start."
-        task.status == UiTaskStatus.Paused -> "Paused · ${((task.pausedRemainingMillis ?: 0L) + 59_999) / 60_000} min remaining"
-        task.status == UiTaskStatus.Elapsed || (due != null && due <= now) -> "Time's up"
+        status == UiTaskStatus.Draft -> "Choose a duration to start."
+        status == UiTaskStatus.Paused -> "Paused · ${((task.pausedRemainingMillis ?: 0L) + 59_999) / 60_000} min remaining"
+        status == UiTaskStatus.Elapsed -> "Time's up"
         due == null -> "${task.durationMinutes} min"
         else -> {
             val seconds = max(0, (due - now + 999) / 1000)
@@ -175,11 +232,11 @@ internal fun TaskTiming(task: UiTask) {
     }
     val motion = LocalIrlMotion.current
     AnimatedContent(
-        targetState = task.status to timing,
+        targetState = status to timing,
         contentKey = { it.first },
         transitionSpec = {
             if (motion) fadeIn() togetherWith fadeOut()
-            else EnterTransition.None togetherWith ExitTransition.None
+            else (EnterTransition.None togetherWith ExitTransition.None) using null
         },
         contentAlignment = Alignment.CenterStart,
         label = "Task timer status",

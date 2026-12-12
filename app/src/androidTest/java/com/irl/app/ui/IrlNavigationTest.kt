@@ -159,6 +159,7 @@ class IrlNavigationTest {
         compose.onNodeWithText("Paused · 4 min remaining").assertIsDisplayed()
         compose.onNodeWithText("Resume").performScrollTo().performClick()
         compose.onNodeWithText("Mark done").performClick()
+        settingsControl("Task complete").assertIsDisplayed()
         compose.onNodeWithTag("irl-screen").performScrollToNode(hasText("Completed"))
         compose.onNodeWithText("Completed").assertIsDisplayed()
         compose.runOnIdle {
