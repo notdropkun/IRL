@@ -4,6 +4,7 @@ import android.animation.ValueAnimator
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -275,8 +276,8 @@ internal fun GlassCard(
 
 @Composable
 private fun pressScale(interaction: MutableInteractionSource) = animateFloatAsState(
-    if (interaction.collectIsPressedAsState().value && LocalIrlMotion.current) .97f else 1f,
-    if (LocalIrlMotion.current) tween(110, easing = FastOutSlowInEasing) else snap(),
+    if (interaction.collectIsPressedAsState().value && LocalIrlMotion.current) .955f else 1f,
+    if (LocalIrlMotion.current) spring(dampingRatio = .66f, stiffness = 580f) else snap(),
     label = "Press feedback",
 )
 
@@ -297,11 +298,15 @@ internal fun IrlButton(
     }
     val interaction = remember { MutableInteractionSource() }
     val scale = pressScale(interaction)
+    val sounds = LocalIrlSounds.current
     Row(
         modifier.heightIn(min = 48.dp).graphicsLayer { scaleX = scale.value; scaleY = scale.value }.clip(CircleShape)
             .background(if (filled && enabled) colors.action else colors.mutedFill)
             .clickable(interactionSource = interaction, indication = androidx.compose.foundation.LocalIndication.current,
-                enabled = enabled, role = Role.Button, onClick = onClick)
+                enabled = enabled, role = Role.Button, onClick = {
+                    sounds?.play(IrlSoundCue.CONFIRM)
+                    onClick()
+                })
             .padding(horizontal = 17.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(7.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
@@ -315,12 +320,16 @@ internal fun IrlButton(
 internal fun CircleButton(icon: IrlIcon, description: String, onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val scale = pressScale(interaction)
+    val sounds = LocalIrlSounds.current
     Box(
         Modifier.size(48.dp).graphicsLayer { scaleX = scale.value; scaleY = scale.value }
             .glassSurface(irlColors, CircleShape)
             .semantics { contentDescription = description }
             .clickable(interactionSource = interaction, indication = androidx.compose.foundation.LocalIndication.current,
-                role = Role.Button, onClick = onClick),
+                role = Role.Button, onClick = {
+                    sounds?.play(IrlSoundCue.NAVIGATION)
+                    onClick()
+                }),
         contentAlignment = Alignment.Center,
     ) {
         IrlGlyph(icon, irlColors.primaryText, Modifier.size(22.dp))

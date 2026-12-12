@@ -15,18 +15,22 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -34,6 +38,11 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -41,6 +50,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -49,13 +59,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
@@ -63,7 +73,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
@@ -78,6 +90,9 @@ private enum class Tab(val route: String, val title: String, val icon: IrlIcon) 
     Settings("settings", "Settings", IrlIcon.Settings),
 }
 
+private val LocalDockClearance = staticCompositionLocalOf { 0.dp }
+internal val LocalIrlSounds = staticCompositionLocalOf<IrlSounds?> { null }
+
 @Composable
 fun IrlApp(state: IrlUiState, onAction: (IrlAction) -> Unit) {
     IrlApp(state, onAction, creatorSettings = null)
@@ -90,6 +105,7 @@ fun IrlApp(
     creatorSettings: (@Composable () -> Unit)?,
 ) {
     val snackbar = remember { SnackbarHostState() }
+    val sounds = rememberIrlSounds(state.settings.soundEffectsEnabled)
     var tutorialExit by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(state.message) {
         state.message?.let {
@@ -97,23 +113,25 @@ fun IrlApp(
             onAction(IrlAction.DismissMessage)
         }
     }
-    IrlTheme(state.settings) {
-        IrlBackdrop {
-            Column(
-                Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).imePadding(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Box(Modifier.weight(1f).fillMaxWidth()) {
-                    when {
-                        !state.ready -> CircularProgressIndicator(Modifier.align(Alignment.Center), color = irlColors.action)
-                        !state.settings.onboarded -> IrlTutorial(state, onAction, firstRun = true) { result ->
-                            tutorialExit = result
-                            onAction(IrlAction.FinishOnboarding)
+    CompositionLocalProvider(LocalIrlSounds provides sounds) {
+        IrlTheme(state.settings) {
+            IrlBackdrop {
+                Column(
+                    Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).imePadding(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Box(Modifier.weight(1f).fillMaxWidth()) {
+                        when {
+                            !state.ready -> CircularProgressIndicator(Modifier.align(Alignment.Center), color = irlColors.action)
+                            !state.settings.onboarded -> IrlTutorial(state, onAction, firstRun = true) { result ->
+                                tutorialExit = result
+                                onAction(IrlAction.FinishOnboarding)
+                            }
+                            else -> MainNavigation(state, onAction, creatorSettings, tutorialExit) { tutorialExit = null }
                         }
-                        else -> MainNavigation(state, onAction, creatorSettings, tutorialExit) { tutorialExit = null }
                     }
+                    SnackbarHost(snackbar, Modifier.widthIn(max = 590.dp).fillMaxWidth().padding(horizontal = 18.dp))
                 }
-                SnackbarHost(snackbar, Modifier.widthIn(max = 590.dp).fillMaxWidth().padding(horizontal = 18.dp))
             }
         }
     }
@@ -128,7 +146,8 @@ private fun MainNavigation(
     onTutorialDelivered: () -> Unit,
 ) {
     val nav = rememberNavController()
-    val sounds = rememberIrlSounds(state.settings.soundEffectsEnabled)
+    val sounds = LocalIrlSounds.current
+    val currentSounds by rememberUpdatedState(sounds)
     val entry by nav.currentBackStackEntryAsState()
     val view = LocalView.current
     val currentState by rememberUpdatedState(state)
@@ -139,13 +158,16 @@ private fun MainNavigation(
     val layoutSign = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
     val travel = with(LocalDensity.current) { 10.dp.roundToPx() } * layoutSign
     val destination = entry?.destination
+    val currentRoute by rememberUpdatedState(destination?.route)
     val showTabs = Tab.entries.any { it.route == destination?.route }
-    fun selectTab(tab: Tab) {
+    fun selectTab(tab: Tab): Boolean {
+        if (nav.currentDestination?.route == tab.route) return false
         nav.navigate(tab.route) {
             popUpTo(nav.graph.findStartDestination().id) { saveState = true }
             launchSingleTop = true
             restoreState = true
         }
+        return true
     }
     var handledTaskRequest by rememberSaveable { mutableIntStateOf(0) }
     var handledWidgetRequest by rememberSaveable { mutableIntStateOf(0) }
@@ -162,58 +184,73 @@ private fun MainNavigation(
             handledTaskRequest = state.taskNavigationRequest
         }
     }
-    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-        NavHost(
-            navController = nav,
-            startDestination = Tab.Home.route,
-            modifier = Modifier.weight(1f),
-            enterTransition = {
-                val direction = tabDirection(initialState.destination.route, targetState.destination.route)
-                when {
-                    !motion -> EnterTransition.None
-                    direction == 0 -> fadeIn(tween(155))
-                    else -> fadeIn(tween(210, easing = FastOutSlowInEasing)) +
-                        slideInHorizontally(tween(210, easing = FastOutSlowInEasing)) { travel * direction }
+    val backdrop = rememberGlassBackdrop()
+    val entryCaption by rememberUpdatedState(tutorialExit ?: state.widgetCaption.takeIf { widgetRequested })
+    val captionDelivered by rememberUpdatedState({
+        if (tutorialExit != null) onTutorialDelivered()
+        else handledWidgetRequest = state.widgetNavigationRequest
+    })
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+        CompositionLocalProvider(LocalDockClearance provides (if (showTabs) 74.dp else 0.dp)) {
+            Box(Modifier.fillMaxSize().then(backdrop?.takeIf { showTabs }?.capture() ?: Modifier)) {
+                IrlBackdrop {
+                    NavHost(
+                        navController = nav,
+                        startDestination = Tab.Home.route,
+                        modifier = Modifier.fillMaxSize(),
+                        enterTransition = {
+                            val direction = tabDirection(initialState.destination.route, targetState.destination.route)
+                            when {
+                                !motion -> EnterTransition.None
+                                direction == 0 -> fadeIn(tween(155))
+                                else -> fadeIn(tween(210, easing = FastOutSlowInEasing)) +
+                                    slideInHorizontally(tween(210, easing = FastOutSlowInEasing)) { travel * direction }
+                            }
+                        },
+                        exitTransition = {
+                            val direction = tabDirection(initialState.destination.route, targetState.destination.route)
+                            when {
+                                !motion -> ExitTransition.None
+                                direction == 0 -> fadeOut(tween(110))
+                                else -> fadeOut(tween(200, easing = FastOutSlowInEasing)) +
+                                    slideOutHorizontally(tween(200, easing = FastOutSlowInEasing)) { -travel * direction / 2 }
+                            }
+                        },
+                    ) {
+                        composable(Tab.Home.route) {
+                            HomeScreen(currentState, dispatch, mascot = {
+                                if (currentRoute == Tab.Home.route) {
+                                    MascotCompanion(Tab.Home.route, currentState, currentSounds, entryCaption, captionDelivered)
+                                } else Box(Modifier.size(48.dp))
+                            }) { selectTab(Tab.Settings) }
+                        }
+                        composable(Tab.Tasks.route) { TasksScreen(currentState.tasks, dispatch) }
+                        composable(Tab.Ranked.route) { RewardsScreen(currentState, dispatch) }
+                        composable(Tab.Settings.route) {
+                            SettingsScreen(
+                                currentState, dispatch, creatorSettings = currentExtension,
+                                onTutorial = { nav.navigate("tutorial") { launchSingleTop = true } },
+                                onBack = { if (!nav.popBackStack()) selectTab(Tab.Home) },
+                            )
+                        }
+                        composable("tutorial") {
+                            IrlTutorial(currentState, dispatch, firstRun = false) { nav.popBackStack() }
+                        }
+                    }
                 }
-            },
-            exitTransition = {
-                val direction = tabDirection(initialState.destination.route, targetState.destination.route)
-                when {
-                    !motion -> ExitTransition.None
-                    direction == 0 -> fadeOut(tween(110))
-                    else -> fadeOut(tween(200, easing = FastOutSlowInEasing)) +
-                        slideOutHorizontally(tween(200, easing = FastOutSlowInEasing)) { -travel * direction / 2 }
-                }
-            },
-        ) {
-            composable(Tab.Home.route) {
-                HomeScreen(currentState, dispatch) { selectTab(Tab.Settings) }
             }
-            composable(Tab.Tasks.route) { TasksScreen(currentState.tasks, dispatch) }
-            composable(Tab.Ranked.route) { RewardsScreen(currentState, dispatch) }
-            composable(Tab.Settings.route) {
-                SettingsScreen(
-                    currentState, dispatch, creatorSettings = currentExtension,
-                    onTutorial = { nav.navigate("tutorial") { launchSingleTop = true } },
-                    onBack = { if (!nav.popBackStack()) selectTab(Tab.Home) },
-                )
-            }
-            composable("tutorial") {
-                IrlTutorial(currentState, dispatch, firstRun = false) { nav.popBackStack() }
-            }
-        }
-        val entryCaption = tutorialExit ?: state.widgetCaption.takeIf { widgetRequested }
-        MascotCompanion(destination?.route.orEmpty(), state, sounds, entryCaption) {
-            if (tutorialExit != null) onTutorialDelivered()
-            else handledWidgetRequest = state.widgetNavigationRequest
         }
         if (showTabs) {
             val current = Tab.entries.firstOrNull { tab -> destination?.hierarchy?.any { it.route == tab.route } == true }
-            FloatingTabs(current ?: Tab.Home, !motion) { tab ->
-                if (tab != current) {
+            FloatingTabs(current ?: Tab.Home, !motion, backdrop) { tab ->
+                if (selectTab(tab)) {
                     if (state.settings.hapticsEnabled) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
                     sounds?.click()
-                    selectTab(tab)
+                }
+            }
+            if (current == Tab.Tasks || current == Tab.Ranked) {
+                Box(Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = 77.dp)) {
+                    MascotCompanion(current.route, currentState, sounds, null) {}
                 }
             }
         }
@@ -227,52 +264,60 @@ private fun tabDirection(from: String?, to: String?): Int {
 }
 
 @Composable
-private fun FloatingTabs(selected: Tab, reducedMotion: Boolean, onSelect: (Tab) -> Unit) {
+private fun FloatingTabs(selected: Tab, reducedMotion: Boolean, backdrop: GlassBackdrop?, onSelect: (Tab) -> Unit) {
     val colors = irlColors
-    val dockLens = rememberDockLens(colors)
-    val selectedFill = colors.mutedFill
-    val position = if (LocalLayoutDirection.current == LayoutDirection.Rtl) {
-        Tab.entries.lastIndex - selected.ordinal
-    } else {
-        selected.ordinal
-    }
     val indicator = animateFloatAsState(
-        position.toFloat(),
-        if (reducedMotion) snap() else spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 560f),
+        selected.ordinal.toFloat(),
+        if (reducedMotion) snap() else spring(dampingRatio = .78f, stiffness = 460f),
         label = "Selected tab indicator",
     )
-    Row(
-        Modifier.widthIn(max = 430.dp).fillMaxWidth().padding(horizontal = 22.dp, vertical = 6.dp)
-            .glassSurface(colors, CircleShape, elevation = 4.dp)
-            .then(dockLens)
-            .padding(5.dp).drawBehind {
-                val gap = 1.dp.toPx()
-                val width = (size.width - gap * Tab.entries.lastIndex) / Tab.entries.size
-                if (width > 0f) {
-                    val radius = minOf(width, size.height) / 2f
-                    drawRoundRect(
-                        color = selectedFill,
-                        topLeft = Offset((width + gap) * indicator.value, 0f),
-                        size = Size(width, size.height),
-                        cornerRadius = CornerRadius(radius),
-                    )
-                }
-            }.selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(1.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    val edge = Brush.verticalGradient(listOf(colors.highlight.copy(alpha = .74f), colors.rim.copy(alpha = .46f)))
+    Box(
+        Modifier.widthIn(max = 430.dp).fillMaxWidth().padding(horizontal = 20.dp, vertical = 7.dp)
+            .shadow(7.dp, CircleShape).clip(CircleShape).border(1.dp, edge, CircleShape),
     ) {
-        Tab.entries.forEach { tab ->
-            val active = tab == selected
-            val ink = if (active) colors.accentText else colors.secondaryText
-            Column(
-                Modifier.weight(1f).heightIn(min = 51.dp).clip(CircleShape)
-                    .selectable(selected = active, role = Role.Tab, onClick = { onSelect(tab) })
-                    .padding(horizontal = 4.dp, vertical = 6.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
+        Box(Modifier.matchParentSize().then(rememberGlassRefraction(backdrop)))
+        Box(Modifier.matchParentSize().background(colors.glass.copy(alpha = if (backdrop == null) 1f else .68f)))
+        BoxWithConstraints(Modifier.matchParentSize().padding(4.dp)) {
+            val cell = maxWidth / Tab.entries.size
+            Box(
+                Modifier.offset { IntOffset((cell.toPx() * indicator.value).roundToInt(), 0) }
+                    .width(cell).fillMaxHeight().clip(CircleShape)
+                    .border(1.dp, edge, CircleShape),
             ) {
-                IrlGlyph(tab.icon, ink, Modifier.size(19.dp))
-                Text(tab.title, color = ink, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
+                Box(Modifier.matchParentSize().then(rememberGlassRefraction(backdrop, selection = true)))
+                Box(Modifier.matchParentSize().background(colors.mutedFill.copy(alpha = if (backdrop == null) 1f else .64f)))
+            }
+        }
+        Row(
+            Modifier.fillMaxWidth().padding(4.dp).selectableGroup(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Tab.entries.forEach { tab ->
+                val active = tab == selected
+                val interactions = remember { MutableInteractionSource() }
+                val pressed by interactions.collectIsPressedAsState()
+                val scale = animateFloatAsState(
+                    if (pressed && !reducedMotion) .9f else 1f,
+                    if (reducedMotion) snap() else spring(dampingRatio = .63f, stiffness = 550f),
+                    label = "Dock press scale",
+                )
+                val ink = if (active) colors.accentText else colors.secondaryText
+                Box(
+                    Modifier.weight(1f).heightIn(min = 52.dp).clip(CircleShape)
+                        .selectable(active, interactions, LocalIndication.current, role = Role.Tab, onClick = { onSelect(tab) })
+                        .padding(vertical = 5.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Column(
+                        Modifier.graphicsLayer { scaleX = scale.value; scaleY = scale.value },
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        IrlGlyph(tab.icon, ink, Modifier.size(19.dp))
+                        Text(tab.title, color = ink, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
+                    }
+                }
             }
         }
     }
@@ -281,13 +326,19 @@ private fun FloatingTabs(selected: Tab, reducedMotion: Boolean, onSelect: (Tab) 
 @Composable
 internal fun Screen(
     state: LazyListState = rememberLazyListState(),
+    header: (@Composable () -> Unit)? = null,
     content: LazyListScope.() -> Unit,
 ) {
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+        if (header != null) {
+            Box(Modifier.widthIn(max = 650.dp).fillMaxWidth().padding(horizontal = 20.dp).padding(top = 14.dp)) {
+                header()
+            }
+        }
         LazyColumn(
-            modifier = Modifier.widthIn(max = 650.dp).fillMaxSize().testTag("irl-screen"),
+            modifier = Modifier.widthIn(max = 650.dp).fillMaxWidth().weight(1f).testTag("irl-screen"),
             state = state,
-            contentPadding = PaddingValues(start = 20.dp, top = 14.dp, end = 20.dp, bottom = 16.dp),
+            contentPadding = PaddingValues(start = 20.dp, top = 14.dp, end = 20.dp, bottom = 16.dp + LocalDockClearance.current),
             verticalArrangement = Arrangement.spacedBy(16.dp),
             content = content,
         )

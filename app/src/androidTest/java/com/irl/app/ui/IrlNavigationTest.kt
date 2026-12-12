@@ -41,7 +41,8 @@ class IrlNavigationTest {
                 if (action == IrlAction.FinishOnboarding) state.value = launched
             }
         }
-        repeat(5) { settingsControl("Next").performClick() }
+        compose.onNodeWithText("Name or nickname").performTextInput("Sam")
+        repeat(6) { settingsControl("Next").performClick() }
         settingsControl("Usage access").assertIsDisplayed()
         settingsControl("Review usage access").performClick()
         compose.runOnIdle { assertEquals(emptyList<IrlAction>(), actions) }
@@ -51,7 +52,7 @@ class IrlNavigationTest {
         compose.onNodeWithText("Enable usage access").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("That’s the tour.", substring = true).assertIsDisplayed()
         compose.runOnIdle {
-            assertEquals(listOf(IrlAction.OpenUsageAccess, IrlAction.FinishOnboarding), actions)
+            assertEquals(listOf(IrlAction.OpenUsageAccess, IrlAction.SetMascotName("Sam"), IrlAction.FinishOnboarding), actions)
         }
     }
 
@@ -88,7 +89,7 @@ class IrlNavigationTest {
         compose.onNodeWithText("Skip tutorial").performClick()
         compose.onNodeWithContentDescription("Settings").performClick()
         settingsControl("Replay tutorial").performClick()
-        repeat(2) { settingsControl("Next").performClick() }
+        repeat(3) { settingsControl("Next").performClick() }
         settingsControl("Try marking a task done").performClick()
         settingsControl("Sample task completed").assertIsDisplayed()
         settingsControl("Open Tasks").performClick()

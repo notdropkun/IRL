@@ -63,10 +63,11 @@ data class UiSettings(
     val followUpEnabled: Boolean = false,
     val followUpMinutes: Int = 10,
     val weeklyCelebrationEnabled: Boolean = true,
-    val appearance: String = "System",
+    val appearance: String = "Dark",
     val hapticsEnabled: Boolean = true,
     val reducedMotion: Boolean = false,
     val mascotVoiceMuted: Boolean = false,
+    val mascotName: String = "",
     val soundEffectsEnabled: Boolean = true,
     val cosmeticThemeEnabled: Boolean = false,
     val alternateIconEnabled: Boolean = false,
@@ -170,6 +171,7 @@ sealed interface IrlAction {
     data class DeleteTask(val id: String) : IrlAction
     data class Toggle(val setting: UiToggle, val enabled: Boolean) : IrlAction
     data class SetInterval(val type: UiInterval, val minutes: Int) : IrlAction
+    data class SetMascotName(val name: String?) : IrlAction
     data class SetAppearance(val appearance: String) : IrlAction
     data class SetPersonality(val personality: String) : IrlAction
     data class SetIntensity(val intensity: ChaoticIntensity) : IrlAction

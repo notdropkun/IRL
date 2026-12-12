@@ -137,6 +137,7 @@ class IrlViewModel(application: Application) : AndroidViewModel(application) {
                 is IrlAction.DeleteTask -> updateTask(com.irl.app.platform.MascotDialogueIds.TASK_DELETED) { repository.deleteTask(action.id) }
                 is IrlAction.Toggle -> toggle(action.setting, action.enabled)
                 is IrlAction.SetInterval -> saveSettings { it.withInterval(action.type, action.minutes) }
+                is IrlAction.SetMascotName -> saveSettings { it.copy(mascotName = action.name.orEmpty().trim().take(24)) }
                 is IrlAction.SetAppearance -> {
                     val appearance = Appearance.valueOf(action.appearance.uppercase(Locale.ROOT))
                     if (!VariantFeatures.setAppearance(app, appearance)) saveSettings { it.copy(appearance = appearance) }
@@ -334,6 +335,7 @@ private fun IrlSettings.toUi(rewards: RewardState) = UiSettings(
     hapticsEnabled = hapticsEnabled,
     reducedMotion = reducedMotion,
     mascotVoiceMuted = mascotVoiceMuted,
+    mascotName = mascotName,
     soundEffectsEnabled = soundEffectsEnabled,
     cosmeticThemeEnabled = glassThemeEnabled,
     alternateIconEnabled = alternateIconEnabled,

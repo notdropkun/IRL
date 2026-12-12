@@ -45,7 +45,12 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
 @Composable
-internal fun HomeScreen(state: IrlUiState, onAction: (IrlAction) -> Unit, onSettings: () -> Unit) {
+internal fun HomeScreen(
+    state: IrlUiState,
+    onAction: (IrlAction) -> Unit,
+    mascot: @Composable () -> Unit = {},
+    onSettings: () -> Unit,
+) {
     var creating by rememberSaveable { mutableStateOf(false) }
     var editingGoal by rememberSaveable { mutableStateOf(false) }
     val settings = state.settings
@@ -60,8 +65,7 @@ internal fun HomeScreen(state: IrlUiState, onAction: (IrlAction) -> Unit, onSett
         }
     }
 
-    Screen {
-        item(key = "home-header") {
+    Screen(header = {
             Row(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -70,10 +74,11 @@ internal fun HomeScreen(state: IrlUiState, onAction: (IrlAction) -> Unit, onSett
                 Text("irl.", color = irlColors.accentText, style = MaterialTheme.typography.headlineMedium)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     CircleButton(IrlIcon.Plus, "New task") { creating = true }
+                    mascot()
                     CircleButton(IrlIcon.Settings, "Settings", onSettings)
                 }
             }
-        }
+    }) {
         item {
             PageTitle("Today", state.today.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL)))
         }

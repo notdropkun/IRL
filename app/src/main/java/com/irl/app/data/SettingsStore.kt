@@ -33,6 +33,7 @@ internal object SettingsStore {
     private val haptics = booleanPreferencesKey("haptics_enabled")
     private val reducedMotion = booleanPreferencesKey("reduced_motion")
     private val mascotVoiceMuted = booleanPreferencesKey("mascot_voice_muted")
+    private val mascotName = stringPreferencesKey("mascot_name")
     private val soundEffects = booleanPreferencesKey("sound_effects")
     private val comparisons = booleanPreferencesKey("hide_comparisons")
     private val onboarding = booleanPreferencesKey("onboarding_complete")
@@ -96,10 +97,11 @@ internal object SettingsStore {
         taskFollowUpsEnabled = values[followUps] ?: false,
         taskFollowUpMinutes = values[followUpMinutes]?.coerceIn(5, 1_440) ?: 10,
         weeklyCelebrationsEnabled = values[celebrations] ?: true,
-        appearance = enumOrDefault(values[appearance], Appearance.SYSTEM),
+        appearance = enumOrDefault(values[appearance], if (values[onboarding] == true) Appearance.SYSTEM else Appearance.DARK),
         hapticsEnabled = values[haptics] ?: true,
         reducedMotion = values[reducedMotion] ?: false,
         mascotVoiceMuted = values[mascotVoiceMuted] ?: false,
+        mascotName = values[mascotName].orEmpty().take(24),
         soundEffectsEnabled = values[soundEffects] ?: true,
         hideComparisons = values[comparisons] ?: false,
         onboardingComplete = values[onboarding] ?: false,
@@ -142,6 +144,7 @@ internal object SettingsStore {
         values[haptics] = settings.hapticsEnabled
         values[reducedMotion] = settings.reducedMotion
         values[mascotVoiceMuted] = settings.mascotVoiceMuted
+        values[mascotName] = settings.mascotName.trim().take(24)
         values[soundEffects] = settings.soundEffectsEnabled
         values[comparisons] = settings.hideComparisons
         values[onboarding] = settings.onboardingComplete

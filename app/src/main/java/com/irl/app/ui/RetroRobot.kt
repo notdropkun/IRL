@@ -54,6 +54,7 @@ internal fun RetroRobot(
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var blinking by remember { mutableStateOf(false) }
     val hover = remember { Animatable(0f) }
+    val gaze = remember { Animatable(0f) }
     var cueGesture by remember { mutableStateOf("none") }
     LaunchedEffect(pose.gesture, gestureForMs, request, motion) {
         cueGesture = if (motion) pose.gesture else "none"
@@ -65,6 +66,7 @@ internal fun RetroRobot(
     LaunchedEffect(motion, lifecycle) {
         blinking = false
         hover.snapTo(0f)
+        gaze.snapTo(0f)
         if (motion) lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             try {
                 while (true) {
@@ -72,6 +74,9 @@ internal fun RetroRobot(
                     blinking = true
                     delay(115)
                     blinking = false
+                    gaze.animateTo(1.8f, tween(180))
+                    delay(520)
+                    gaze.animateTo(0f, tween(260))
                     hover.animateTo(2.4f, tween(280))
                     hover.animateTo(0f, tween(450))
                 }
@@ -98,13 +103,13 @@ internal fun RetroRobot(
         scale(unit, unit, Offset.Zero) {
             drawOval(Color.Black.copy(alpha = .20f), Offset(37f, 133f), Size(74f, 6f))
             translate(top = -hover.value) {
-                drawRobot(pose.copy(gesture = cueGesture), blinking, tilt)
+                drawRobot(pose.copy(gesture = cueGesture), blinking, tilt, gaze.value)
             }
         }
     }
 }
 
-private fun DrawScope.drawRobot(pose: MascotPose, blinking: Boolean, tilt: Float) {
+private fun DrawScope.drawRobot(pose: MascotPose, blinking: Boolean, tilt: Float, gaze: Float) {
     fun metal(x: Float, y: Float, w: Float, h: Float, radius: Float) {
         drawRoundRect(
             Brush.linearGradient(listOf(Pearl, Metal, DarkMetal), Offset(x, y), Offset(x + w, y + h)),
@@ -144,12 +149,12 @@ private fun DrawScope.drawRobot(pose: MascotPose, blinking: Boolean, tilt: Float
         }
         for (x in listOf(64f, 101f)) {
             drawCircle(Brush.radialGradient(listOf(Light.copy(alpha = .25f), Color.Transparent),
-                Offset(x, 64f), 14f), 14f, Offset(x, 64f))
+                Offset(x + gaze, 64f), 14f), 14f, Offset(x + gaze, 64f))
             if (pose.eyes == "smile" && !blinking) {
-                drawArc(Light, 194f, 152f, false, Offset(x - 6f, 61f), Size(12f, 8f),
+                drawArc(Light, 194f, 152f, false, Offset(x - 6f + gaze, 61f), Size(12f, 8f),
                     style = Stroke(2.4f, cap = StrokeCap.Round))
             } else {
-                drawOval(Light, Offset(x - 5f, 64f - eyeHeight / 2f), Size(10f, eyeHeight))
+                drawOval(Light, Offset(x - 5f + gaze, 64f - eyeHeight / 2f), Size(10f, eyeHeight))
             }
         }
         val mouth = when (pose.mouth) {

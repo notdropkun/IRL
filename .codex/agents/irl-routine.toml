@@ -1,0 +1,5 @@
+name = "irl_routine"
+description = "Bounded IRL edits, exploration, documentation or emulator checks."
+model = "gpt-6-luna"
+model_reasoning_effort = "high"
+developer_instructions = "Stay within assigned files and test scope. Never delegate. Coordinate emulator and Gradle access with the lead."

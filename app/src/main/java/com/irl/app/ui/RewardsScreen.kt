@@ -1,5 +1,15 @@
 package com.irl.app.ui
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -160,6 +170,8 @@ private fun RankCard(rank: UiRankProgress) {
         if (nextThreshold == currentThreshold) 1f
         else ((rank.points - currentThreshold).toFloat() / (nextThreshold - currentThreshold)).coerceIn(0f, 1f)
     }
+    val motion = LocalIrlMotion.current
+    val animatedProgress by animateFloatAsState(progress, if (motion) spring() else snap(), label = "Rank progress")
     Column(
         Modifier.fillMaxWidth().glassSurface(
             colors,
@@ -169,7 +181,15 @@ private fun RankCard(rank: UiRankProgress) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            RankEmblem(rank.emblem, rank.tierColor)
+            AnimatedContent(
+                targetState = rank,
+                contentKey = { it.tierName },
+                transitionSpec = {
+                    if (motion) (scaleIn(initialScale = .82f) + fadeIn()) togetherWith fadeOut()
+                    else EnterTransition.None togetherWith ExitTransition.None
+                },
+                label = "Rank advancement",
+            ) { tier -> RankEmblem(tier.emblem, tier.tierColor) }
             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text("Your rank", style = MaterialTheme.typography.labelLarge, color = colors.heroSecondary)
                 Text(rank.tierName, style = MaterialTheme.typography.headlineMedium, color = colors.heroInk)
@@ -177,7 +197,7 @@ private fun RankCard(rank: UiRankProgress) {
             }
         }
         androidx.compose.material3.LinearProgressIndicator(
-            progress = { progress },
+            progress = { animatedProgress.coerceIn(0f, 1f) },
             modifier = Modifier.fillMaxWidth(),
             color = colors.heroProgress,
             trackColor = colors.heroProgress.copy(alpha = .18f),

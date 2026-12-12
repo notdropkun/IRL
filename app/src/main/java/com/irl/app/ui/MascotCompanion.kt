@@ -2,27 +2,42 @@ package com.irl.app.ui
 
 import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.core.tween
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupProperties
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -102,10 +117,12 @@ internal fun MascotCompanion(
         val now = System.currentTimeMillis()
         if (before == null || interaction?.voiced == true || !lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) ||
             now - lastEventAt in 0 until REACTION_COOLDOWN_MS) return@LaunchedEffect
+        val rankChanged = next.rank != before.rank
+        val newAchievements = next.achievements - before.achievements
         val clip = when (route) {
             "home", "tasks" -> taskReaction(before.tasks, next.tasks)
             "rewards" -> when {
-                next.rank != before.rank -> if (next.rank == "IRL Legend") "rank_legend"
+                rankChanged -> if (next.rank == "IRL Legend") "rank_legend"
                     else "rank_${next.rank.lowercase(java.util.Locale.ROOT)}"
                 next.goalWeeks > before.goalWeeks -> if (next.goalWeeks == 1) "achievement_goal" else "achievement_consistency"
                 "Steady Pace" in next.achievements - before.achievements -> "rank_steady"
@@ -116,7 +133,12 @@ internal fun MascotCompanion(
             else -> null
         }
         if (clip != null) {
-            if (clip == "task_done_a" || clip == "rank_achievement") sounds?.completion()
+            when {
+                clip == "task_done_a" -> sounds?.play(IrlSoundCue.TASK_COMPLETE)
+                route == "rewards" && rankChanged -> sounds?.play(IrlSoundCue.RANK_UP)
+                newAchievements.isNotEmpty() || clip.startsWith("achievement_") || clip == "rank_achievement" ->
+                    sounds?.play(IrlSoundCue.ACHIEVEMENT)
+            }
             interaction = MascotInteraction(clip, route, now)
             lastEventAt = now
         }
@@ -127,13 +149,20 @@ internal fun MascotCompanion(
     LaunchedEffect(state.latestMascotEvent) {
         val event = state.latestMascotEvent ?: return@LaunchedEffect
         val now = System.currentTimeMillis()
-        val routeAccepts = route == "home" || (route == "tasks" && event.dialogueId.startsWith("task_"))
+        val routeAccepts = route == "home" ||
+            (route == "tasks" && event.dialogueId.startsWith("task_")) ||
+            (route == "rewards" && event.dialogueId.startsWith("rank_"))
         if (routeAccepts && event.emittedAtMillis >= resumedAt && now < event.expiresAtMillis &&
             lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) && interaction?.voiced != true &&
             now - lastEventAt !in 0 until REACTION_COOLDOWN_MS) {
             interaction = MascotInteraction(event.dialogueId, route, now)
             lastEventAt = now
-            if (event.dialogueId == "task_done_a") sounds?.completion()
+            when {
+                event.dialogueId == "task_done_a" -> sounds?.play(IrlSoundCue.TASK_COMPLETE)
+                event.dialogueId == "rank_achievement" || event.dialogueId.startsWith("achievement_") ->
+                    sounds?.play(IrlSoundCue.ACHIEVEMENT)
+                event.dialogueId.startsWith("rank_") -> sounds?.play(IrlSoundCue.RANK_UP)
+            }
         }
     }
     LaunchedEffect(interaction) {
@@ -162,41 +191,88 @@ internal fun MascotCompanion(
         muted = current?.voiced != true || state.settings.mascotVoiceMuted || hour !in 5..21,
         reducedMotion = !LocalIrlMotion.current,
     )
-    if (route == "home" || current != null) {
-        Row(
-            Modifier.widthIn(max = 430.dp).fillMaxWidth().padding(horizontal = 22.dp)
-                .glassSurface(irlColors, RoundedCornerShape(21.dp)).padding(horizontal = 8.dp, vertical = 3.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(7.dp),
-        ) {
-            RetroRobot(
-                playback.pose, Modifier.size(52.dp),
-                gestureForMs = if (playback.isSpeaking) 0 else playback.gestureUntilMs,
-                request = current?.requestedAt?.hashCode() ?: 0,
-            ) {
-                val now = System.currentTimeMillis()
-                if (!playback.isSpeaking && (current == null || now - current.requestedAt >= 1800)) {
-                    hour = LocalTime.now().hour
-                    val last = prefs.getString("last_tap_id", null)
-                    val id = when {
-                        hour !in 5..21 -> if (last == "return_night_a") "return_night_b" else "return_night_a"
-                        route == "tasks" -> if (state.tasks.any { it.status == UiTaskStatus.Draft } && last != "task_stale")
-                            "task_stale" else "tab_tasks"
-                        route == "rewards" -> "tab_ranked"
-                        else -> homeDialogue(state).firstOrNull { it != last } ?: "tab_home"
-                    }
-                    prefs.edit().putString("last_tap_id", id).apply()
-                    interaction = MascotInteraction(id, route, now, voiced = true)
-                    lastEventAt = now
-                }
+    val tapMascot = {
+        val now = System.currentTimeMillis()
+        if (!playback.isSpeaking && (current == null || now - current.requestedAt >= 1800)) {
+            hour = LocalTime.now().hour
+            val last = prefs.getString("last_tap_id", null)
+            val id = when {
+                hour !in 5..21 -> if (last == "return_night_a") "return_night_b" else "return_night_a"
+                route == "tasks" -> if (state.tasks.any { it.status == UiTaskStatus.Draft } && last != "task_stale")
+                    "task_stale" else "tab_tasks"
+                route == "rewards" -> "tab_ranked"
+                else -> homeDialogue(state).firstOrNull { it != last } ?: "tab_home"
             }
-            Text(
-                playback.caption.ifBlank { "Talk to IRL" }, color = irlColors.secondaryText,
-                style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
-            )
+            prefs.edit().putString("last_tap_id", id).apply()
+            interaction = MascotInteraction(id, route, now, voiced = true)
+            lastEventAt = now
+            sounds?.play(IrlSoundCue.MASCOT)
         }
     }
+    val visible = remember { MutableTransitionState(false) }
+    visible.targetState = current != null
+    var lastCaption by remember { mutableStateOf("") }
+    val caption = playback.caption.ifBlank { current?.id?.let { mascotCaption(it, "") }.orEmpty() }
+    SideEffect { if (caption.isNotBlank()) lastCaption = caption }
+    val motion = LocalIrlMotion.current
+    val reaction: @Composable () -> Unit = {
+        AnimatedVisibility(
+            visibleState = visible,
+            enter = fadeIn(tween(if (motion) 180 else 0)) + scaleIn(tween(if (motion) 220 else 0), initialScale = .92f),
+            exit = fadeOut(tween(if (motion) 150 else 0)) + scaleOut(tween(if (motion) 150 else 0), targetScale = .94f),
+            label = "Mascot reaction",
+        ) {
+            Row(
+                Modifier.widthIn(max = 280.dp).glassSurface(
+                    irlColors, RoundedCornerShape(24.dp), elevation = 5.dp,
+                    fill = SolidColor(irlColors.glass.compositeOver(irlColors.background)),
+                )
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                MascotButton(playback.pose, playback.isSpeaking, playback.gestureUntilMs,
+                    current?.requestedAt?.hashCode() ?: 0, onTap = tapMascot.takeUnless { route == "home" })
+                Text(caption.ifBlank { lastCaption }, color = irlColors.primaryText,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.widthIn(max = 190.dp).semantics { liveRegion = LiveRegionMode.Polite })
+            }
+        }
+    }
+    if (route == "home") {
+        Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(46.dp).glassSurface(irlColors, CircleShape), contentAlignment = Alignment.Center) {
+                MascotButton(playback.pose, playback.isSpeaking, playback.gestureUntilMs,
+                    0, onTap = tapMascot, size = 46)
+            }
+            if (visible.currentState || visible.targetState || !visible.isIdle) {
+                val offset = with(LocalDensity.current) { 54.dp.roundToPx() }
+                Popup(
+                    alignment = Alignment.TopEnd,
+                    offset = IntOffset(0, offset),
+                    properties = PopupProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
+                    content = reaction,
+                )
+            }
+        }
+    } else reaction()
+}
+
+@Composable
+private fun MascotButton(
+    pose: MascotPose,
+    speaking: Boolean,
+    gestureUntilMs: Int,
+    request: Int,
+    onTap: (() -> Unit)?,
+    size: Int = 48,
+) {
+    RetroRobot(
+        pose, Modifier.size(size.dp),
+        gestureForMs = if (speaking) 0 else gestureUntilMs,
+        request = request,
+        onTap = onTap,
+    )
 }
 
 private fun weeklyDialogue(rewards: UiRewards, previousWeeks: Set<String>): String {

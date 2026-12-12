@@ -467,8 +467,12 @@ private data class CosmeticOption(val label: String, val toggle: UiToggle, val c
 
 @Composable
 internal fun ToggleRow(title: String, subtitle: String?, checked: Boolean, onChange: (Boolean) -> Unit) {
+    val sounds = LocalIrlSounds.current
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(value = checked, role = Role.Switch, onValueChange = onChange)
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(value = checked, role = Role.Switch, onValueChange = { value ->
+            sounds?.play(IrlSoundCue.TOGGLE)
+            onChange(value)
+        })
             .padding(vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),

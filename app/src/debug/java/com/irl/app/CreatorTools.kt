@@ -1,5 +1,6 @@
 package com.irl.app
 
+import android.view.HapticFeedbackConstants
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -10,6 +11,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -19,6 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -33,8 +36,13 @@ import com.irl.app.platform.NotificationValues
 import com.irl.app.ui.Achievement
 import com.irl.app.ui.GlassCard
 import com.irl.app.ui.IrlButton
+import com.irl.app.ui.IrlSoundCue
+import com.irl.app.ui.LocalIrlSounds
+import com.irl.app.ui.IrlAction
 import com.irl.app.ui.SectionLabel
 import com.irl.app.ui.ToggleRow
+import com.irl.app.ui.UiToggle
+import com.irl.app.ui.rememberIrlSounds
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -42,6 +50,7 @@ import kotlinx.coroutines.withContext
 @Composable
 internal fun CreatorTools(app: IrlApplication, model: IrlViewModel) {
     val scope = rememberCoroutineScope()
+    val uiState by model.state.collectAsStateWithLifecycle()
     val settings = remember(app) { VariantFeatures.overrides(app) }
     val current by settings.collectAsStateWithLifecycle(initialValue = CosmeticOverrides())
     var reduction by remember { mutableIntStateOf(10) }
@@ -63,6 +72,8 @@ internal fun CreatorTools(app: IrlApplication, model: IrlViewModel) {
             scope.launch { VariantFeatures.activate(app, it) }
         }
         if (current.enabled) {
+            CreatorSoundAudition(uiState.settings.soundEffectsEnabled, uiState.settings.mascotVoiceMuted,
+                uiState.settings.hapticsEnabled) { toggle, enabled -> model.accept(IrlAction.Toggle(toggle, enabled)) }
             CreatorAwarenessDiagnostics(app)
             CreatorWidgetPreviews()
             CreatorMidnightPreview()
@@ -162,6 +173,42 @@ internal fun CreatorTools(app: IrlApplication, model: IrlViewModel) {
             })
         }
     }
+}
+
+@Composable
+private fun CreatorSoundAudition(
+    soundEffectsEnabled: Boolean,
+    voiceMuted: Boolean,
+    hapticsEnabled: Boolean,
+    onToggle: (UiToggle, Boolean) -> Unit,
+) {
+    val appSounds = LocalIrlSounds.current
+    val previewOnly = rememberIrlSounds(enabled = appSounds == null)
+    val sounds = appSounds ?: previewOnly
+    val view = LocalView.current
+
+    Text("Sound and haptic preview", style = MaterialTheme.typography.titleMedium)
+    Text("Preview locally synthesized UI cues. Voice remains caption-first until approved recordings are available.",
+        style = MaterialTheme.typography.bodySmall)
+    ToggleRow("UI sound effects", "Play interaction cues in the app.", soundEffectsEnabled) {
+        onToggle(UiToggle.SoundEffects, it)
+    }
+    ToggleRow("Mascot voice", "Keep captions available when voice is muted.", !voiceMuted) {
+        onToggle(UiToggle.MascotVoice, it)
+    }
+    ToggleRow("Haptic feedback", null, hapticsEnabled) { onToggle(UiToggle.Haptics, it) }
+    CompositionLocalProvider(LocalIrlSounds provides null) { CreatorButtons {
+        IrlButton("Preview selection", { sounds?.play(IrlSoundCue.NAVIGATION) })
+        IrlButton("Preview toggle", { sounds?.play(IrlSoundCue.TOGGLE) })
+        IrlButton("Preview confirmation", { sounds?.play(IrlSoundCue.CONFIRM) })
+        IrlButton("Preview mascot cue", { sounds?.play(IrlSoundCue.MASCOT) })
+        IrlButton("Preview completion", { sounds?.play(IrlSoundCue.TASK_COMPLETE) })
+        IrlButton("Preview rank up", { sounds?.play(IrlSoundCue.RANK_UP) })
+        IrlButton("Preview achievement", { sounds?.play(IrlSoundCue.ACHIEVEMENT) })
+        IrlButton("Preview haptic", {
+            if (hapticsEnabled) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+        }, filled = hapticsEnabled)
+    } }
 }
 
 @OptIn(ExperimentalLayoutApi::class)

@@ -1,5 +1,11 @@
 package com.irl.app.ui
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -167,7 +173,17 @@ internal fun TaskTiming(task: UiTask) {
             if (seconds >= 60) "${(seconds + 59) / 60} min remaining" else "$seconds sec remaining"
         }
     }
-    Text(timing, style = MaterialTheme.typography.labelLarge, color = irlColors.accentText)
+    val motion = LocalIrlMotion.current
+    AnimatedContent(
+        targetState = task.status to timing,
+        contentKey = { it.first },
+        transitionSpec = {
+            if (motion) fadeIn() togetherWith fadeOut()
+            else EnterTransition.None togetherWith ExitTransition.None
+        },
+        contentAlignment = Alignment.CenterStart,
+        label = "Task timer status",
+    ) { (_, label) -> Text(label, style = MaterialTheme.typography.labelLarge, color = irlColors.accentText) }
 }
 
 private val taskPresets = listOf(5, 15, 30)

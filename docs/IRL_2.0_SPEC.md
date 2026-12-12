@@ -8,12 +8,14 @@ Phase 1 tracking is complete. The design review is approved, including the Retro
 
 Review the eight screen states, visual identity options, share card, widget, motion and meme slots together. [Design review](../artifacts/verification/irl-2.0/design-review.html)
 
+The premium recovery adds a live sampled dock and selection lens on supported hardware, a fixed Home robot control beside Settings, an optional local name prompt, and individually previewable UI cues. Use the [recovery notes](PREMIUM_RECOVERY.md) for the checkpoint, runtime evidence and open acceptance checks. The [smart features guide](IRL_SMART_FEATURES_GUIDE.md) lists controls and implementation status. Adaptive Awareness and Self-Improving Reminders remain deferred while the premium foundation is being verified.
+
 Use externally produced, approved Retro Robot recordings. The production library defines the spoken copy and cue direction. Review and import the WAVs locally, then normalize, compress and generate lip-sync data in one batch. Verify commercial offline redistribution rights for the exact source recordings before staging a public build. [Dialogue library](MASCOT_DIALOGUE.md) · [Manifest](../tools/mascot/dialogue.json) · [Recording workflow](../tools/mascot/audio-inbox/README.md)
 
 ## Finalized mascot and audio
 
 - Base the mascot on the premium Retro Robot in the blueprint. Retain its rounded pearl-metal housing, dark CRT-like visor, antenna and expressive luminous eyes. Keep it witty, self-assured and playful for an adult audience.
-- Use warm, confident English with dry sarcasm, playful cockiness, expressive reactions and realistic pauses. Bencho and TypeUI are the selected sound-effect directions. Confirm the exact licensed sound files before bundling them and avoid covering dialogue with effects.
+- Use warm, confident English with dry sarcasm, playful cockiness, expressive reactions and realistic pauses. Bencho and TypeUI informed the sound direction. The seven interaction cues are original, synthesized locally and bundled for offline playback. The approved mascot recordings are a separate import and rights review.
 - Bundle approved pre-rendered clips with captions, independent mute controls and a silent fallback. Author mouth-shape cues against each final recording and time gestures, eye expressions and reactions to its delivery. Drive all cues from the actual audio playback position. Close the mouth in silent intervals and stop cues when playback is paused, skipped or the mascot leaves the screen. Respect reduced motion.
 - During onboarding, glide left to right while guiding users through the actual tabs. With reduced motion, transition directly to the next position. Explain each permission before invoking Android's prompt or opening Settings. Allow refusal, skip and replay.
 - Vary returning-user greetings by local time, avoid repeats, and keep them quiet when users mute voice. The future removal of notification tone choices does not alter the approved mascot voice.

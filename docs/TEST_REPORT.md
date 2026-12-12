@@ -1,5 +1,9 @@
 # IRL test report
 
+## Premium recovery
+
+See the [premium recovery report](PREMIUM_RECOVERY.md) for the APK checkpoint, runtime captures, Android 14 regression run, recorded audio comparison and remaining frame pacing issue.
+
 ## IRL 2.0 Creator verification
 
 - **Native-resolution host-GPU check.** Booted a temporary read-only instance of `Pixel_Play_API_35` with Intel Iris Xe graphics, verified the renderer through SurfaceFlinger, and captured the existing Creator build at 1080 × 2400. Three warm four-tab sweeps measured median frame times of 21, 28 and 31 ms and p95 times of 129, 150 and 150 ms. Jank ranged from 31% to 51%. The software-rendered recheck of the same APK at native resolution measured 133–150 ms median and 300–550 ms p95. The original SwiftShader instance booted again at 1080 × 2400 and 420 dpi after the temporary instance closed. These are emulator measurements, and tab sweeps still contain long frames. [Renderer](../artifacts/verification/irl-2.0/tab-host-gpu-renderer.txt) · [First run](../artifacts/verification/irl-2.0/tab-host-gpu-1.log) · [Second run](../artifacts/verification/irl-2.0/tab-host-gpu-2.log) · [Third run](../artifacts/verification/irl-2.0/tab-host-gpu-3.log) · [Screen capture](../artifacts/verification/irl-2.0/tab-host-gpu-api35.png) · [Software restoration](../artifacts/verification/irl-2.0/emulator-software-restored.stdout.log)

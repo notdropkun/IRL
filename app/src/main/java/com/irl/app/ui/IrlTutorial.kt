@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -30,6 +31,8 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.IntOffset
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -38,6 +41,7 @@ import java.time.LocalTime
 import kotlin.math.roundToInt
 
 private enum class TutorialPage(val title: String, val clip: String, val destination: String? = null) {
+    Name("What should I call you?", ""),
     Welcome("More life. Less scrolling.", "welcome_intro"),
     Awareness("See where time goes", "onboarding_awareness", "Home"),
     Tasks("Make time for a task", "onboarding_tasks", "Tasks"),
@@ -62,6 +66,14 @@ internal fun IrlTutorial(
     var focusedPermission by rememberSaveable { mutableStateOf<String?>(null) }
     var pendingPermission by rememberSaveable { mutableStateOf<String?>(null) }
     var permissionOutcome by rememberSaveable { mutableStateOf<String?>(null) }
+    var mascotName by rememberSaveable { mutableStateOf(state.settings.mascotName) }
+    fun finish(result: String?) {
+        val name = mascotName.trim()
+        if (name != state.settings.mascotName) {
+            onAction(IrlAction.SetMascotName(name.takeIf(String::isNotEmpty)))
+        }
+        onFinish(result)
+    }
     val access = AndroidAccess(LocalContext.current)
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         val pending = pendingPermission
@@ -121,6 +133,7 @@ internal fun IrlTutorial(
     }
     val playback = rememberMascotPlayback(
         id = when {
+            page == TutorialPage.Name -> null
             page == TutorialPage.Access -> permissionOutcome ?: focusedPermission ?: page.clip
             page == TutorialPage.Tasks && sampleReaction -> "task_done_b"
             page == TutorialPage.Welcome && !firstRun -> "tutorial_replay"
@@ -138,7 +151,7 @@ internal fun IrlTutorial(
                 verticalAlignment = Alignment.CenterVertically) {
                 Text("irl.", style = MaterialTheme.typography.headlineMedium, color = irlColors.accentText)
                 IrlButton(if (firstRun) "Skip tutorial" else "Close tutorial", {
-                    onFinish(if (firstRun) "tutorial_skip" else null)
+                    finish(if (firstRun) "tutorial_skip" else null)
                 })
             }
         }
@@ -153,9 +166,27 @@ internal fun IrlTutorial(
                         request = replay + index,
                     ) { replay++ }
                 }
-                PageTitle(page.title)
-                Text(playback.caption, color = irlColors.secondaryText,
-                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                PageTitle(
+                    if (page == TutorialPage.Welcome && mascotName.isNotBlank())
+                        "Nice to meet you, ${mascotName.trim()}."
+                    else page.title,
+                )
+                if (page != TutorialPage.Name) {
+                    Text(playback.caption, color = irlColors.secondaryText,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                }
+                if (page == TutorialPage.Name) {
+                    Text("Optional. Kept on this device, and you can change it by replaying the tutorial.",
+                        color = irlColors.secondaryText, style = MaterialTheme.typography.bodyMedium)
+                    OutlinedTextField(
+                        value = mascotName,
+                        onValueChange = { mascotName = it.take(24) },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Name or nickname") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    )
+                }
                 if (page == TutorialPage.Tasks) {
                     if (sampleDone) {
                         Text("Sample task completed", color = irlColors.accentText,
@@ -225,7 +256,7 @@ internal fun IrlTutorial(
                             state.permissions.usageGranted && state.permissions.notificationsGranted -> "Get started"
                             else -> "Continue with current access"
                         }
-                        IrlButton(label, { onFinish(if (firstRun) "onboarding_complete" else null) },
+                        IrlButton(label, { finish(if (firstRun) "onboarding_complete" else null) },
                             filled = true, icon = IrlIcon.Check)
                     }
                 }
