@@ -3,14 +3,15 @@ package com.irl.app.ui
 import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -22,7 +23,6 @@ import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.Density
-import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -54,6 +54,29 @@ class IrlNavigationTest {
         compose.runOnIdle {
             assertEquals(listOf(IrlAction.OpenUsageAccess, IrlAction.SetMascotName("Sam"), IrlAction.FinishOnboarding), actions)
         }
+    }
+
+    @Test
+    fun homeWalkthroughShowsTheGuideAndReviewsUsageAccessBeforeOpeningSettings() {
+        val state = launched.copy(settings = UiSettings(reducedMotion = true))
+        val actions = mutableListOf<IrlAction>()
+        compose.setContent { IrlApp(state) { actions += it } }
+
+        repeat(2) { settingsControl("Next").performClick() }
+        settingsControl("Open Home").performClick()
+        compose.onNodeWithText("Home has today’s measured time", substring = true).assertIsDisplayed()
+        settingsControl("Enable usage access").performClick()
+        compose.onNodeWithText("I don’t read what’s inside them", substring = true).assertIsDisplayed()
+        compose.runOnIdle { assertTrue(actions.isEmpty()) }
+
+        compose.onNodeWithText("Close").performClick()
+        settingsControl("Enable usage access").performClick()
+        compose.onNodeWithText("Allow usage access").performClick()
+        compose.runOnIdle { assertEquals(listOf(IrlAction.OpenUsageAccess), actions) }
+        settingsControl("Today").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Settings").performClick()
+        compose.onNodeWithText("Settings handles your reminders", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Replay tutorial").assertDoesNotExist()
     }
 
     @Test
@@ -167,7 +190,7 @@ class IrlNavigationTest {
         backAtTop()
         settingsControl("Screen time").assertIsDisplayed()
         val dark = backdropLuminance()
-        assertTrue("Dark appearance should darken the backdrop", light - dark > .5f)
+        assertTrue("Dark appearance should darken the backdrop (light=$light, dark=$dark)", light - dark > .5f)
     }
 
     @Test
@@ -298,13 +321,8 @@ class IrlNavigationTest {
     }
 
     private fun backdropLuminance(): Float {
-        compose.waitForIdle()
-        val image = checkNotNull(InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot())
-        return try {
-            Color(image.getPixel(1, image.height / 2)).luminance()
-        } finally {
-            image.recycle()
-        }
+        val screen = compose.onNodeWithTag("irl-screen").captureToImage().toPixelMap()
+        return screen[1, screen.height / 2].luminance()
     }
 
     private val launched = IrlUiState(ready = true, settings = UiSettings(onboarded = true, reducedMotion = true, appearance = "Light"))

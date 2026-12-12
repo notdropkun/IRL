@@ -76,7 +76,7 @@ internal fun SettingsScreen(
     state: IrlUiState,
     onAction: (IrlAction) -> Unit,
     creatorSettings: (@Composable () -> Unit)?,
-    onTutorial: () -> Unit,
+    onTutorial: (() -> Unit)?,
     onBack: () -> Unit,
 ) {
     val settings = state.settings
@@ -143,7 +143,9 @@ internal fun SettingsScreen(
                         }
                         item {
                             GlassCard(spacing = 0.dp) {
-                                SettingLink("Replay tutorial", "A quick tour of IRL", IrlIcon.Time, onClick = onTutorial)
+                                if (onTutorial != null) {
+                                    SettingLink("Replay tutorial", "A quick tour of IRL", IrlIcon.Time, onClick = onTutorial)
+                                }
                                 listOf(SettingsPanel.Android, SettingsPanel.Privacy, SettingsPanel.About)
                                     .forEach { destination ->
                                         SettingLink(destination.title, destination.summary, destination.icon) { panel = destination }
