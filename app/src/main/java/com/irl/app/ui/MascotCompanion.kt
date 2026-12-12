@@ -47,6 +47,9 @@ import kotlinx.coroutines.delay
 
 private const val GREETING_COOLDOWN_MS = 8 * 60 * 60 * 1000L
 private const val REACTION_COOLDOWN_MS = 12_000L
+private val taskTimerCaptions = setOf(
+    "task_created", "task_timer_started", "task_pause", "task_resume", "task_time_extended", "task_near_end", "task_elapsed",
+)
 
 private data class MascotInteraction(val id: String, val route: String, val requestedAt: Long, val voiced: Boolean = false)
 private data class CompanionSnapshot(
@@ -136,8 +139,9 @@ internal fun MascotCompanion(
         val before = previous
         previous = next
         val now = System.currentTimeMillis()
-        if (before == null || interaction?.voiced == true || !lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) ||
-            now - lastEventAt in 0 until REACTION_COOLDOWN_MS) return@LaunchedEffect
+        if (before == null || interaction?.voiced == true || !lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+            return@LaunchedEffect
+        }
         val rankChanged = next.rank != before.rank
         val newAchievements = next.achievements - before.achievements
         val clip = when (route) {
@@ -153,7 +157,8 @@ internal fun MascotCompanion(
             }
             else -> null
         }
-        if (clip != null) {
+        val replacesTimerCaption = clip == "task_done_a" && interaction?.takeIf { it.route == route }?.id in taskTimerCaptions
+        if (clip != null && (replacesTimerCaption || now - lastEventAt !in 0 until REACTION_COOLDOWN_MS)) {
             when {
                 clip == "task_done_a" -> sounds?.play(IrlSoundCue.TASK_COMPLETE)
                 route == "rewards" && rankChanged -> sounds?.play(IrlSoundCue.RANK_UP)
