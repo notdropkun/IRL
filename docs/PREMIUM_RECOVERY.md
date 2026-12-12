@@ -1,5 +1,7 @@
 # IRL premium recovery
 
+The current installable candidate is the [Guided Creator APK](../artifacts/IRL-2.0-Guided-Creator.apk). It retains the optimized build configuration and includes the guided onboarding verified below.
+
 ## Recovery checkpoint
 
 The restored directory had no Git history. Commit `01f78abebb0c9b753393f9901b40433f9116352b` captures the rejected Creator source before changes. The working session uses `.scratch/premium-recovery-git` as its Git directory. To recover in a separate directory, run `git clone artifacts/IRL-premium-checkpoints.bundle <new-directory>` from the IRL root. The bundle holds project source and documentation. Local secrets, signing keys and app data stay outside the checkpoint.
@@ -60,3 +62,5 @@ The tutorial starts with the optional name field and a robot entrance that respe
 The walkthrough’s Home and Settings permission shortcuts now open an in-app review before handing off to Android. Closing the review returns to the same screen. The dedicated access step uses the same permission descriptions. Scope is limited to tutorial flows. The ordinary app’s usage-access card retains its purpose text and existing action.
 
 The final ordinary Creator build passed all 28 Android tests and 80 JVM tests. The large-text theme check kept its original light-to-dark contrast threshold and now captures the rendered Settings page. Lint reported zero errors, 21 warnings and three hints with the documented detector workaround. [Android run](../artifacts/verification/premium-recovery/tutorial-final-instrumentation.log) · [Build and lint](../artifacts/verification/premium-recovery/tutorial-final-build.log)
+
+The optimized APK was built from `62d3496608089e64529f96d0ec32c37067957a69` with SHA-256 `699ed74ad3630ebfdad50bb2d66de4cb120c263afedb937f2105b02317bc0d6f`. Android verified the signature and installed it successfully. On the fresh Android 14 AVD, the name step appeared, the Home guide rendered, closing the permission review stayed inside IRL, and confirming opened Android Settings. Returning without granting access showed the refusal caption and kept the user in the walkthrough. This verification used the Compose Animations and Android Emulator Lab skills and incorporated an independent review of the permission and voice transitions. [Optimized build](../artifacts/verification/premium-recovery/tutorial-optimized-build.log) · [Live UI check](../artifacts/verification/premium-recovery/tutorial-optimized-ui.log) · [Tour recording](../artifacts/verification/premium-recovery/guided-onboarding.webm) · [Guide and permission screenshots](../artifacts/verification/premium-recovery/tutorial-optimized-review.png)
