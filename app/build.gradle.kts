@@ -69,7 +69,6 @@ android {
                 isMinifyEnabled = true
                 isShrinkResources = true
                 proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
-                testProguardFiles("creator-test-r8.pro")
             }
         }
         release {
