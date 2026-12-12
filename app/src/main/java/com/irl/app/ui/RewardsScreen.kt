@@ -31,13 +31,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.irl.app.data.RankRules
 import java.text.NumberFormat
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
 @Composable
-internal fun RewardsScreen(state: IrlUiState, onAction: (IrlAction) -> Unit) {
+internal fun RewardsScreen(state: IrlUiState, onAction: (IrlAction) -> Unit, celebration: RankedCelebration? = null) {
     val rewards = state.rewards
     val chronological = rewards.recaps.sortedByDescending { it.weekStart }
     val recap = chronological.firstOrNull()
@@ -46,7 +48,7 @@ internal fun RewardsScreen(state: IrlUiState, onAction: (IrlAction) -> Unit) {
     var pendingPackConfirmation by rememberSaveable { mutableStateOf(false) }
     var showSharePreview by rememberSaveable { mutableStateOf(false) }
 
-    Screen {
+    Screen(header = { RankedCelebrationBanner(celebration) }, headerTopPadding = 0.dp) {
         item { PageTitle("Ranked") }
         item { RankCard(rewards.rank) }
         item {
@@ -156,19 +158,9 @@ internal fun RewardsScreen(state: IrlUiState, onAction: (IrlAction) -> Unit) {
 private fun RankCard(rank: UiRankProgress) {
     val colors = irlColors
     val progress = if (rank.nextTierName == null) 1f else {
-        val currentThreshold = when (rank.tierName) {
-            "Bronze" -> 0
-            "Silver" -> 5
-            "Gold" -> 12
-            "Platinum" -> 20
-            "Diamond" -> 30
-            "Ascendant" -> 42
-            "Immortal" -> 55
-            else -> 70
-        }
-        val nextThreshold = currentThreshold + rank.pointsToNext
-        if (nextThreshold == currentThreshold) 1f
-        else ((rank.points - currentThreshold).toFloat() / (nextThreshold - currentThreshold)).coerceIn(0f, 1f)
+        val currentThreshold = RankRules.tiers.firstOrNull { it.name == rank.tierName }?.threshold ?: 0
+        val tierLength = (rank.points - currentThreshold + rank.pointsToNext).coerceAtLeast(1)
+        ((rank.points - currentThreshold).toFloat() / tierLength).coerceIn(0f, 1f)
     }
     val motion = LocalIrlMotion.current
     val animatedProgress by animateFloatAsState(progress, if (motion) spring() else snap(), label = "Rank progress")
@@ -213,13 +205,13 @@ private fun RankCard(rank: UiRankProgress) {
 }
 
 @Composable
-private fun RankEmblem(label: String, color: Long) {
+internal fun RankEmblem(label: String, color: Long, diameter: Dp = 66.dp) {
     val outlineColor = irlColors.accentText
     Box(
-        Modifier.size(66.dp).clip(CircleShape).background(irlColors.mutedFill),
+        Modifier.size(diameter).clip(CircleShape).background(irlColors.mutedFill),
         contentAlignment = Alignment.Center,
     ) {
-        androidx.compose.foundation.Canvas(Modifier.size(50.dp)) {
+        androidx.compose.foundation.Canvas(Modifier.size(diameter * (50f / 66))) {
             val emblemColor = androidx.compose.ui.graphics.Color(color)
             val path = androidx.compose.ui.graphics.Path().apply {
                 moveTo(size.width * .5f, 0f)

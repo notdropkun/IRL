@@ -75,6 +75,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
 import kotlin.math.roundToInt
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -160,6 +161,7 @@ private fun MainNavigation(
     val destination = entry?.destination
     val currentRoute by rememberUpdatedState(destination?.route)
     val showTabs = Tab.entries.any { it.route == destination?.route }
+    val celebration by rememberRankedCelebration(state, destination?.route == Tab.Ranked.route)
     fun selectTab(tab: Tab): Boolean {
         if (nav.currentDestination?.route == tab.route) return false
         nav.navigate(tab.route) {
@@ -234,7 +236,7 @@ private fun MainNavigation(
                             }) { selectTab(Tab.Settings) }
                         }
                         composable(Tab.Tasks.route) { TasksScreen(currentState.tasks, dispatch) }
-                        composable(Tab.Ranked.route) { RewardsScreen(currentState, dispatch) }
+                        composable(Tab.Ranked.route) { RewardsScreen(currentState, dispatch, celebration) }
                         composable(Tab.Settings.route) {
                             SettingsScreen(
                                 currentState, dispatch, creatorSettings = currentExtension,
@@ -259,7 +261,7 @@ private fun MainNavigation(
             }
             if (current == Tab.Tasks || current == Tab.Ranked) {
                 Box(Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = 77.dp)) {
-                    MascotCompanion(current.route, currentState, sounds, null) {}
+                    MascotCompanion(current.route, currentState, sounds, celebration?.dialogueId.takeIf { current == Tab.Ranked }) {}
                 }
             }
         }
@@ -336,11 +338,12 @@ private fun FloatingTabs(selected: Tab, reducedMotion: Boolean, backdrop: GlassB
 internal fun Screen(
     state: LazyListState = rememberLazyListState(),
     header: (@Composable () -> Unit)? = null,
+    headerTopPadding: Dp = 14.dp,
     content: LazyListScope.() -> Unit,
 ) {
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         if (header != null) {
-            Box(Modifier.widthIn(max = 650.dp).fillMaxWidth().padding(horizontal = 20.dp).padding(top = 14.dp)) {
+            Box(Modifier.widthIn(max = 650.dp).fillMaxWidth().padding(horizontal = 20.dp).padding(top = headerTopPadding)) {
                 header()
             }
         }

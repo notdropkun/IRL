@@ -1,15 +1,18 @@
 package com.irl.app.ui
 
+import android.content.Context
 import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasText
@@ -23,6 +26,7 @@ import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.Density
+import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -181,6 +185,35 @@ class IrlNavigationTest {
         compose.onNodeWithText("Pause").assertDoesNotExist()
         settingsControl("Mark done").assertIsDisplayed()
         settingsControl("Extend").assertIsDisplayed()
+    }
+
+    @Test
+    fun rankedRevealsNewRewardsOnceWhenTheyArriveOffscreen() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        context.getSharedPreferences(RANKED_CELEBRATION_PREFS, Context.MODE_PRIVATE).edit().clear().commit()
+        val rewards = UiRewards(rank = UiRankProgress(points = 3, pointsToNext = 2), achievements = listOf("Earlier achievement"))
+        val state = mutableStateOf(launched.copy(rewards = rewards))
+        compose.setContent { IrlApp(state.value) {} }
+
+        tab("Ranked").performClick()
+        compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo))
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.ProgressBarRangeInfo, ProgressBarRangeInfo(.6f, 0f..1f)))
+        compose.onNodeWithText("Achievement unlocked").assertDoesNotExist()
+        tab("Home").performClick()
+        compose.runOnIdle {
+            val ranked = UiRankProgress(points = 5, tierName = "Silver", emblem = "II", nextTierName = "Gold", pointsToNext = 7)
+            state.value = state.value.copy(rewards = rewards.copy(rank = ranked, achievements = rewards.achievements + "Steady Pace"))
+        }
+        compose.onNodeWithText("Rank advanced").assertDoesNotExist()
+        tab("Ranked").performClick()
+        compose.onNodeWithText("Rank advanced").assertIsDisplayed()
+        compose.onNodeWithText("Achievement unlocked").assertIsDisplayed()
+        compose.onNodeWithTag("irl-screen").performScrollToNode(hasText("Past achievements"))
+        compose.onNodeWithText("Earlier achievement").assertIsDisplayed()
+        tab("Home").performClick()
+        tab("Ranked").performClick()
+        compose.onNodeWithText("Rank advanced").assertDoesNotExist()
+        compose.onNodeWithText("Achievement unlocked").assertDoesNotExist()
     }
 
     @Test

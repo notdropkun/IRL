@@ -55,8 +55,6 @@ private data class MascotInteraction(val id: String, val route: String, val requ
 private data class CompanionSnapshot(
     val tasks: Map<String, UiTask>,
     val recaps: Set<String>,
-    val achievements: Set<String>,
-    val rank: String,
     val goalWeeks: Int,
 )
 
@@ -121,19 +119,17 @@ internal fun MascotCompanion(
     }
 
     LaunchedEffect(route, entryCaption, entryVoiced) {
-        if (route == "home" && entryCaption != null) {
+        if (entryCaption != null && (route == "home" || interaction?.voiced != true)) {
             val now = System.currentTimeMillis()
             interaction = MascotInteraction(entryCaption, route, now, voiced = entryVoiced)
             lastEventAt = now
             onEntryCaptionDelivered()
         }
     }
-    LaunchedEffect(route, state.tasks, state.rewards.recaps, state.rewards.achievements, state.rewards.rank) {
+    LaunchedEffect(route, state.tasks, state.rewards.recaps, state.rewards.rank.goalWeeks) {
         val next = CompanionSnapshot(
             tasks = state.tasks.associateBy(UiTask::id),
             recaps = state.rewards.recaps.filter { it.valid }.map { it.weekStart.toString() }.toSet(),
-            achievements = state.rewards.achievements.toSet(),
-            rank = state.rewards.rank.tierName,
             goalWeeks = state.rewards.rank.goalWeeks,
         )
         val before = previous
@@ -142,16 +138,11 @@ internal fun MascotCompanion(
         if (before == null || interaction?.voiced == true || !lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
             return@LaunchedEffect
         }
-        val rankChanged = next.rank != before.rank
-        val newAchievements = next.achievements - before.achievements
         val clip = when (route) {
             "home", "tasks" -> taskReaction(before.tasks, next.tasks)
             "rewards" -> when {
-                rankChanged -> if (next.rank == "IRL Legend") "rank_legend"
-                    else "rank_${next.rank.lowercase(java.util.Locale.ROOT)}"
+                entryCaption != null || !state.settings.weeklyCelebrationEnabled -> null
                 next.goalWeeks > before.goalWeeks -> if (next.goalWeeks == 1) "achievement_goal" else "achievement_consistency"
-                "Steady Pace" in next.achievements - before.achievements -> "rank_steady"
-                (next.achievements - before.achievements).isNotEmpty() -> "rank_achievement"
                 (next.recaps - before.recaps).isNotEmpty() -> weeklyDialogue(state.rewards, before.recaps)
                 else -> null
             }
@@ -161,9 +152,7 @@ internal fun MascotCompanion(
         if (clip != null && (replacesTimerCaption || now - lastEventAt !in 0 until REACTION_COOLDOWN_MS)) {
             when {
                 clip == "task_done_a" -> sounds?.play(IrlSoundCue.TASK_COMPLETE)
-                route == "rewards" && rankChanged -> sounds?.play(IrlSoundCue.RANK_UP)
-                newAchievements.isNotEmpty() || clip.startsWith("achievement_") || clip == "rank_achievement" ->
-                    sounds?.play(IrlSoundCue.ACHIEVEMENT)
+                clip.startsWith("achievement_") -> sounds?.play(IrlSoundCue.ACHIEVEMENT)
             }
             interaction = MascotInteraction(clip, route, now)
             lastEventAt = now

@@ -114,6 +114,8 @@ class IrlViewModel(application: Application) : AndroidViewModel(application) {
                     platform.resetLocalData()
                     VariantFeatures.reset(app)
                     app.getSharedPreferences("mascot_greetings", android.content.Context.MODE_PRIVATE).edit().clear().apply()
+                    app.getSharedPreferences(com.irl.app.ui.RANKED_CELEBRATION_PREFS, android.content.Context.MODE_PRIVATE)
+                        .edit().clear().apply()
                     notificationPromptAttempted = false
                     screen.update { it.copy(message = null, eligibleApps = emptyList(), resetCompleted = true) }
                 }
