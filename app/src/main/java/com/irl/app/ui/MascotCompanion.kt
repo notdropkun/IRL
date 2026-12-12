@@ -20,6 +20,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -57,11 +58,44 @@ private data class CompanionSnapshot(
 )
 
 @Composable
+internal fun rememberReturningMascotGreeting(homeVisible: Boolean?, hasEntryRequest: Boolean): MutableState<String?> {
+    val context = LocalContext.current
+    val prefs = remember(context) { context.getSharedPreferences("mascot_greetings", Context.MODE_PRIVATE) }
+    val greeting = remember { mutableStateOf<String?>(null) }
+    var awaitingRoute by remember { mutableStateOf(false) }
+
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { awaitingRoute = true }
+    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) {
+        awaitingRoute = false
+        greeting.value = null
+    }
+    LaunchedEffect(awaitingRoute, homeVisible, hasEntryRequest) {
+        if (homeVisible == false || hasEntryRequest) greeting.value = null
+        if (!awaitingRoute || homeVisible == null) return@LaunchedEffect
+        awaitingRoute = false
+        if (!prefs.getBoolean("returning", false)) {
+            prefs.edit().putBoolean("returning", true).apply()
+            return@LaunchedEffect
+        }
+        if (!homeVisible || hasEntryRequest) return@LaunchedEffect
+        val now = System.currentTimeMillis()
+        val last = prefs.getLong("last_greeting_at", 0L)
+        if (now - last in 0 until GREETING_COOLDOWN_MS) return@LaunchedEffect
+        val recent = setOfNotNull(prefs.getString("last_greeting_id", null))
+        val id = MascotDialogueCatalog.greetingId(LocalTime.now().hour, recent) ?: return@LaunchedEffect
+        prefs.edit().putLong("last_greeting_at", now).putString("last_greeting_id", id).apply()
+        greeting.value = id
+    }
+    return greeting
+}
+
+@Composable
 internal fun MascotCompanion(
     route: String,
     state: IrlUiState,
     sounds: IrlSounds?,
     entryCaption: String?,
+    entryVoiced: Boolean = false,
     onEntryCaptionDelivered: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -75,20 +109,7 @@ internal fun MascotCompanion(
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         hour = LocalTime.now().hour
-        val now = System.currentTimeMillis()
-        resumedAt = now
-        val last = prefs.getLong("last_greeting_at", 0L)
-        if (route == "home" && entryCaption == null && prefs.getBoolean("returning", false) &&
-            (now - last >= GREETING_COOLDOWN_MS || now < last)) {
-            val recent = setOfNotNull(prefs.getString("last_greeting_id", null))
-            val id = MascotDialogueCatalog.greetingId(hour, recent, state.settings.mascotVoiceMuted)
-            if (id != null) {
-                prefs.edit().putLong("last_greeting_at", now).putString("last_greeting_id", id).apply()
-                interaction = MascotInteraction(id, route, now, voiced = true)
-                lastEventAt = now
-            }
-        }
-        if (!prefs.getBoolean("returning", false)) prefs.edit().putBoolean("returning", true).apply()
+        resumedAt = System.currentTimeMillis()
     }
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) {
         resumedAt = Long.MAX_VALUE
@@ -96,10 +117,10 @@ internal fun MascotCompanion(
         previous = null
     }
 
-    LaunchedEffect(route, entryCaption) {
+    LaunchedEffect(route, entryCaption, entryVoiced) {
         if (route == "home" && entryCaption != null) {
             val now = System.currentTimeMillis()
-            interaction = MascotInteraction(entryCaption, route, now)
+            interaction = MascotInteraction(entryCaption, route, now, voiced = entryVoiced)
             lastEventAt = now
             onEntryCaptionDelivered()
         }
@@ -186,9 +207,10 @@ internal fun MascotCompanion(
         }
     }
     val current = interaction?.takeIf { it.route == route }
+    val quietHours = hour !in 5..21 || current?.id?.startsWith("return_night_") == true
     val playback = rememberMascotPlayback(
         id = current?.id, request = current?.requestedAt?.hashCode() ?: 0,
-        muted = current?.voiced != true || state.settings.mascotVoiceMuted || hour !in 5..21,
+        muted = current?.voiced != true || state.settings.mascotVoiceMuted || quietHours,
         reducedMotion = !LocalIrlMotion.current,
     )
     val tapMascot = {
@@ -197,7 +219,7 @@ internal fun MascotCompanion(
             hour = LocalTime.now().hour
             val last = prefs.getString("last_tap_id", null)
             val id = when {
-                hour !in 5..21 -> if (last == "return_night_a") "return_night_b" else "return_night_a"
+                hour !in 5..21 -> MascotDialogueCatalog.greetingId(hour, setOfNotNull(last)) ?: "return_night_a"
                 route == "tasks" -> if (state.tasks.any { it.status == UiTaskStatus.Draft } && last != "task_stale")
                     "task_stale" else "tab_tasks"
                 route == "rewards" -> "tab_ranked"

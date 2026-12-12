@@ -14,7 +14,7 @@ The catalogue provides captions and cue-friendly expressions and gestures. It do
 
 The manifest contains 100 entries with 100 unique IDs and 93 triggers. Repeated trigger groups are intentional copy variants. All entries have `voice_status: planned` because approved recordings are pending. The Compose runtime resolves captions and poses by ID. A recording plays only with its matching cue file, an unmuted voice setting and a foreground app. Reduced motion leaves the captions and voice available and suppresses animated playback cues. A process-wide player owner prevents overlapping mascot clips.
 
-The runtime helper `rememberMascotPlayback(id, request, fallbackCaption, muted, reducedMotion)` is the host integration point. A changed ID or request starts a new interaction. The Home companion limits automatic greetings to once every eight hours and remembers the last greeting. Nighttime taps can show quiet text. Changing tabs stops the current line and leaves the next tab quiet.
+The runtime helper `rememberMascotPlayback(id, request, fallbackCaption, muted, reducedMotion)` is the host integration point. A changed ID or request starts a new interaction. Automatic greetings are considered when the app returns to the foreground on Home, at most once every eight hours. The companion remembers the last greeting. Quiet hours and voice mute leave captions available and silence voice playback. Changing tabs stops the current line and leaves the next tab quiet.
 
 Underlying surfaces differ:
 

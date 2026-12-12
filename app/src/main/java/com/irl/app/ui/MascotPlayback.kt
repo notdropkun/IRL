@@ -54,21 +54,17 @@ internal object MascotDialogueCatalog {
             gestureUntilMs = if (pose.gesture == "none") 0 else 900)
     }
 
-    /** Choose a local-time greeting not present in [recentIds]; night stays silent. */
-    fun greetingId(localHour: Int, recentIds: Set<String>, muted: Boolean = false): String? {
-        if (muted || localHour !in 0..23) return null
+    /** Choose a caption by local time. Callers apply the voice and quiet-hours settings. */
+    fun greetingId(localHour: Int, recentIds: Set<String>): String? {
         val candidates = when (localHour) {
             in 5..11 -> listOf("return_morning_a", "return_morning_b")
             in 12..16 -> listOf("return_afternoon_a", "return_afternoon_b")
             in 17..21 -> listOf("return_evening_a", "return_evening_b")
+            in 0..4, in 22..23 -> listOf("return_night_a", "return_night_b")
             else -> return null
         }
         return candidates.firstOrNull { it !in recentIds }
     }
-
-    /** A mascot tap offers a greeting only during daytime and never overrides mute. */
-    fun tapLineId(localHour: Int, recentIds: Set<String>, muted: Boolean = false): String? =
-        greetingId(localHour, recentIds, muted)
 
     private fun line(assets: AssetManager, id: String): MascotLine? {
         if (!id.matches(Regex("[a-z0-9_]+"))) return null

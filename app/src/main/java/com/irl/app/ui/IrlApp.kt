@@ -171,6 +171,7 @@ private fun MainNavigation(
     }
     var handledTaskRequest by rememberSaveable { mutableIntStateOf(0) }
     var handledWidgetRequest by rememberSaveable { mutableIntStateOf(0) }
+    val taskRequested = state.taskNavigationRequest > 0 && state.taskNavigationRequest != handledTaskRequest
     val widgetRequested = state.widgetNavigationRequest > 0 && state.widgetNavigationRequest != handledWidgetRequest
     LaunchedEffect(widgetRequested, state.widgetNavigationRequest) {
         if (widgetRequested) {
@@ -178,17 +179,25 @@ private fun MainNavigation(
             if (state.widgetCaption == null) handledWidgetRequest = state.widgetNavigationRequest
         }
     }
-    LaunchedEffect(state.taskNavigationRequest) {
-        if (state.taskNavigationRequest > 0 && state.taskNavigationRequest != handledTaskRequest) {
+    LaunchedEffect(taskRequested, state.taskNavigationRequest) {
+        if (taskRequested) {
             selectTab(Tab.Tasks)
             handledTaskRequest = state.taskNavigationRequest
         }
     }
     val backdrop = rememberGlassBackdrop()
-    val entryCaption by rememberUpdatedState(tutorialExit ?: state.widgetCaption.takeIf { widgetRequested })
+    // Observe the activity here, outside the tab-specific navigation lifecycles.
+    val greeting = rememberReturningMascotGreeting(
+        homeVisible = destination?.let { it.route == Tab.Home.route },
+        hasEntryRequest = tutorialExit != null || widgetRequested || taskRequested,
+    )
+    val requestedCaption = tutorialExit ?: state.widgetCaption.takeIf { widgetRequested }
+    val entryCaption by rememberUpdatedState(requestedCaption ?: greeting.value)
+    val entryVoiced by rememberUpdatedState(requestedCaption == null && greeting.value != null)
     val captionDelivered by rememberUpdatedState({
+        greeting.value = null
         if (tutorialExit != null) onTutorialDelivered()
-        else handledWidgetRequest = state.widgetNavigationRequest
+        else if (widgetRequested) handledWidgetRequest = state.widgetNavigationRequest
     })
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
         CompositionLocalProvider(LocalDockClearance provides (if (showTabs) 74.dp else 0.dp)) {
@@ -220,7 +229,7 @@ private fun MainNavigation(
                         composable(Tab.Home.route) {
                             HomeScreen(currentState, dispatch, mascot = {
                                 if (currentRoute == Tab.Home.route) {
-                                    MascotCompanion(Tab.Home.route, currentState, currentSounds, entryCaption, captionDelivered)
+                                    MascotCompanion(Tab.Home.route, currentState, currentSounds, entryCaption, entryVoiced, captionDelivered)
                                 } else Box(Modifier.size(48.dp))
                             }) { selectTab(Tab.Settings) }
                         }
