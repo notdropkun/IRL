@@ -39,6 +39,8 @@ An active task swipe records its dismissal and schedules a short, non-waking res
 
 Gradle builds the Creator controls, synthetic reward simulation, test preferences, test notifications, and personal meme importer from the debug source set. Release code reads genuine settings and rewards directly. The debug store keeps test XP, test purchases, and cosmetic overrides apart from normal settings and Room data. Disabling Creator Mode returns to the genuine catalog and appearance. Imported images are normalized and stored privately by category and content hash.
 
+For a performance-representative Creator APK, run `gradlew.bat :app:assembleDebug -PirlOptimizedCreator=true`. This keeps the Creator source set and debug signer, disables the Android debuggable flag, and enables R8 and resource shrinking. Regular debug builds still support debugger attachment. The public release uses its own build configuration and signer.
+
 The Settings DataStore migration carries forward the reminder opt-out and image choice. Room’s automatic migration from schema 1 to 2 adds the nullable `tasks.pausedRemainingMillis` column. Pausing saves the remaining duration and clears the active deadline. Resuming calculates the deadline from the saved duration. Existing tasks, usage, achievements and the XP ledger carry forward.
 
 ## Schema changes

@@ -11,6 +11,7 @@ require(githubRepo.isEmpty() || githubRepo.matches(Regex("[A-Za-z0-9][A-Za-z0-9-
     "Set irlGithubRepository to the GitHub repository in owner/repo format."
 }
 val githubReleaseUrl = if (githubRepo.isEmpty()) "" else "https://github.com/$githubRepo/releases/latest"
+val optimizedCreator = providers.gradleProperty("irlOptimizedCreator").map(String::toBooleanStrict).orElse(false)
 
 abstract class PackageMascotCatalogue : DefaultTask() {
     @get:InputFile
@@ -62,6 +63,15 @@ android {
     }
 
     buildTypes {
+        debug {
+            if (optimizedCreator.get()) {
+                isDebuggable = false
+                isMinifyEnabled = true
+                isShrinkResources = true
+                proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+                testProguardFiles("creator-test-r8.pro")
+            }
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
