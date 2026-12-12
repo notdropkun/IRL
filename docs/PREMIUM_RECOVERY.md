@@ -1,6 +1,6 @@
 # IRL premium recovery
 
-The current installable candidate is the [Guided Creator APK](../artifacts/IRL-2.0-Guided-Creator.apk). It retains the optimized build configuration and includes the guided onboarding verified below.
+The current installable candidate is the [Creator APK](../artifacts/IRL-2.0-Greeting-Creator.apk). It retains the optimized build configuration and guided onboarding and includes the returning mascot update verified below.
 
 ## Recovery checkpoint
 
@@ -68,3 +68,5 @@ The optimized APK was built from `62d3496608089e64529f96d0ec32c37067957a69` with
 ## Returning mascot greetings
 
 Returning greetings are now evaluated at the app's foreground lifecycle, with Home visible and no onboarding, widget or task entry request taking precedence. Switching tabs clears the current caption and leaves the next tab quiet. Automatic greetings retain the eight-hour cooldown and the existing local dialogue variants. Voice mute and quiet hours keep the text available with voice playback suppressed. The ordinary Creator build passed all 28 Android tests and 80 JVM tests. Lint reported zero errors, 21 warnings and three hints with the existing detector workaround. [Android tests](../artifacts/verification/premium-recovery/greeting-instrumentation.log) · [Build and lint](../artifacts/verification/premium-recovery/greeting-build-and-lint.log)
+
+On the signed optimized APK, a foreground return during quiet hours showed the nighttime caption with mascot voice muted. A subsequent mascot tap, tab switch and return to Home showed the reaction clear. A second foreground return during cooldown stayed clear. The device hierarchy dump covered the main window and screenshots verified the mascot popup. The [comparison image](../artifacts/verification/premium-recovery/greeting-optimized-comparison.png) shows the foreground greeting, Home after switching tabs, and Home after the second foreground return. The tested APK was built from `237ca36db89bfe70b6f43e06dbb4bca10c3e97dc` with SHA-256 `d47e54d5fdea2a43906e0c2767d6db69664f3ae65bd85333d3cb532f78687e22`. [Optimized build](../artifacts/verification/premium-recovery/greeting-optimized-build.log)
