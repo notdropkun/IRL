@@ -52,7 +52,7 @@ internal fun rememberGlassRefraction(backdrop: GlassBackdrop?, selection: Boolea
 
 @RequiresApi(33)
 private fun glassRefraction(backdrop: GlassBackdrop, selection: Boolean): Modifier {
-    val shader = runCatching { RuntimeShader(LENS) }.getOrNull() ?: return Modifier
+    val shader = runCatching { RuntimeShader(DOCK_GLASS_SHADER) }.getOrNull() ?: return Modifier
     var sampleOrigin by mutableStateOf(Offset.Unspecified)
     var previousSize = androidx.compose.ui.geometry.Size.Zero
     var effect: androidx.compose.ui.graphics.RenderEffect? = null
@@ -79,7 +79,7 @@ private fun glassRefraction(backdrop: GlassBackdrop, selection: Boolean): Modifi
         }
 }
 
-private const val LENS = """
+internal const val DOCK_GLASS_SHADER = """
     uniform shader behind;
     uniform float2 extent;
     uniform float bend;
@@ -94,16 +94,18 @@ private const val LENS = """
         float rim = smoothstep(radius * 0.57, radius, distanceFromAxis);
         float2 sampleAt = pixel - direction * bend * rim;
         float2 edge = extent - 0.5;
-        float softness = bend * 0.55;
-        half4 color = behind.eval(clamp(sampleAt, float2(0.5), edge)) * 0.4;
-        color += behind.eval(clamp(sampleAt + float2(softness, softness), float2(0.5), edge)) * 0.15;
-        color += behind.eval(clamp(sampleAt + float2(-softness, softness), float2(0.5), edge)) * 0.15;
-        color += behind.eval(clamp(sampleAt + float2(softness, -softness), float2(0.5), edge)) * 0.15;
-        color += behind.eval(clamp(sampleAt - float2(softness, softness), float2(0.5), edge)) * 0.15;
-        half4 warm = behind.eval(clamp(sampleAt + direction * rim * 1.7, float2(0.5), edge));
-        half4 cool = behind.eval(clamp(sampleAt - direction * rim * 1.7, float2(0.5), edge));
-        color.r = mix(color.r, warm.r, half(0.27 * rim));
-        color.b = mix(color.b, cool.b, half(0.27 * rim));
+        float softness = bend * 0.68;
+        float2 radial = distanceFromAxis > 1.0 ? direction : float2(0.0, 1.0);
+        float2 tangent = float2(-radial.y, radial.x);
+        float2 first = (radial + tangent) * softness;
+        float2 second = (radial - tangent) * softness;
+        half4 outer = (behind.eval(clamp(sampleAt + first, float2(0.5), edge)) +
+            behind.eval(clamp(sampleAt + second, float2(0.5), edge))) * 0.5;
+        half4 inner = (behind.eval(clamp(sampleAt - first, float2(0.5), edge)) +
+            behind.eval(clamp(sampleAt - second, float2(0.5), edge))) * 0.5;
+        half4 color = behind.eval(clamp(sampleAt, float2(0.5), edge)) * 0.28 + (outer + inner) * 0.36;
+        color.r = mix(color.r, outer.r, half(0.14 * rim));
+        color.b = mix(color.b, inner.b, half(0.14 * rim));
         float highlight = rim * rim * clamp(-direction.y, 0.0, 1.0) * 0.11;
         return mix(color, half4(0.86, 0.98, 1.0, 1.0), half(highlight));
     }

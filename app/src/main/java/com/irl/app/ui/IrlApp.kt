@@ -288,7 +288,7 @@ private fun FloatingTabs(selected: Tab, reducedMotion: Boolean, backdrop: GlassB
             .shadow(7.dp, CircleShape).clip(CircleShape).border(1.dp, edge, CircleShape),
     ) {
         Box(Modifier.matchParentSize().then(rememberGlassRefraction(backdrop)))
-        Box(Modifier.matchParentSize().background(colors.glass.copy(alpha = if (backdrop == null) 1f else .68f)))
+        Box(Modifier.matchParentSize().background(colors.glass.copy(alpha = if (backdrop == null) 1f else .76f)))
         BoxWithConstraints(Modifier.matchParentSize().padding(4.dp)) {
             val cell = maxWidth / Tab.entries.size
             Box(
@@ -297,7 +297,7 @@ private fun FloatingTabs(selected: Tab, reducedMotion: Boolean, backdrop: GlassB
                     .border(1.dp, edge, CircleShape),
             ) {
                 Box(Modifier.matchParentSize().then(rememberGlassRefraction(backdrop, selection = true)))
-                Box(Modifier.matchParentSize().background(colors.mutedFill.copy(alpha = if (backdrop == null) 1f else .64f)))
+                Box(Modifier.matchParentSize().background(colors.mutedFill.copy(alpha = if (backdrop == null) 1f else .70f)))
             }
         }
         Row(
