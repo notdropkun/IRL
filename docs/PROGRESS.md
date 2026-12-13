@@ -12,6 +12,7 @@
 - Softened the backdrop text that showed through the dock while keeping the moving lens and live refraction. Matched emulator captures verify the effect in Midnight Glass and Light Soft Glass. [Recovery verification](PREMIUM_RECOVERY.md)
 - Home mascot captions now expand below the toolbar beside the compact robot control. The Today heading stays visible at standard and larger Android text sizes. [Recovery verification](PREMIUM_RECOVERY.md)
 - Verified that the signed Creator APK's navigation sounds pause during vibrate and both tested Do Not Disturb modes, then return with the normal ringer on the Android 14 AVD. [Audio verification](PREMIUM_RECOVERY.md#android-ringer-and-do-not-disturb)
+- Verified a running task, its exact deadline and appearance preferences across a direct upgrade from the rejected Creator APK. Android shade swipes restored the running card and permanently dismissed the elapsed card. [Upgrade verification](PREMIUM_RECOVERY.md#in-place-upgrade-with-a-running-notification)
 - The [Play policy review](PLAY_POLICY_REVIEW.md) records source findings and open submission checks. See [test evidence](TEST_REPORT.md) for the current verification scope.
 
 ## IRL 2.0 tracking and review
