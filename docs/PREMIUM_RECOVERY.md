@@ -150,3 +150,14 @@ On the disposable Android 14 AVD, the rejected Creator APK and the current signe
 A real Android shade swipe temporarily removed the running card. It returned with the same deadline. The timer then elapsed without opening the app to trigger reconciliation, and the card offered only Mark done and Cancel. A second shade swipe dismissed it. The card stayed dismissed after relaunch, and Tasks still showed the saved task as elapsed. [Running card](../artifacts/verification/premium-recovery/upgrade-current-running-shade.png) · [Swipe and restore check](../artifacts/verification/premium-recovery/upgrade-running-swipe-and-preferences.log) · [Elapsed card](../artifacts/verification/premium-recovery/upgrade-current-elapsed-shade.png) · [Dismissal check](../artifacts/verification/premium-recovery/upgrade-elapsed-dismissal.log) · [Saved task](../artifacts/verification/premium-recovery/upgrade-current-elapsed-task.png)
 
 The same AVD showed Android's serial-console performance warning, and `init.svc.console` reported `running`. Its effect on the earlier frame measurements has not been isolated. [Android system warning text](https://android.googlesource.com/platform/frameworks/base/+/HEAD/core/res/res/values/strings.xml)
+
+## Emulator vCPU comparison
+
+The signed Mascot Creator APK ran three warmed samples per configuration at 720 × 1560, 320 dpi, and 1,536 MB guest RAM. Each sample switched Home → Tasks → Ranked → Settings → Home twice. Both read-only boots used WHPX and Intel Iris Xe host graphics with Vulkan disabled. The guest reported two and four CPUs respectively, and the serial console ran in both boots. [Two-vCPU settings](../artifacts/verification/premium-recovery/gfx-vcpu-2-settings.log) · [Four-vCPU settings](../artifacts/verification/premium-recovery/gfx-vcpu-4-settings.log) · [Android Emulator acceleration](https://developer.android.com/studio/run/emulator-acceleration)
+
+| Guest vCPUs | Warm sweep p95 values | Janky frames |
+| --- | --- | --- |
+| 2 | 36, 40, 34 ms | 43 of 110 |
+| 4 | 38, 34, 34 ms | 43 of 109 |
+
+Four vCPUs gave a similar frame-pacing result on this host. The raw frame records showed 14–16 ms p95 buffer dequeue time in both configurations, alongside occasional long UI work. The comparison used one boot per configuration and measures only this emulator workload. [Two-vCPU frame log](../artifacts/verification/premium-recovery/gfx-profile-vcpu-2-2.log) · [Four-vCPU frame log](../artifacts/verification/premium-recovery/gfx-profile-vcpu-4-2.log) · [Frame phase data for all six samples](../artifacts/verification/premium-recovery/gfx-vcpu-frame-phases.csv)
