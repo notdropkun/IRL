@@ -114,6 +114,7 @@ class IrlNavigationTest {
             }
         }
         compose.onNodeWithText("Skip tutorial").performClick()
+        compose.onNodeWithText("Straight to the good stuff. You can replay the tour in Settings.").assertIsDisplayed()
         compose.onNodeWithContentDescription("Settings").performClick()
         settingsControl("Replay tutorial").performClick()
         repeat(3) { settingsControl("Next").performClick() }

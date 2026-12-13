@@ -148,7 +148,7 @@
       "id": "tutorial_skip",
       "trigger": "tutorial_skip",
       "filename": "tutorial_skip.wav",
-      "subtitle": "Already got it? Skip the tour. I’ll be right here, in the metaphorical sense.",
+      "subtitle": "Straight to the good stuff. You can replay the tour in Settings.",
       "expression": "smile",
       "gesture": "shrug",
       "voice_status": "planned"

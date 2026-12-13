@@ -50,7 +50,7 @@ The tutorial dispatches the walkthrough and permission lines. The companion supp
 | `tab_tasks` | `tab_tasks` | Present surface/event | Tasks keeps a name and a timer together. Turns out a plan is easier to find when it has a label. |
 | `tab_ranked` | `tab_ranked` | Present surface/event | Ranked compares your progress with your own history. The algorithm can sit this one out. |
 | `tab_settings` | `tab_settings` | Present surface/event | Settings handles your reminders, app choices, appearance, and whether you want my commentary. |
-| `tutorial_skip` | `tutorial_skip` | Present surface/event | Already got it? Skip the tour. I’ll be right here, in the metaphorical sense. |
+| `tutorial_skip` | `tutorial_skip` | Present surface/event | Straight to the good stuff. You can replay the tour in Settings. |
 | `tutorial_replay` | `tutorial_replay` | Present surface/event | The tour is ready whenever you want the scenic route again. |
 | `return_morning_a` | `return_morning` | Present surface/event | Morning. The feed started early. Ambitious of it. |
 | `return_morning_b` | `return_morning` | Present surface/event | Good morning. We could give the day a head start. |
