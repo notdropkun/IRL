@@ -1,6 +1,6 @@
 # IRL premium recovery
 
-The current installable candidate is the [Creator APK](../artifacts/IRL-2.0-Navigation-Creator.apk). It includes the corrected post-skip caption, native dialog motion, the Ranked reveal and progress fixes, task confirmations and expiry, returning mascot greetings, and guided onboarding.
+The current installable candidate is the [Creator APK](../artifacts/IRL-2.0-Glass-Creator.apk). It includes the clearer dock glass, the corrected post-skip caption, native dialog motion, Ranked and task fixes, returning mascot greetings, and guided onboarding.
 
 ## Recovery checkpoint
 
@@ -115,3 +115,18 @@ The original test AVD used emulated hardware navigation keys. A temporary profil
 Rapidly switching through Tasks, Settings and Home returned Ranked’s Legacy XP header to y=700. Android’s bottom Home gesture went to the launcher, and reopening IRL preserved the Ranked scroll offset. Left and right edge gestures went from Image Packs to Notifications, then Settings, then IRL Home. While typing in landscape, the task name stayed visible above the keyboard. The draft survived rotation to portrait, and the next two edge gestures hid the keyboard and dismissed the editor in order. [Tab restoration recording](../artifacts/verification/premium-recovery/gesture-tab-restoration.webm) · [Edge Back recording](../artifacts/verification/premium-recovery/gesture-notification-back.webm) · [Keyboard evidence](../artifacts/verification/premium-recovery/gesture-landscape-ime.png) · [Rotation checks](../artifacts/verification/premium-recovery/gesture-landscape-ui.log)
 
 Skipping the tour now acknowledges the choice and points to Replay tutorial in Settings. The dialogue ID and filename stay stable. A clean emulator data image showed the corrected caption on the exact signed Navigation Creator APK and confirmed that the APK opens Ranked and returns Home with Android edge Back. The ordinary build passed 31 Android tests and 80 JVM tests. Lint reported zero errors, 22 warnings and three hints with the documented workaround. The optimized APK was built from `9f7a4f21579a826e2080539d02ebbff4d28ba6dd` and has SHA-256 `68ff93f1ae17e19d6b1f2c1eeff4cf58b516a2f7d9d880e7b31ed34fcef9609d`. [First-run screenshot](../artifacts/verification/premium-recovery/gesture-final-skip-caption.png) · [Updated APK checks](../artifacts/verification/premium-recovery/navigation-optimized-ui.log) · [Android tests](../artifacts/verification/premium-recovery/navigation-final-instrumentation.log) · [Build and lint](../artifacts/verification/premium-recovery/navigation-final-build.log)
+
+## Dock readability in Midnight and Soft Glass
+
+The previous lens showed multiple faint copies of text from the page beneath the dock. The revised lens uses five backdrop samples per fragment, including two pairs that also supply the restrained rim color. The tint is slightly stronger on both the dock and its moving selection. The Android 14 captures show the displaced background changing as the page scrolls. [Before and after](../artifacts/verification/premium-recovery/glass-clarity-comparison.png) · [Live refraction while scrolling](../artifacts/verification/premium-recovery/glass-clarity-candidate-scroll.webm) · [Android RuntimeShader API](https://developer.android.com/reference/android/graphics/RuntimeShader)
+
+In a matched strip beneath the Ranked labels, the 10th-to-90th percentile luma spread fell from 30 to 25 in Midnight Glass and from 33 to 26 in Light Soft Glass on the 8-bit scale. This measures variation in the backdrop within the sampled strip. [Luma readings](../artifacts/verification/premium-recovery/glass-clarity-luma-check.log)
+
+Three warmed emulator sweeps per build and theme gave mixed frame timings. The light pair ran consecutively on the same emulator with the same appearance preference. [Frame measurements](../artifacts/verification/premium-recovery/glass-clarity-frame-comparison.csv)
+
+| Theme | Previous median p95 | Revised median p95 | Previous janky frames | Revised janky frames |
+| --- | --- | --- | --- | --- |
+| Midnight Glass | 36 ms | 34 ms | 43 of 120 | 44 of 108 |
+| Light Soft Glass | 34 ms | 34 ms | 46 of 106 | 47 of 113 |
+
+The ordinary build passed 32 Android tests and 80 JVM tests. The new Android test compiles the production AGSL and sets the same uniforms used by the dock. Lint reported zero errors, 22 warnings and three hints with the documented workaround. The optimized Creator APK used for the screen recordings and timing runs passed Android’s v2 signature check. It was built from `7bd8badb0bf6c57f135ca3cd987957340c4a5997` and its SHA-256 is `3002025d73f68d2137cb59826f757d26716b8d633d28f3030c31a4ae80d204c5`. [Android tests](../artifacts/verification/premium-recovery/glass-clarity-instrumentation.log) · [Build and lint](../artifacts/verification/premium-recovery/glass-clarity-build.log) · [Optimized build](../artifacts/verification/premium-recovery/glass-clarity-optimized-build.log)
