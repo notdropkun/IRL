@@ -48,7 +48,7 @@ import java.time.format.FormatStyle
 internal fun HomeScreen(
     state: IrlUiState,
     onAction: (IrlAction) -> Unit,
-    mascot: @Composable () -> Unit = {},
+    mascot: @Composable (HomeMascotLayout) -> Unit = { header -> header({}, {}) },
     onSettings: () -> Unit,
 ) {
     var creating by rememberSaveable { mutableStateOf(false) }
@@ -66,18 +66,23 @@ internal fun HomeScreen(
     }
 
     Screen(header = {
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text("irl.", color = irlColors.accentText, style = MaterialTheme.typography.headlineMedium)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    CircleButton(IrlIcon.Plus, "New task") { creating = true }
-                    mascot()
-                    CircleButton(IrlIcon.Settings, "Settings", onSettings)
+        mascot { button, caption ->
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text("irl.", color = irlColors.accentText, style = MaterialTheme.typography.headlineMedium)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        CircleButton(IrlIcon.Plus, "New task") { creating = true }
+                        button()
+                        CircleButton(IrlIcon.Settings, "Settings", onSettings)
+                    }
                 }
+                caption()
             }
+        }
     }) {
         item {
             PageTitle("Today", state.today.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL)))

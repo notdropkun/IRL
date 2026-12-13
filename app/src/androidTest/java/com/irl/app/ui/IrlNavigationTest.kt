@@ -114,7 +114,10 @@ class IrlNavigationTest {
             }
         }
         compose.onNodeWithText("Skip tutorial").performClick()
-        compose.onNodeWithText("Straight to the good stuff. You can replay the tour in Settings.").assertIsDisplayed()
+        val caption = compose.onNodeWithText("Straight to the good stuff. You can replay the tour in Settings.")
+            .assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        val heading = compose.onNodeWithText("Today").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        assertTrue("The Home caption must leave the Today heading visible", caption.bottom <= heading.top)
         compose.onNodeWithContentDescription("Settings").performClick()
         settingsControl("Replay tutorial").performClick()
         repeat(3) { settingsControl("Next").performClick() }

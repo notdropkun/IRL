@@ -229,10 +229,13 @@ private fun MainNavigation(
                         },
                     ) {
                         composable(Tab.Home.route) {
-                            HomeScreen(currentState, dispatch, mascot = {
+                            HomeScreen(currentState, dispatch, mascot = { header ->
                                 if (currentRoute == Tab.Home.route) {
-                                    MascotCompanion(Tab.Home.route, currentState, currentSounds, entryCaption, entryVoiced, captionDelivered)
-                                } else Box(Modifier.size(48.dp))
+                                    MascotCompanion(
+                                        Tab.Home.route, currentState, currentSounds, entryCaption, entryVoiced,
+                                        homeLayout = header, onEntryCaptionDelivered = captionDelivered,
+                                    )
+                                } else header({ Box(Modifier.size(48.dp)) }, {})
                             }) { selectTab(Tab.Settings) }
                         }
                         composable(Tab.Tasks.route) { TasksScreen(currentState.tasks, dispatch) }

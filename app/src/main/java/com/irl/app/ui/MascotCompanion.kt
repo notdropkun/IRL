@@ -10,11 +10,14 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.core.tween
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -31,14 +34,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.window.Popup
-import androidx.compose.ui.window.PopupProperties
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -50,6 +49,8 @@ private const val REACTION_COOLDOWN_MS = 12_000L
 private val taskTimerCaptions = setOf(
     "task_created", "task_timer_started", "task_pause", "task_resume", "task_time_extended", "task_near_end", "task_elapsed",
 )
+
+internal typealias HomeMascotLayout = @Composable (button: @Composable () -> Unit, caption: @Composable () -> Unit) -> Unit
 
 private data class MascotInteraction(val id: String, val route: String, val requestedAt: Long, val voiced: Boolean = false)
 private data class CompanionSnapshot(
@@ -97,6 +98,7 @@ internal fun MascotCompanion(
     sounds: IrlSounds?,
     entryCaption: String?,
     entryVoiced: Boolean = false,
+    homeLayout: HomeMascotLayout? = null,
     onEntryCaptionDelivered: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -225,21 +227,28 @@ internal fun MascotCompanion(
             sounds?.play(IrlSoundCue.MASCOT)
         }
     }
-    val visible = remember { MutableTransitionState(false) }
-    visible.targetState = current != null
     var lastCaption by remember { mutableStateOf("") }
     val caption = playback.caption.ifBlank { current?.id?.let { mascotCaption(it, "") }.orEmpty() }
     SideEffect { if (caption.isNotBlank()) lastCaption = caption }
     val motion = LocalIrlMotion.current
     val reaction: @Composable () -> Unit = {
+        val inline = homeLayout != null
         AnimatedVisibility(
-            visibleState = visible,
-            enter = fadeIn(tween(if (motion) 180 else 0)) + scaleIn(tween(if (motion) 220 else 0), initialScale = .92f),
-            exit = fadeOut(tween(if (motion) 150 else 0)) + scaleOut(tween(if (motion) 150 else 0), targetScale = .94f),
+            visible = current != null,
+            enter = when {
+                !motion -> EnterTransition.None
+                inline -> fadeIn(tween(180)) + expandVertically(tween(220), expandFrom = Alignment.Top)
+                else -> fadeIn(tween(180)) + scaleIn(tween(220), initialScale = .92f)
+            },
+            exit = when {
+                !motion -> ExitTransition.None
+                inline -> fadeOut(tween(130)) + shrinkVertically(tween(170), shrinkTowards = Alignment.Top)
+                else -> fadeOut(tween(150)) + scaleOut(tween(150), targetScale = .94f)
+            },
             label = "Mascot reaction",
         ) {
             Row(
-                Modifier.widthIn(max = 280.dp).glassSurface(
+                Modifier.padding(top = if (inline) 8.dp else 0.dp).widthIn(max = 280.dp).glassSurface(
                     irlColors, RoundedCornerShape(24.dp), elevation = 5.dp,
                     fill = SolidColor(irlColors.glass.compositeOver(irlColors.background)),
                 )
@@ -255,22 +264,15 @@ internal fun MascotCompanion(
             }
         }
     }
-    if (route == "home") {
-        Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-            Box(Modifier.size(46.dp).glassSurface(irlColors, CircleShape), contentAlignment = Alignment.Center) {
-                MascotButton(playback.pose, playback.isSpeaking, playback.gestureUntilMs,
-                    0, onTap = tapMascot, size = 46)
+    if (homeLayout != null) {
+        homeLayout({
+            Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(46.dp).glassSurface(irlColors, CircleShape), contentAlignment = Alignment.Center) {
+                    MascotButton(playback.pose, playback.isSpeaking, playback.gestureUntilMs,
+                        0, onTap = tapMascot, size = 46)
+                }
             }
-            if (visible.currentState || visible.targetState || !visible.isIdle) {
-                val offset = with(LocalDensity.current) { 54.dp.roundToPx() }
-                Popup(
-                    alignment = Alignment.TopEnd,
-                    offset = IntOffset(0, offset),
-                    properties = PopupProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
-                    content = reaction,
-                )
-            }
-        }
+        }, reaction)
     } else reaction()
 }
 
