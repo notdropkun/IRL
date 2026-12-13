@@ -8,6 +8,7 @@
 - Added local muted and social app filters, a single public notification style, durable qualification points, private-by-default rank card sharing, and one reclaimed-time widget in the Android home-screen category. Legacy XP and earlier unlocks remain recorded.
 - Ranked presents newly earned tiers and achievements on the next Ranked visit. Each reveal is acknowledged locally and respects Weekly celebrations and reduced motion. The progress bar measures earned points against the full span of the current tier. [Recovery verification](PREMIUM_RECOVERY.md)
 - The shared Android dialog now fades and scales on entry and exit. Reduce motion disables the app’s dialog animation. The verified task and rank-share flows retain native dismissal and safe input behavior. [Recovery verification](PREMIUM_RECOVERY.md)
+- Verified Android gesture navigation, three-button clearance, tab scroll restoration and keyboard use after rotation on an Android 14 AVD with software navigation. Skipping onboarding now points directly to where the tour can be replayed. [Recovery verification](PREMIUM_RECOVERY.md)
 - The [Play policy review](PLAY_POLICY_REVIEW.md) records source findings and open submission checks. See [test evidence](TEST_REPORT.md) for the current verification scope.
 
 ## IRL 2.0 tracking and review
