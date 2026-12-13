@@ -1,6 +1,6 @@
 # IRL premium recovery
 
-The current installable candidate is the [Creator APK](../artifacts/IRL-2.0-Glass-Creator.apk). It includes the clearer dock glass, the corrected post-skip caption, native dialog motion, Ranked and task fixes, returning mascot greetings, and guided onboarding.
+The current installable candidate is the [Creator APK](../artifacts/IRL-2.0-Mascot-Creator.apk). It includes the inline Home mascot caption, clearer dock glass, the corrected post-skip caption, native dialog motion, Ranked and task fixes, returning greetings, and guided onboarding.
 
 ## Recovery checkpoint
 
@@ -130,3 +130,11 @@ Three warmed emulator sweeps per build and theme gave mixed frame timings. The l
 | Light Soft Glass | 34 ms | 34 ms | 46 of 106 | 47 of 113 |
 
 The ordinary build passed 32 Android tests and 80 JVM tests. The new Android test compiles the production AGSL and sets the same uniforms used by the dock. Lint reported zero errors, 22 warnings and three hints with the documented workaround. The optimized Creator APK used for the screen recordings and timing runs passed Android’s v2 signature check. It was built from `7bd8badb0bf6c57f135ca3cd987957340c4a5997` and its SHA-256 is `3002025d73f68d2137cb59826f757d26716b8d633d28f3030c31a4ae80d204c5`. [Android tests](../artifacts/verification/premium-recovery/glass-clarity-instrumentation.log) · [Build and lint](../artifacts/verification/premium-recovery/glass-clarity-build.log) · [Optimized build](../artifacts/verification/premium-recovery/glass-clarity-optimized-build.log)
+
+## Home mascot caption placement
+
+The Home caption expands below the masthead and gives the Today heading its own space. The robot button stays beside Settings, and the caption collapses when the reaction ends. A tap also shows the caption while Home is scrolled. Reduce motion uses the same layout with immediate visibility changes. [Before and after](../artifacts/verification/premium-recovery/home-mascot-caption-comparison.png) · [Caption recording](../artifacts/verification/premium-recovery/home-mascot-caption-transition.webm) · [Compose visibility transitions](https://developer.android.com/develop/ui/compose/animation/composables-modifiers#animatedvisibility)
+
+On the signed optimized APK, the first-run caption ended at y=280 and Today began at y=336. The subtitle cleared and Today returned to y=200 while the toolbar robot stayed in the same position. A tap while scrolled showed a reaction, and switching tabs cleared it. At Android font scale 1.5, the caption ended at y=346 and Today began at y=386. The idle clip captured a blink after the reaction cleared. [Installed APK checks](../artifacts/verification/premium-recovery/home-mascot-optimized-ui.log) · [Large text](../artifacts/verification/premium-recovery/home-mascot-large-font.png) · [Idle eyes](../artifacts/verification/premium-recovery/home-mascot-idle-eyes.png)
+
+The ordinary build passed 32 Android tests and 80 JVM tests. The onboarding test checks that the post-skip subtitle and Today are both visible in separate bounds. Lint reported zero errors, 22 warnings and three hints with the documented workaround. The optimized APK was built from `89c67e65b5d85e051425d58b76c4a0a91429323c` and has SHA-256 `59b3432c306dbaeff61467e75e63f7d023b1308353b2e671c280028836696f1c`. [Android tests](../artifacts/verification/premium-recovery/home-mascot-instrumentation.log) · [Build and lint](../artifacts/verification/premium-recovery/home-mascot-build.log) · [Optimized build](../artifacts/verification/premium-recovery/home-mascot-optimized-build.log)

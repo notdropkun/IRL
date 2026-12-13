@@ -10,6 +10,7 @@
 - The shared Android dialog now fades and scales on entry and exit. Reduce motion disables the app’s dialog animation. The verified task and rank-share flows retain native dismissal and safe input behavior. [Recovery verification](PREMIUM_RECOVERY.md)
 - Verified Android gesture navigation, three-button clearance, tab scroll restoration and keyboard use after rotation on an Android 14 AVD with software navigation. Skipping onboarding now points directly to where the tour can be replayed. [Recovery verification](PREMIUM_RECOVERY.md)
 - Softened the backdrop text that showed through the dock while keeping the moving lens and live refraction. Matched emulator captures verify the effect in Midnight Glass and Light Soft Glass. [Recovery verification](PREMIUM_RECOVERY.md)
+- Home mascot captions now expand below the toolbar beside the compact robot control. The Today heading stays visible at standard and larger Android text sizes. [Recovery verification](PREMIUM_RECOVERY.md)
 - The [Play policy review](PLAY_POLICY_REVIEW.md) records source findings and open submission checks. See [test evidence](TEST_REPORT.md) for the current verification scope.
 
 ## IRL 2.0 tracking and review
