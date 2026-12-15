@@ -657,7 +657,9 @@ class IrlPlatform internal constructor(
                 it[DeliveryKeys.overallScope] = scope
                 if (restore) it.remove(DeliveryKeys.overallDismissed)
             }
-            if (advancing && !suppressHeadsUp) notifications.screenMilestone(title, body, presentation.art)
+            if (advancing && !suppressHeadsUp) notifications.screenMilestone(
+                title, body, presentation.art, silent = !settings.soundEffectsEnabled,
+            )
         }
         restoreOverallOnNextSample = false
     }
@@ -921,7 +923,8 @@ class IrlPlatform internal constructor(
                         MessageEvent.FOLLOW_UP, settings, NotificationValues(taskName = task.title),
                     )
                     if (notifications.task(
-                            task, copy.text, taskFingerprint(task), silent = false, followUp = true, art = copy.art,
+                            task, copy.text, taskFingerprint(task), silent = false, followUp = true,
+                            art = copy.art, hapticsEnabled = settings.hapticsEnabled,
                         )
                     ) {
                         publishMascotEvent(MascotDialogueIds.TASK_FOLLOWUP)
@@ -932,7 +935,11 @@ class IrlPlatform internal constructor(
                 val fingerprint = taskFingerprint(task)
                 if (notifications.currentTaskFingerprint(task.id) != fingerprint) {
                     val copy = nextPresentation(MessageEvent.ELAPSED, settings, NotificationValues(taskName = task.title))
-                    if (notifications.task(task, copy.text, fingerprint, silent = task.id == immediateId, art = copy.art)) {
+                    if (notifications.task(
+                            task, copy.text, fingerprint, silent = task.id == immediateId,
+                            art = copy.art, hapticsEnabled = settings.hapticsEnabled,
+                        )
+                    ) {
                         publishMascotEvent("task_timer_expired")
                     }
                 }

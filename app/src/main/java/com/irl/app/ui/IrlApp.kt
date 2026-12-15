@@ -272,7 +272,7 @@ private fun MainNavigation(
             FloatingTabs(current ?: Tab.Home, !motion, backdrop) { tab ->
                 if (selectTab(tab)) {
                     if (state.settings.hapticsEnabled) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-                    sounds?.click()
+                    sounds?.play(IrlSoundCue.DOCK)
                 }
             }
             if (current == Tab.Tasks || current == Tab.Ranked) {

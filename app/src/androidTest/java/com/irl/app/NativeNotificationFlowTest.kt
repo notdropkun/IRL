@@ -183,6 +183,22 @@ class NativeNotificationFlowTest {
         }
     }
 
+    @Test
+    fun notificationChannelsAndSoundResourcesAreConfigured() {
+        app.platform.start()
+        val taskChannel = notifications.getNotificationChannel("task_timers")
+        val milestoneChannel = notifications.getNotificationChannel("screen_time_popups")
+        assertTrue(taskChannel != null)
+        assertTrue(milestoneChannel != null)
+        assertEquals(10, com.irl.app.platform.IrlNotifications.TASK_EXPIRY_PATTERN.size)
+        listOf(
+            R.raw.irl_felt, R.raw.irl_popover, R.raw.irl_clasp, R.raw.irl_unclasp,
+            R.raw.irl_breeze, R.raw.irl_chime, R.raw.irl_upgrade, R.raw.irl_lantern, R.raw.irl_banner,
+        ).forEach { resId ->
+            app.resources.openRawResourceFd(resId).use { fd -> assertTrue(fd.length > 0) }
+        }
+    }
+
     private suspend fun awaitNotification(tag: String): Notification = withTimeout(30_000) {
         var notification = notifications.activeNotifications.firstOrNull { it.tag == tag }
         while (notification == null) {

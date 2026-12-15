@@ -9,8 +9,13 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.drawable.Drawable
+import android.media.AudioAttributes
+import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
 import androidx.core.app.NotificationCompat
 import androidx.core.app.RemoteInput
 import androidx.core.graphics.createBitmap
@@ -65,16 +70,28 @@ internal class IrlNotifications(private val context: Context, private val access
     private val manager = context.getSystemService(NotificationManager::class.java)
 
     fun channels() {
+        val lanternSound = Uri.parse("android.resource://${context.packageName}/${R.raw.irl_lantern}")
+        val notificationAudio = AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+            .build()
         manager?.createNotificationChannels(
             listOf(
                 NotificationChannel(SCREEN_CHANNEL, "Overall screen-time awareness", NotificationManager.IMPORTANCE_LOW)
                     .apply { description = "Ongoing measured screen time and quick task creation" },
                 NotificationChannel(SCREEN_MILESTONE_CHANNEL, "Screen-time pop-ups", NotificationManager.IMPORTANCE_HIGH)
-                    .apply { description = "Brief reminders at five-minute active screen-time milestones" },
+                    .apply {
+                        description = "Brief reminders at five-minute active screen-time milestones"
+                        setSound(lanternSound, notificationAudio)
+                    },
                 NotificationChannel(APP_CHANNEL, "Individual app awareness", NotificationManager.IMPORTANCE_LOW)
                     .apply { description = "Private usage context for the current app" },
                 NotificationChannel(TASK_CHANNEL, "Task timers", NotificationManager.IMPORTANCE_DEFAULT)
-                    .apply { description = "Running and elapsed task timers" },
+                    .apply {
+                        description = "Running and elapsed task timers"
+                        enableVibration(true)
+                        vibrationPattern = TASK_EXPIRY_PATTERN
+                    },
                 NotificationChannel(FOLLOW_UP_CHANNEL, "Task follow-ups", NotificationManager.IMPORTANCE_DEFAULT)
                     .apply { description = "Optional follow-ups for unfinished tasks" },
                 NotificationChannel(REWARD_CHANNEL, "Weekly recaps", NotificationManager.IMPORTANCE_DEFAULT)
@@ -123,10 +140,11 @@ internal class IrlNotifications(private val context: Context, private val access
         return post(APP_TAG, APP_CHANNEL, notification.build(), APP_NOTIFICATION_ID)
     }
 
-    fun screenMilestone(title: String, body: String, art: Bitmap?): Boolean = post(
+    fun screenMilestone(title: String, body: String, art: Bitmap?, silent: Boolean = false): Boolean = post(
         SCREEN_MILESTONE_TAG, SCREEN_MILESTONE_CHANNEL,
         builder(SCREEN_MILESTONE_CHANNEL, title, body)
             .setSubText("IRL • Screen time")
+            .setSilent(silent)
             .setTimeoutAfter(10_000L)
             .withArt(art, body)
             .build(),
@@ -153,18 +171,23 @@ internal class IrlNotifications(private val context: Context, private val access
         silent: Boolean,
         followUp: Boolean = false,
         art: Bitmap? = null,
+        hapticsEnabled: Boolean = true,
     ): Boolean {
         val channel = if (followUp) FOLLOW_UP_CHANNEL else TASK_CHANNEL
         val running = task.status == TaskStatus.ACTIVE && task.dueAt != null
+        val elapsed = task.status == TaskStatus.ELAPSED
         val dismiss = if (running) Delivery.DISMISS_ACTIVE_TASK else Delivery.DISMISS
         val builder = builder(channel, task.title, body, taskPage = true)
             .setOnlyAlertOnce(silent)
             .setSilent(silent)
-            .setSubText(if (task.status == TaskStatus.ELAPSED) "Time elapsed" else "Task timer")
+            .setSubText(if (elapsed) "Time elapsed" else "Task timer")
             .setDeleteIntent(Delivery.pending(context, dismiss, task.id))
             .addAction(0, "Mark done", Delivery.pending(context, Delivery.COMPLETE, task.id))
             .addAction(0, "Cancel", Delivery.pending(context, Delivery.CANCEL, task.id))
             .withArt(art, body)
+        if (elapsed && !silent && hapticsEnabled && channelVibrates(channel)) {
+            builder.setVibrate(TASK_EXPIRY_PATTERN)
+        }
         if (running) {
             builder.setWhen(checkNotNull(task.dueAt))
                 .setShowWhen(true)
@@ -173,7 +196,43 @@ internal class IrlNotifications(private val context: Context, private val access
                 .setOngoing(true)
         }
         val notification = builder.build().apply { extras.putString(FINGERPRINT, fingerprint) }
-        return post(taskTag(task.id), channel, notification)
+        val posted = post(taskTag(task.id), channel, notification)
+        if (posted && elapsed && !silent && hapticsEnabled && !followUp) {
+            triggerFallbackExpiryPulsesIfUpgradedChannel()
+        }
+        return posted
+    }
+
+    private fun channelVibrates(channel: String): Boolean {
+        val ch = manager?.getNotificationChannel(channel) ?: return false
+        return ch.importance != NotificationManager.IMPORTANCE_NONE && ch.shouldVibrate()
+    }
+
+    /**
+     * Android keeps a NotificationChannel's vibrationPattern immutable across app upgrades.
+     * If an upgraded install created `task_timers` before 2.0 without our 5-pulse pattern, emit the
+     * exact single non-repeating 5-pulse waveform while strictly honoring channel, DND and ringer state.
+     */
+    private fun triggerFallbackExpiryPulsesIfUpgradedChannel() {
+        val channel = manager?.getNotificationChannel(TASK_CHANNEL) ?: return
+        if (channel.importance == NotificationManager.IMPORTANCE_NONE || !channel.shouldVibrate()) return
+        if (channel.vibrationPattern?.contentEquals(TASK_EXPIRY_PATTERN) == true) return
+        val filter = manager.currentInterruptionFilter
+        if (filter == NotificationManager.INTERRUPTION_FILTER_NONE ||
+            filter == NotificationManager.INTERRUPTION_FILTER_ALARMS
+        ) return
+        val audio = context.getSystemService(AudioManager::class.java)
+        if (audio?.ringerMode == AudioManager.RINGER_MODE_SILENT) return
+        val vibrator = if (Build.VERSION.SDK_INT >= 31) {
+            context.getSystemService(VibratorManager::class.java)?.defaultVibrator
+        } else {
+            @Suppress("DEPRECATION")
+            context.getSystemService(Vibrator::class.java)
+        } ?: return
+        if (!vibrator.hasVibrator()) return
+        runCatching {
+            vibrator.vibrate(VibrationEffect.createWaveform(TASK_EXPIRY_PATTERN, -1))
+        }
     }
 
     fun weekly(title: String, body: String, art: Bitmap? = null): Boolean =
@@ -260,7 +319,7 @@ internal class IrlNotifications(private val context: Context, private val access
 
     private fun taskTag(id: String) = TASK_PREFIX + id
 
-    private companion object {
+    internal companion object {
         const val SCREEN_CHANNEL = "screen_time"
         const val SCREEN_MILESTONE_CHANNEL = "screen_time_popups"
         const val APP_CHANNEL = "app_awareness"
@@ -277,5 +336,6 @@ internal class IrlNotifications(private val context: Context, private val access
         const val NOTIFICATION_ID = 1
         const val APP_NOTIFICATION_ID = 2
         const val FINGERPRINT = "com.irl.app.task.fingerprint"
+        val TASK_EXPIRY_PATTERN = longArrayOf(0L, 30L, 70L, 30L, 70L, 30L, 70L, 30L, 70L, 30L)
     }
 }

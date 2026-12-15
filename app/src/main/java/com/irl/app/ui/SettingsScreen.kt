@@ -529,7 +529,7 @@ internal fun ToggleRow(title: String, subtitle: String?, checked: Boolean, onCha
     Row(
         Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(value = checked, role = Role.Switch, onValueChange = { value ->
             view.performLightClick(haptics)
-            sounds?.play(IrlSoundCue.TOGGLE)
+            sounds?.play(if (value) IrlSoundCue.TOGGLE_ON else IrlSoundCue.TOGGLE_OFF)
             onChange(value)
         })
             .padding(vertical = 2.dp),

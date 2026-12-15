@@ -199,12 +199,14 @@ private fun CreatorSoundAudition(
     ToggleRow("Haptic feedback", null, hapticsEnabled) { onToggle(UiToggle.Haptics, it) }
     CompositionLocalProvider(LocalIrlSounds provides null) { CreatorButtons {
         IrlButton("Preview selection", { sounds?.play(IrlSoundCue.NAVIGATION) })
-        IrlButton("Preview toggle", { sounds?.play(IrlSoundCue.TOGGLE) })
-        IrlButton("Preview confirmation", { sounds?.play(IrlSoundCue.CONFIRM) })
+        IrlButton("Preview dock", { sounds?.play(IrlSoundCue.DOCK) })
+        IrlButton("Preview toggle on", { sounds?.play(IrlSoundCue.TOGGLE_ON) })
+        IrlButton("Preview toggle off", { sounds?.play(IrlSoundCue.TOGGLE_OFF) })
         IrlButton("Preview mascot cue", { sounds?.play(IrlSoundCue.MASCOT) })
+        IrlButton("Preview sheet open", { sounds?.play(IrlSoundCue.SHEET_OPEN) })
         IrlButton("Preview completion", { sounds?.play(IrlSoundCue.TASK_COMPLETE) })
         IrlButton("Preview rank up", { sounds?.play(IrlSoundCue.RANK_UP) })
-        IrlButton("Preview achievement", { sounds?.play(IrlSoundCue.ACHIEVEMENT) })
+        IrlButton("Preview awareness", { sounds?.play(IrlSoundCue.AWARENESS_NOTIFICATION) })
         IrlButton("Preview haptic", {
             if (hapticsEnabled) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
         }, filled = hapticsEnabled)

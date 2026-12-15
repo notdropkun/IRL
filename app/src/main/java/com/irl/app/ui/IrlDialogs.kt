@@ -20,6 +20,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -44,6 +45,8 @@ internal fun IrlDialog(
     onDismiss: () -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val sounds = LocalIrlSounds.current
+    LaunchedEffect(Unit) { sounds?.play(IrlSoundCue.SHEET_OPEN) }
     Dialog(onDismissRequest = onDismiss) {
         val window = (LocalView.current.parent as? DialogWindowProvider)?.window
         val style = if (LocalIrlMotion.current) R.style.IrlDialogMotion else R.style.IrlDialogReducedMotion

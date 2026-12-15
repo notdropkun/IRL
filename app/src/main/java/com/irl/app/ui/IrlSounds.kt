@@ -14,16 +14,25 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.irl.app.R
 
-/** Interaction cues backed by locally synthesized IRL sound assets. */
+/**
+ * Interaction cues backed by creator-selected React Bits Sound Lab exports (`sound_manifest.json`).
+ * Default playback gain is 20% (`DEFAULT_SFX_GAIN = 0.2f`).
+ */
 internal enum class IrlSoundCue {
     NAVIGATION,
-    TOGGLE,
+    DOCK,
+    TOGGLE_ON,
+    TOGGLE_OFF,
     CONFIRM,
     MASCOT,
     TASK_COMPLETE,
     RANK_UP,
     ACHIEVEMENT,
+    SHEET_OPEN,
+    AWARENESS_NOTIFICATION,
 }
+
+internal const val DEFAULT_SFX_GAIN = 0.2f
 
 internal class IrlSounds(context: Context, private val lifecycle: Lifecycle) : AutoCloseable {
     private val audioManager = context.getSystemService(AudioManager::class.java)
@@ -31,7 +40,7 @@ internal class IrlSounds(context: Context, private val lifecycle: Lifecycle) : A
     private var pending: Pair<IrlSoundCue, Long>? = null
     private var activeStreamId = 0
     private val pool = SoundPool.Builder()
-        .setMaxStreams(1)
+        .setMaxStreams(2)
         .setAudioAttributes(
             AudioAttributes.Builder()
                 .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
@@ -39,6 +48,7 @@ internal class IrlSounds(context: Context, private val lifecycle: Lifecycle) : A
                 .build(),
         )
         .build()
+
     init {
         pool.setOnLoadCompleteListener { _, sampleId, status ->
             if (status != 0) return@setOnLoadCompleteListener
@@ -48,26 +58,31 @@ internal class IrlSounds(context: Context, private val lifecycle: Lifecycle) : A
             else if (sampleFor(queued.first) == sampleId) play(queued.first)
         }
     }
-    private val click = pool.load(context, R.raw.irl_type_click, 1)
-    private val toggle = pool.load(context, R.raw.irl_toggle, 1)
-    private val confirm = pool.load(context, R.raw.irl_confirm, 1)
-    private val mascot = pool.load(context, R.raw.irl_mascot, 1)
-    private val completion = pool.load(context, R.raw.irl_completion_chime, 1)
-    private val rankUp = pool.load(context, R.raw.irl_rank_up, 1)
-    private val achievement = pool.load(context, R.raw.irl_achievement, 1)
+
+    private val felt = pool.load(context, R.raw.irl_felt, 1)
+    private val popover = pool.load(context, R.raw.irl_popover, 1)
+    private val clasp = pool.load(context, R.raw.irl_clasp, 1)
+    private val unclasp = pool.load(context, R.raw.irl_unclasp, 1)
+    private val breeze = pool.load(context, R.raw.irl_breeze, 1)
+    private val chime = pool.load(context, R.raw.irl_chime, 1)
+    private val upgrade = pool.load(context, R.raw.irl_upgrade, 1)
+    private val banner = pool.load(context, R.raw.irl_banner, 1)
+    private val lantern = pool.load(context, R.raw.irl_lantern, 1)
 
     /**
      * Plays a short local cue. Samples are load-gated so early taps are not silently lost.
      * Android's sonification usage lets system ringer and Do Not Disturb policy control output.
      */
     private fun sampleFor(cue: IrlSoundCue): Int = when (cue) {
-            IrlSoundCue.NAVIGATION -> click
-            IrlSoundCue.TOGGLE -> toggle
-            IrlSoundCue.CONFIRM -> confirm
-            IrlSoundCue.MASCOT -> mascot
-            IrlSoundCue.TASK_COMPLETE -> completion
-            IrlSoundCue.RANK_UP -> rankUp
-            IrlSoundCue.ACHIEVEMENT -> achievement
+        IrlSoundCue.NAVIGATION, IrlSoundCue.CONFIRM -> felt
+        IrlSoundCue.DOCK -> popover
+        IrlSoundCue.TOGGLE_ON -> clasp
+        IrlSoundCue.TOGGLE_OFF -> unclasp
+        IrlSoundCue.MASCOT -> breeze
+        IrlSoundCue.TASK_COMPLETE, IrlSoundCue.ACHIEVEMENT -> chime
+        IrlSoundCue.RANK_UP -> upgrade
+        IrlSoundCue.SHEET_OPEN -> banner
+        IrlSoundCue.AWARENESS_NOTIFICATION -> lantern
     }
 
     fun play(cue: IrlSoundCue) {
@@ -78,12 +93,7 @@ internal class IrlSounds(context: Context, private val lifecycle: Lifecycle) : A
             pending = cue to (SystemClock.uptimeMillis() + 250L)
             return
         }
-        val volume = when (cue) {
-            IrlSoundCue.NAVIGATION, IrlSoundCue.TOGGLE -> .34f
-            IrlSoundCue.CONFIRM, IrlSoundCue.MASCOT -> .42f
-            IrlSoundCue.TASK_COMPLETE -> .55f
-            IrlSoundCue.RANK_UP, IrlSoundCue.ACHIEVEMENT -> .62f
-        }
+        val volume = DEFAULT_SFX_GAIN
         if (activeStreamId != 0) pool.stop(activeStreamId)
         activeStreamId = pool.play(sample, volume, volume, 1, 0, 1f)
     }
