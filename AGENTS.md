@@ -1,8 +1,15 @@
 # IRL project instructions
 
+## Project context recovery
+
+- Read [the master checkpoint](docs/IRL_MASTER_CHECKPOINT_2026-12-13.md) first for product identity, non-negotiables, approved design and voice decisions, and the 2.5/3.0/4.0 horizons. It is canonical for direction. The code, tests and [premium recovery report](docs/PREMIUM_RECOVERY.md) are canonical for implementation status, as the checkpoint itself states.
+- IRL 2.0 premium recovery is unfinished. [The resume checklist](docs/IRL_RECOVERY_RESUME_CHECKLIST.md) records what is verified, unverified, blocked on the creator, the checkpoint commit, the last build and the exact stop point. Resume it; do not restart or revert it.
+- IRL 2.5, 3.0 and 4.0 are future development horizons. Roadmap items must not expand the current recovery scope.
+- Open approval gates: physical-device performance and audio, final licensed mascot recordings, meme and sound rights, and creator acceptance of the recovery.
+
 ## IRL 2.0 workflow
 
-- Read [IRL 2.0 specification](docs/IRL_2.0_SPEC.md) at each phase boundary. Reproduce new tracking defects before fixing them and verify on the existing Android 15 AVD. Follow recorded design and branding approvals. Confirm the final voice and individual meme rights before bundling those assets.
+- Read [IRL 2.0 specification](docs/IRL_2.0_SPEC.md) at each phase boundary. Reproduce new tracking defects before fixing them. Verify on the Android 14 API 34 AVD (`IRL_API_34`); the Android 15 image returns black captures and is too slow for visual checks. Follow recorded design and branding approvals. Confirm the final voice and individual meme rights before bundling those assets.
 - Use the project roles in [.codex/agents](.codex/agents). Route bounded edits, exploration, documentation and emulator work to GPT-6 Luna High. GPT-6.2 Sol Medium leads architecture, planning and integration. Use GPT-6.2 Sol High for critical investigations, security and final verification. Verify availability in the active runtime. Use Astra after explicit approval only.
 - Assign one owner per file or emulator session. Cap concurrent delegates at two. Avoid recursive delegation and duplicate scans. Use the lead for small tasks, review delegated work and record the actual models and checks. Avoid separately billed services without approval.
 - For phase work, follow the skill assignments in the specification. Start with IRL Android engineering, agentic-engineering, agent-sort and ai-regression-testing. Load debugging, implementation or design references on demand.
@@ -12,5 +19,5 @@
 - Use the project-scoped [IRL Android engineering skill](.agents/skills/irl-android-engineer/SKILL.md) for implementation and device verification. See [SKILLS.md](SKILLS.md) for the rest of the inventory.
 - Preserve offline operation, the current Compose design, Room and DataStore upgrade compatibility, and the distinction between measured, estimated, and missing usage. Keep app rankings, accounts, analytics, advertising, and runtime network dependencies out of IRL. See [privacy](docs/PRIVACY.md).
 - Preserve the overall card’s silent swipe restoration and measured five-minute updates, the separate app awareness and heads-up rules, and RemoteInput task creation with 5/15/30-minute presets. A restored running timer keeps its original deadline. Elapsed cards remain dismissible, and optional task follow-ups respect Android notification controls. Preserve the approved media and credits in [image packs](docs/IMAGE_PACKS.md).
-- Keep Creator controls, imports, simulated rewards, and preview settings in the debug variant. The public baseline is internal 1.4.0, display version `1`, versionCode `8`, package `com.irl.app`. Keep release signing credentials outside the project. Public updates need the original signer and a higher versionCode. Change release metadata only when preparing an authorized release.
+- Keep Creator controls, imports, simulated rewards, and preview settings in the debug variant. The public baseline is internal 1.4.0, display version `1`, published versionCode `8`; the current Creator working build reports `9`. Package `com.irl.app`. Keep release signing credentials outside the project. Public updates need the original signer and a higher versionCode. Change release metadata only when preparing an authorized release.
 - Run the Windows wrapper from the project root with Android SDK Platform 37, Build Tools 36.0.0, and a compatible JDK. The baseline is `.\gradlew.bat :app:assembleDebug :app:testDebugUnitTest :app:lintDebug`. Record fresh results and the device or emulator used. Keep generated outputs and machine-specific settings out of backups and version control.
