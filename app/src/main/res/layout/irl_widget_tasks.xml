@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/widget_surface" android:orientation="vertical"
+    android:paddingHorizontal="16dp" android:paddingVertical="12dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:gravity="center_vertical" android:orientation="horizontal" android:paddingBottom="6dp">
+        <TextView android:id="@+id/widget_label" android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1" android:text="@string/widget_task"
+            android:textSize="14sp" android:textStyle="bold" android:textColor="@color/widget_text" />
+        <TextView android:id="@+id/widget_add_task" android:layout_width="34dp" android:layout_height="34dp"
+            android:gravity="center" android:text="+" android:textSize="20sp" android:textStyle="bold"
+            android:textColor="@color/widget_accent" android:contentDescription="New task" />
+    </LinearLayout>
+    <TextView android:id="@+id/widget_tasks_empty" android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="1" android:gravity="center_vertical"
+        android:text="No open tasks\nTap + to start one" android:textSize="13sp"
+        android:textColor="@color/widget_secondary" android:visibility="gone" />
+    <LinearLayout android:id="@+id/widget_task_row_0" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:gravity="center_vertical" android:minHeight="38dp" android:orientation="horizontal" android:visibility="gone">
+        <TextView android:id="@+id/widget_task_check_0" android:layout_width="34dp" android:layout_height="34dp"
+            android:gravity="center" android:text="○" android:textSize="18sp" android:textColor="@color/widget_accent" />
+        <TextView android:id="@+id/widget_task_title_0" android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1" android:maxLines="1" android:ellipsize="end"
+            android:textSize="14sp" android:textColor="@color/widget_text" />
+        <TextView android:id="@+id/widget_task_meta_0" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:paddingStart="6dp" android:textSize="12sp" android:textColor="@color/widget_secondary" />
+    </LinearLayout>
+    <LinearLayout android:id="@+id/widget_task_row_1" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:gravity="center_vertical" android:minHeight="38dp" android:orientation="horizontal" android:visibility="gone">
+        <TextView android:id="@+id/widget_task_check_1" android:layout_width="34dp" android:layout_height="34dp"
+            android:gravity="center" android:text="○" android:textSize="18sp" android:textColor="@color/widget_accent" />
+        <TextView android:id="@+id/widget_task_title_1" android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1" android:maxLines="1" android:ellipsize="end"
+            android:textSize="14sp" android:textColor="@color/widget_text" />
+        <TextView android:id="@+id/widget_task_meta_1" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:paddingStart="6dp" android:textSize="12sp" android:textColor="@color/widget_secondary" />
+    </LinearLayout>
+    <LinearLayout android:id="@+id/widget_task_row_2" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:gravity="center_vertical" android:minHeight="38dp" android:orientation="horizontal" android:visibility="gone">
+        <TextView android:id="@+id/widget_task_check_2" android:layout_width="34dp" android:layout_height="34dp"
+            android:gravity="center" android:text="○" android:textSize="18sp" android:textColor="@color/widget_accent" />
+        <TextView android:id="@+id/widget_task_title_2" android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1" android:maxLines="1" android:ellipsize="end"
+            android:textSize="14sp" android:textColor="@color/widget_text" />
+        <TextView android:id="@+id/widget_task_meta_2" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:paddingStart="6dp" android:textSize="12sp" android:textColor="@color/widget_secondary" />
+    </LinearLayout>
+    <LinearLayout android:id="@+id/widget_task_row_3" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:gravity="center_vertical" android:minHeight="38dp" android:orientation="horizontal" android:visibility="gone">
+        <TextView android:id="@+id/widget_task_check_3" android:layout_width="34dp" android:layout_height="34dp"
+            android:gravity="center" android:text="○" android:textSize="18sp" android:textColor="@color/widget_accent" />
+        <TextView android:id="@+id/widget_task_title_3" android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1" android:maxLines="1" android:ellipsize="end"
+            android:textSize="14sp" android:textColor="@color/widget_text" />
+        <TextView android:id="@+id/widget_task_meta_3" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:paddingStart="6dp" android:textSize="12sp" android:textColor="@color/widget_secondary" />
+    </LinearLayout>
+</LinearLayout>

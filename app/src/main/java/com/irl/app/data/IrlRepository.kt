@@ -98,6 +98,7 @@ class IrlRepository internal constructor(
     suspend fun getTask(id: String): Task? = dao.task(id)
 
     internal suspend fun widgetTask() = dao.widgetTask()
+    internal suspend fun widgetTasks() = dao.widgetTasks()
     internal suspend fun widgetDays(today: LocalDate) = usageOnDates(listOf(today.toString(), today.minusDays(1).toString()))
     internal suspend fun widgetWeek(today: LocalDate) = dao.latestWidgetWeek(today.toString())
 

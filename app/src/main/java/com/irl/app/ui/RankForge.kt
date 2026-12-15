@@ -719,14 +719,35 @@ private fun DrawScope.drawForge3D(
     val faces = buildExtrudedFaces(destination, center, pose, activeColor, studioTint, zoomFactor)
     val outline = Stroke(width = (1.3.dp.toPx() * zoomFactor).coerceIn(0.8f, 3.2f), join = StrokeJoin.Round)
 
+    fun drawMetallicFace(face: DrawFace, baseMetal: Color, outlineAlpha: Float) {
+        if (!face.isMainCap) {
+            drawPath(face.path, face.fill)
+        } else {
+            val valley = lerp(baseMetal, Color.Black, 0.66f)
+            val crest = lerp(baseMetal, Color.White, 0.86f)
+            val phase = pose.yaw * 1.4f + pose.lightShift.x * 2.2f
+            val shift = (0.5f + 0.34f * sin(phase)).coerceIn(0.16f, 0.84f)
+            val metallicBrush = Brush.linearGradient(
+                colorStops = arrayOf(
+                    0.00f to valley,
+                    (shift - 0.18f).coerceIn(0.04f, 0.60f) to face.fill,
+                    shift to crest,
+                    (shift + 0.16f).coerceIn(0.30f, 0.92f) to lerp(face.fill, valley, 0.58f),
+                    1.00f to lerp(baseMetal, Color.White, 0.44f),
+                ),
+                start = Offset(center.x - pose.radius, center.y - pose.radius * (0.85f - pose.pitch * 0.45f)),
+                end = Offset(center.x + pose.radius, center.y + pose.radius),
+            )
+            drawPath(face.path, metallicBrush)
+        }
+        face.stroke?.let { drawPath(face.path, it.copy(alpha = outlineAlpha), style = outline) }
+    }
+
     clipRect(top = size.height * (1f - revealFromBottom)) {
         if (coat in 0.001f..0.999f) {
             // Render SOURCE finish below and edge-first permanent DESTINATION coating moving inward.
             val sourceFaces = buildExtrudedFaces(destination, center, pose, sourceColor, source.tint, zoomFactor)
-            sourceFaces.forEach { face ->
-                drawPath(face.path, face.fill)
-                face.stroke?.let { drawPath(face.path, it.copy(alpha = 0.45f), style = outline) }
-            }
+            sourceFaces.forEach { face -> drawMetallicFace(face, sourceColor, 0.45f) }
             val destFaces = buildExtrudedFaces(destination, center, pose, destinationColor, destination.tint, zoomFactor)
             val edgeRadius = pose.radius * 1.18f * (1f - easeInOut(coat))
             val outerRing = Path().apply {
@@ -746,10 +767,7 @@ private fun DrawScope.drawForge3D(
                 }
             }
             clipPath(outerRing) {
-                destFaces.forEach { face ->
-                    drawPath(face.path, face.fill)
-                    face.stroke?.let { drawPath(face.path, it.copy(alpha = 0.65f), style = outline) }
-                }
+                destFaces.forEach { face -> drawMetallicFace(face, destinationColor, 0.65f) }
             }
             if (edgeRadius > 2f) {
                 drawCircle(
@@ -764,10 +782,8 @@ private fun DrawScope.drawForge3D(
                 )
             }
         } else {
-            faces.forEach { face ->
-                drawPath(face.path, face.fill)
-                face.stroke?.let { drawPath(face.path, it.copy(alpha = 0.55f), style = outline) }
-            }
+            val metalColor = if (coat >= 0.999f) destinationColor else sourceColor
+            faces.forEach { face -> drawMetallicFace(face, metalColor, 0.62f) }
         }
 
         // V8 #2: Localized touch ripple affecting reflective specular normals (no permanent deformation).

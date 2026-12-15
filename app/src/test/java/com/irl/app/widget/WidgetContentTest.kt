@@ -47,4 +47,15 @@ class WidgetContentTest {
         assertEquals("Building a baseline", weeklyWidget(week.copy(previousMillis = null), true, true).value)
         assertEquals("Building a baseline", weeklyWidget(null, true, true).value)
     }
+
+    @Test fun taskListExcludesCompletedAndIncludesOpenTasks() {
+        val active = TaskRules.newTask("Read", "a", 5, 0)!!
+        val paused = TaskRules.pause(TaskRules.newTask("Walk", "b", 10, 0)!!, 60_000)!!
+        val completed = TaskRules.complete(TaskRules.newTask("Done", "c", 5, 0)!!, 100)!!
+        val items = taskListWidget(listOf(active, paused, completed), 60_000)
+        assertEquals(2, items.size)
+        assertEquals("Read", items[0].title)
+        assertEquals("Walk", items[1].title)
+        assertEquals("Paused", items[1].meta)
+    }
 }

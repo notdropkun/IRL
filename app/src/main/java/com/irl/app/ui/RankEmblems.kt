@@ -185,42 +185,54 @@ internal fun RankEmblemArt(name: String, color: Long, modifier: Modifier = Modif
     val tint = Color(color)
     val primary = lerp(base, tint, 0.25f)
     val motion = LocalIrlMotion.current
-    val phase = if (shimmer && motion) {
+        val phase = if (shimmer && motion) {
         val transition = rememberInfiniteTransition(label = "MetallicPaint")
         val angle by transition.animateFloat(
             initialValue = 0f,
             targetValue = 6.283185f,
-            animationSpec = infiniteRepeatable(tween(4200, easing = LinearEasing), RepeatMode.Restart),
+            animationSpec = infiniteRepeatable(tween(3800, easing = LinearEasing), RepeatMode.Restart),
             label = "MetallicPhase",
         )
         angle
-    } else 0.7f
+    } else 0.78f
 
     Canvas(modifier) {
         val paths = shape.composePaths(size.width, size.height)
-        val depth = size.minDimension * 0.045f
-        val sideColor = lerp(primary, Color.Black, 0.58f)
+        val depth = size.minDimension * 0.052f
+        val valley = lerp(primary, Color.Black, 0.72f)
+        val midShadow = lerp(primary, Color.Black, 0.44f)
+        val crest = lerp(primary, Color.White, 0.88f)
         for (step in 3 downTo 1) {
             translate(0f, depth * step / 3f) {
-                paths.forEach { drawPath(it, sideColor) }
+                paths.forEach { drawPath(it, valley) }
             }
         }
-        val sweepX = 0.25f + 0.35f * cos(phase)
-        val sweepY = 0.2f + 0.25f * sin(phase)
+        val sweep = 0.5f + 0.42f * cos(phase)
+        val sweepY = 0.5f + 0.36f * sin(phase)
+        // Fluid Metallic Paint multi-stop anisotropic reflection: bright highlights + dark reflective valleys
         val metal = Brush.linearGradient(
-            listOf(
-                lerp(primary, Color.White, 0.65f),
-                primary,
-                lerp(primary, Color.Black, 0.42f),
-                lerp(primary, Color.White, 0.32f),
+            colorStops = arrayOf(
+                0.00f to valley,
+                (0.18f * sweep + 0.08f).coerceIn(0.05f, 0.32f) to primary,
+                (0.42f * sweep + 0.18f).coerceIn(0.25f, 0.56f) to crest,
+                (0.58f * sweep + 0.24f).coerceIn(0.45f, 0.74f) to midShadow,
+                0.80f to lerp(primary, Color.White, 0.48f),
+                1.00f to valley,
             ),
-            start = Offset(size.width * sweepX.coerceIn(0f, 0.6f), size.height * sweepY.coerceIn(0f, 0.4f)),
-            end = Offset(size.width, size.height),
+            start = Offset(0f, size.height * (1f - sweepY) * 0.45f),
+            end = Offset(size.width, size.height * (0.55f + sweepY * 0.45f)),
         )
         paths.forEach { drawPath(it, metal) }
-        val bevel = Stroke(width = 1.4.dp.toPx(), join = StrokeJoin.Round)
+        // Secondary cross-specular liquid shimmer
+        val sheen = Brush.radialGradient(
+            colors = listOf(Color.White.copy(alpha = 0.38f), primary.copy(alpha = 0.14f), Color.Transparent),
+            center = Offset(size.width * (0.28f + 0.44f * (0.5f + 0.5f * cos(phase))), size.height * 0.28f),
+            radius = size.maxDimension * 0.55f,
+        )
+        paths.forEach { drawPath(it, sheen) }
+        val bevel = Stroke(width = 1.6.dp.toPx(), join = StrokeJoin.Round)
         val highlight = Brush.linearGradient(
-            listOf(Color.White.copy(alpha = 0.68f), lerp(primary, Color.Black, 0.35f)),
+            listOf(Color.White.copy(alpha = 0.86f), primary.copy(alpha = 0.6f), valley),
             start = Offset.Zero,
             end = Offset(size.width, size.height),
         )

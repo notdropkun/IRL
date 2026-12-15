@@ -204,6 +204,15 @@ class IrlViewModel(application: Application) : AndroidViewModel(application) {
         screen.update { it.copy(taskNavigationRequest = it.taskNavigationRequest + 1) }
     }
 
+    fun openNewTask() {
+        screen.update {
+            it.copy(
+                taskNavigationRequest = it.taskNavigationRequest + 1,
+                newTaskRequest = it.newTaskRequest + 1,
+            )
+        }
+    }
+
     fun openReclaimedWidget() {
         perform {
             val settings = repository.settingsSnapshot()

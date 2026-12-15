@@ -1,27 +1,31 @@
 package com.irl.app.ui
 
 import android.content.Context
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
@@ -33,8 +37,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -53,6 +60,8 @@ private val taskTimerCaptions = setOf(
 )
 
 internal typealias HomeMascotLayout = @Composable (button: @Composable () -> Unit, caption: @Composable () -> Unit) -> Unit
+
+internal enum class BubbleTailPosition { TopEnd, TopCenter, Right }
 
 private data class MascotInteraction(val id: String, val route: String, val requestedAt: Long, val voiced: Boolean = false)
 private data class CompanionSnapshot(
@@ -98,14 +107,14 @@ internal fun MascotCompanion(
     route: String,
     state: IrlUiState,
     sounds: IrlSounds?,
-    entryCaption: String?,
+    entryDialogueId: String?,
     entryVoiced: Boolean = false,
     homeLayout: HomeMascotLayout? = null,
-    onEntryCaptionDelivered: () -> Unit,
+    onEntryCaptionDelivered: () -> Unit = {},
 ) {
     val context = LocalContext.current
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
     val prefs = remember(context) { context.getSharedPreferences("mascot_greetings", Context.MODE_PRIVATE) }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
     var interaction by remember { mutableStateOf<MascotInteraction?>(null) }
     var previous by remember { mutableStateOf<CompanionSnapshot?>(null) }
     var lastEventAt by remember { mutableStateOf(0L) }
@@ -121,11 +130,10 @@ internal fun MascotCompanion(
         interaction = null
         previous = null
     }
-
-    LaunchedEffect(route, entryCaption, entryVoiced) {
-        if (entryCaption != null && (route == "home" || interaction?.voiced != true)) {
+    LaunchedEffect(route, entryDialogueId, entryVoiced) {
+        if (entryDialogueId != null && (route == "home" || interaction?.voiced != true)) {
             val now = System.currentTimeMillis()
-            interaction = MascotInteraction(entryCaption, route, now, voiced = entryVoiced)
+            interaction = MascotInteraction(entryDialogueId, route, now, voiced = entryVoiced)
             lastEventAt = now
             onEntryCaptionDelivered()
         }
@@ -145,7 +153,7 @@ internal fun MascotCompanion(
         val clip = when (route) {
             "home", "tasks" -> taskReaction(before.tasks, next.tasks)
             "rewards" -> when {
-                entryCaption != null || !state.settings.weeklyCelebrationEnabled -> null
+                entryDialogueId != null || !state.settings.weeklyCelebrationEnabled -> null
                 next.goalWeeks > before.goalWeeks -> if (next.goalWeeks == 1) "achievement_goal" else "achievement_consistency"
                 (next.recaps - before.recaps).isNotEmpty() -> weeklyDialogue(state.rewards, before.recaps)
                 else -> null
@@ -233,69 +241,192 @@ internal fun MascotCompanion(
     val caption = playback.caption.ifBlank { current?.id?.let { mascotCaption(it, "") }.orEmpty() }
     SideEffect { if (caption.isNotBlank()) lastCaption = caption }
     val motion = LocalIrlMotion.current
+    val backdrop = LocalGlassBackdrop.current
+
     val reaction: @Composable () -> Unit = {
         val inline = homeLayout != null
-        AnimatedVisibility(
-            visible = current != null,
-            enter = when {
-                !motion -> EnterTransition.None
-                inline -> fadeIn(tween(180)) + expandVertically(tween(220), expandFrom = Alignment.Top)
-                else -> fadeIn(tween(180)) + scaleIn(tween(220), initialScale = .92f)
-            },
-            exit = when {
-                !motion -> ExitTransition.None
-                inline -> fadeOut(tween(130)) + shrinkVertically(tween(170), shrinkTowards = Alignment.Top)
-                else -> fadeOut(tween(150)) + scaleOut(tween(150), targetScale = .94f)
-            },
-            label = "Mascot reaction",
-        ) {
-            Row(
-                Modifier.padding(top = if (inline) 8.dp else 0.dp).widthIn(max = 280.dp).glassSurface(
-                    irlColors, RoundedCornerShape(24.dp), elevation = 5.dp,
-                    fill = SolidColor(irlColors.glass.compositeOver(irlColors.background)),
-                )
-                    .padding(horizontal = 10.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+        val displayText = caption.ifBlank { lastCaption }
+        if (inline) {
+            AnimatedVisibility(
+                visible = current != null && displayText.isNotBlank(),
+                enter = if (!motion) EnterTransition.None
+                else fadeIn(tween(180)) + expandVertically(tween(220), expandFrom = Alignment.Top),
+                exit = if (!motion) ExitTransition.None
+                else fadeOut(tween(130)) + shrinkVertically(tween(170), shrinkTowards = Alignment.Top),
+                label = "Rio anchored home bubble",
             ) {
-                MascotButton(playback.pose, playback.isSpeaking, playback.gestureUntilMs,
-                    current?.requestedAt?.hashCode() ?: 0, onTap = tapMascot.takeUnless { route == "home" })
-                BlurRevealText(
-                    text = caption.ifBlank { lastCaption },
-                    color = irlColors.primaryText,
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.widthIn(max = 190.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                Box(Modifier.fillMaxWidth().padding(top = 4.dp), contentAlignment = Alignment.TopEnd) {
+                    AnchoredSpeechBubble(
+                        text = displayText,
+                        tail = BubbleTailPosition.TopEnd,
+                        backdrop = backdrop,
+                        modifier = Modifier.padding(end = 6.dp).widthIn(max = 264.dp),
+                    )
+                }
+            }
+        } else {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                AnimatedVisibility(
+                    visible = current != null && displayText.isNotBlank(),
+                    enter = if (!motion) EnterTransition.None else fadeIn(tween(180)) + scaleIn(tween(220), initialScale = .92f),
+                    exit = if (!motion) ExitTransition.None else fadeOut(tween(150)) + scaleOut(tween(150), targetScale = .94f),
+                    label = "Rio side bubble",
+                ) {
+                    AnchoredSpeechBubble(
+                        text = displayText,
+                        tail = BubbleTailPosition.Right,
+                        backdrop = backdrop,
+                        modifier = Modifier.widthIn(max = 220.dp),
+                    )
+                }
+                FloatingRioControl(
+                    pose = playback.pose,
+                    speaking = playback.isSpeaking,
+                    gestureUntilMs = playback.gestureUntilMs,
+                    request = current?.requestedAt?.hashCode() ?: 0,
+                    backdrop = backdrop,
+                    onTap = tapMascot,
                 )
             }
         }
     }
     if (homeLayout != null) {
         homeLayout({
-            Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-                Box(Modifier.size(48.dp).clip(CircleShape).background(irlColors.mutedFill), contentAlignment = Alignment.Center) {
-                    MascotButton(playback.pose, playback.isSpeaking, playback.gestureUntilMs,
-                        0, onTap = tapMascot, size = 48)
-                }
-            }
+            FloatingRioControl(
+                pose = playback.pose,
+                speaking = playback.isSpeaking,
+                gestureUntilMs = playback.gestureUntilMs,
+                request = 0,
+                backdrop = backdrop,
+                onTap = tapMascot,
+            )
         }, reaction)
-    } else reaction()
+    } else {
+        reaction()
+    }
 }
 
 @Composable
-private fun MascotButton(
+private fun FloatingRioControl(
     pose: MascotPose,
     speaking: Boolean,
     gestureUntilMs: Int,
     request: Int,
+    backdrop: GlassBackdrop?,
     onTap: (() -> Unit)?,
-    size: Int = 48,
 ) {
-    RetroRobot(
-        pose, Modifier.size(size.dp),
-        gestureForMs = if (speaking) 0 else gestureUntilMs,
-        request = request,
-        onTap = onTap,
-    )
+    val colors = irlColors
+    LiquidGlassContainer(
+        shape = CircleShape,
+        cornerRadius = 24.dp,
+        backdrop = backdrop,
+        modifier = Modifier.size(48.dp)
+            .shadow(6.dp, CircleShape, clip = false)
+            .touchGlareAndElastic(colors.highlight, CircleShape),
+    ) {
+        RetroRobot(
+            pose,
+            Modifier.size(44.dp),
+            gestureForMs = if (speaking) 0 else gestureUntilMs,
+            request = request,
+            onTap = onTap,
+        )
+    }
+}
+
+/**
+ * Anchored Liquid Glass speech bubble that points visually toward Rio without duplicating Rio's
+ * icon inside the card. Tail is cleanly integrated along the edge without a bottom seam line.
+ */
+@Composable
+internal fun AnchoredSpeechBubble(
+    text: String,
+    tail: BubbleTailPosition,
+    backdrop: GlassBackdrop? = LocalGlassBackdrop.current,
+    modifier: Modifier = Modifier,
+) {
+    val colors = irlColors
+    val dark = colors.background.luminance() < 0.5f
+    val bubbleShape = RoundedCornerShape(20.dp)
+    val tailFill = if (backdrop == null) colors.glass.copy(alpha = if (dark) 0.72f else 0.84f)
+    else if (dark) Color(0x36141C24) else Color(0x52F5F8FC)
+    val rimColor = colors.highlight.copy(alpha = 0.56f)
+
+    if (tail == BubbleTailPosition.Right) {
+        Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier.widthIn(max = 210.dp)
+                    .shadow(6.dp, bubbleShape, clip = false)
+                    .clip(bubbleShape)
+                    .border(0.9.dp, liquidGlassEdge(colors), bubbleShape),
+            ) {
+                LiquidGlassBacking(backdrop = backdrop, cornerRadius = 20.dp)
+                BlurRevealText(
+                    text = text,
+                    color = colors.primaryText,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                )
+            }
+            Canvas(Modifier.width(9.dp).height(16.dp)) {
+                val p = Path().apply {
+                    moveTo(-1f, 0f)
+                    lineTo(size.width, size.height * 0.5f)
+                    lineTo(-1f, size.height)
+                    close()
+                }
+                drawPath(p, tailFill)
+                val edge = Path().apply {
+                    moveTo(0f, 0f)
+                    lineTo(size.width, size.height * 0.5f)
+                    lineTo(0f, size.height)
+                }
+                drawPath(edge, rimColor, style = Stroke(width = 1.dp.toPx()))
+            }
+        }
+    } else {
+        Column(modifier) {
+            Box(
+                Modifier.fillMaxWidth().padding(
+                    end = if (tail == BubbleTailPosition.TopEnd) 70.dp else 0.dp,
+                ),
+                contentAlignment = if (tail == BubbleTailPosition.TopEnd) Alignment.BottomEnd else Alignment.BottomCenter,
+            ) {
+                Canvas(Modifier.width(16.dp).height(8.dp)) {
+                    val p = Path().apply {
+                        moveTo(0f, size.height + 1.5f)
+                        lineTo(size.width * 0.5f, 0f)
+                        lineTo(size.width, size.height + 1.5f)
+                        close()
+                    }
+                    drawPath(p, tailFill)
+                    val edge = Path().apply {
+                        moveTo(0f, size.height)
+                        lineTo(size.width * 0.5f, 0f)
+                        lineTo(size.width, size.height)
+                    }
+                    drawPath(edge, rimColor, style = Stroke(width = 1.dp.toPx()))
+                }
+            }
+            Box(
+                Modifier
+                    .shadow(6.dp, bubbleShape, clip = false)
+                    .clip(bubbleShape)
+                    .border(0.9.dp, liquidGlassEdge(colors), bubbleShape),
+            ) {
+                LiquidGlassBacking(backdrop = backdrop, cornerRadius = 20.dp)
+                BlurRevealText(
+                    text = text,
+                    color = colors.primaryText,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                )
+            }
+        }
+    }
 }
 
 private fun weeklyDialogue(rewards: UiRewards, previousWeeks: Set<String>): String {
@@ -333,7 +464,7 @@ private fun taskReaction(before: Map<String, UiTask>, after: Map<String, UiTask>
         val previous = old?.status
         val status = task.status
         if (previous == status) {
-            if (status == UiTaskStatus.Active && old?.dueAtMillis != null &&
+            if (status == UiTaskStatus.Active && old.dueAtMillis != null &&
                 task.dueAtMillis?.let { it > old.dueAtMillis } == true) return "task_time_extended"
             continue
         }

@@ -18,6 +18,7 @@ data class IrlUiState(
     val appVersion: String = "",
     val message: String? = null,
     val taskNavigationRequest: Int = 0,
+    val newTaskRequest: Int = 0,
     val widgetNavigationRequest: Int = 0,
     val widgetCaption: String? = null,
     val resetCompleted: Boolean = false,

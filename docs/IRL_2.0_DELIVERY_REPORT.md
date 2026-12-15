@@ -1,39 +1,62 @@
-# IRL 2.0 — Implementation & Delivery Report
+# IRL 2.0 — Liquid Glass, Rio & Final Experience Refinement Delivery Report
 
-## 1. Creator Acceptance Metadata (Pending Creator Decision)
+## 1. Delivery Metadata (Pending Physical Verification & Creator Acceptance)
 
-- **APK filename:** `artifacts/IRL-2.0-Creator.apk` (5,997,838 bytes, R8-optimized `-PirlOptimizedCreator=true`, debug-signed for data-preserving upgrade over `artifacts/IRL-2.0-Mascot-Creator.apk`)
-- **Full SHA-256:** `E32DE5C3760C711AE0EC3DF32C280855D3431D7AB11B35F5B8B9BFBCE1665CBB`
+- **APK filename:** `artifacts/IRL-2.0-Creator.apk` (`5,968,058` bytes / `5.69 MB`, built with `-PirlOptimizedCreator=true`, R8-minified + resource-shrunk, debug-signed for in-place upgrade over previous Creator APKs)
+- **Full SHA-256:** `EAA2B7CD0187377C4634B3BBCE625AC3FE1594A8476E71F4F0FD8864CBF23AD5`
 - **Source checkpoint & rollback path:**
-  - `.scratch/premium-recovery-git` HEAD commit (updated immediately following this report) + prior checkpoints `d7282f6` (Phase 3), `0e64767` (Phase 1+2), `f8eea9b` (Phase 0).
-  - Rollback APK: `artifacts/IRL-2.0-Mascot-Creator.apk` (`SHA-256: 59B3432C306DBAEFF61467E75E63F7D023B1308353B2E671C280028836696F1C`).
-  - Git bundle backup: `artifacts/IRL-premium-checkpoints.bundle` (`SHA-256: FD3E6ED9953DAA670A0876F72C8C3A02CB6A6C3C0B9FD9F354D30C155DF7D18C`).
-- **Verification environment:** Android 14 emulator `IRL_API_34` (`emulator-5554`, `720x1560`). Physical phone (`P04`) NOT tested yet.
-- **Result:** All unit, instrumentation, lint, release Kotlin compile, R8 optimization, and Android 14 emulator visual/upgrade/widget/sensor checks passed. Physical phone feel and acceptance remain pending.
+  - `.scratch/premium-recovery-git` latest commit + prior baseline `be561a7` (plus earlier checkpoints `d7282f6`, `0e64767`, `f8eea9b`).
+  - Rollback APK preserved: `artifacts/IRL-2.0-Mascot-Creator.apk`.
+  - Git bundle backup refreshed: `artifacts/IRL-premium-checkpoints.bundle`.
+- **Verification environment:** Android 14 emulator `IRL_API_34` (`emulator-5554`, `720×1600`, density 2.0). Physical phone (`P04`) NOT tested yet.
 - **Creator decision:** **Pending** (never marked approved on behalf of the creator).
 
-## 2. Implemented Scope Summary
+---
 
-### Phase 1 — Design Lock & Motion (`DESIGN_LOCK.md`)
-- Bundled OFL-1.1 variable fonts **Space Grotesk** and **Manrope** (`app/src/main/res/font/irl_space_grotesk.ttf`, `irl_manrope.ttf`; attribution in `docs/THIRD_PARTY_NOTICES.md`).
-- **Header & Navigation:** 3-tab floating glass dock (`Home`, `Tasks`, `Ranked`) with enlarged 64dp touch items, Settings icon inside section headers, circular 48dp `irl.` wordmark, labelled `+ Tasks` quick-add pill, elastic + touch glare (`touchGlareAndElastic`), `0.86f` frosted header scrim + `0.90f` top feathering (`IrlChrome.kt`, `IrlApp.kt`).
-- **UI & Micro-interactions (`IrlMotion.kt`):** Gradual edge fade, `SplitFlapTime` Hero screen time (`HomeScreen.kt`), staggered touch-selectable 7-day chart bars, animated `DailyRecapCard` dismissal persisted via SharedPreferences, `ClickSparkBurst` task completion (`TasksScreen.kt`), Holo Bento tilt + metallic sheen Rank hero without overlapping Roman numerals over `core_hole` (`RewardsScreen.kt`, `RankEmblems.kt`, `RankShareCard.kt`), Star Border celebration (`RankedCelebration.kt`), Blur Text mascot captions with clean `18.dp` top clearance (`MascotCompanion.kt`, `IrlApp.kt`), and expanded FAQ + rank progression sheet (`SettingsScreen.kt`).
+## 2. Classification of Status
 
-### Phase 2 — Gravity Forge V7 + V8 (`GRAVITY_FORGE.md`, `rank_geometry.json`)
-- Full `8.60s` choreography in `RankForge.kt`: true 3D extruded prism meshes for all 8 rank silhouettes (including `core_hole` inner walls), depth-sorted 360° back/side inspection, full below-viewport gravity melt with brief empty suspense, bottom-up liquid coalescing with 3-layer DOF droplets, `1.50s` source-material destination hold (`4.85s..6.35s`), edge-first permanent plating (`6.35s..7.75s`) with dynamic `shader_tint` lighting, localized touch ripples, lifecycle-bound gyroscope reflections (`RESUMED`-only), `4s` magnetic rest, two-finger pinch + twist, `.clipToBounds()` protected viewport, `BackHandler`, accessibility `customActions`, shared-element-style shrink return, and synchronized haptics.
+### Implemented & Verified on Android 14 Emulator + Automated Suites
+1. **Optical Liquid Glass & Shape-Exact Press Clipping (`GlassLens.kt`, `IrlMotion.kt`, `IrlDesign.kt`)**
+   - Upgraded AGSL `DOCK_GLASS_SHADER` (`RuntimeShader`) with rounded-rect/pill/circle SDF refraction, interior magnification, chromatic edge dispersion, Fresnel highlights, and touch illumination; isolated the `RenderEffect` backing into `LiquidGlassBacking` behind foreground content so labels and icons stay sharp (`01`..`07`).
+   - Enforced `shape` clipping inside `graphicsLayer` on `touchGlareAndElastic` and `holoBentoSurface` and removed rectangular `LocalIndication.current` ripples on buttons (`IrlButton`, `IrlIconButton`).
+2. **Lunar Silver Identity (`IrlDesign.kt`, `res/values*/styles.xml`, `res/values/colors.xml`, `irl_launcher_*.xml`)**
+   - Replaced the mint-green `#B9E9C9` accent across theme tokens, chrome, buttons, progress controls, and launcher icon XMLs with **Lunar Silver `#D2DCE6`**, `#0E1318`, and `#F1F4F8`, keeping semantic status tints, rank materials, Rio's artwork, and onboarding interest tints untouched.
+3. **Edge-to-Edge Status Bar, Floating Header & Draggable Dock Lens (`MainActivity.kt`, `IrlChrome.kt`, `IrlApp.kt`)**
+   - Applied transparent system bar styles via `enableEdgeToEdge`, removed duplicate inner backdrop layers, restored 4 separate floating liquid glass chips (`irl.`, `+ Tasks`, Rio, Settings), and wired **Lunar Glass V2** continuous drag selection in `FloatingTabs` (verified by both `IrlNavigationTest.dockLensDragsContinuouslyToSwitchTabs` and `adb` swipe transitions `03-home-glass-silver.png` -> `04-after-dock-drag-tasks.png`).
+4. **Home 7-Day Graph (`HomeScreen.kt`)**
+   - Fixed equal-height bar illusion when history is missing by separating unavailable days (`3.dp` dashed tick), measured `0m` (`5.dp` hollow pill), and proportional usage bars scaled against `max(maxUsage, goalMillis)`.
+5. **Metallic Paint Emblems, Ranked Centerpiece & Minimal Share (`RankEmblems.kt`, `RankForge.kt`, `RewardsScreen.kt`, `RankShareCard.kt`)**
+   - Upgraded multi-stop metallic gradients across all 8 preserved silhouettes (`07-settings-testing.png`), preserved Gravity Forge V8 `8.60s` choreography (`RankForgeTest`), centered the Ranked emblem centerpiece without verbose card clutter or trailing `0`-point progress-bar dots (`05-ranked-hero-progress.png`), and simplified Share to `1080×1080` Square default + `1080×1920` Story without stat toggles (`06-share-square.png`).
+6. **Rio Identity, Anchored Speech Bubbles, Startup, 4 Movements & Tinted Interests (`RetroRobot.kt`, `MascotCompanion.kt`, `IrlTutorial.kt`)**
+   - Named mascot **Rio** using the original `RetroRobot` Canvas art (`01-onboarding-rio.png`), anchored pointed bubbles cleanly (`01`, `02`, `03`), added stationary `irl.` + Lunar Silver sweep reveal (`StartupRevealOverlay`), name-field focus gaze, 4 non-repeating onboarding movements (`SkySweep`, `OrbitalLoop`, `Peekaboo`, `HappyBounce`), and `"Make time for life."` 6 individually tinted transparent liquid glass tiles persisted locally (`02-onboarding-interests.png`).
+7. **Widgets & `Settings → Testing` (`IrlWidgetContent.kt`, `IrlWidgets.kt`, `SettingsScreen.kt`, `CreatorTools.kt`)**
+   - Interactive `Tasks` list widget (`+` launch -> `"new_task"` + per-task checkboxes), transparent Lunar Silver `Screen time today` widget (`WidgetContentTest` + `WidgetAndroidTest`), and hidden `Estimated time reclaimed` picker (`IRL · 2 widgets` in `08-widgets-picker.png`).
+   - Replaced legacy Creator Tools with isolated `Settings → Testing` (`07-settings-testing.png`).
 
-### Phase 3 — Authentic Sound Lab Audio & Haptics (`ASSETS.md`, `sound_manifest.json`)
-- Exported all 9 cues directly from `https://www.reactbits.dev/tools/sound-lab` (`Felt`, `Popover`, `Clasp`, `Unclasp`, `Breeze`, `Chime`, `Upgrade`, `Lantern`, `Banner` — verified under `Video` category) at 48 kHz, 16-bit stereo WAV (`docs/SOUND_ASSETS.md`).
-- Set `DEFAULT_SFX_GAIN = 0.2f` (20% default gain), kept `sheet_close` and `text_input` silent, added no extra SFX slider to Settings, wired 5 non-looping task-expiry haptic pulses (`30 ms on / 70 ms off`) + `Lantern` notification audio respecting Android channel, DND, ringer, and haptics settings (`IrlSounds.kt`, `IrlNotifications.kt`, `AndroidManifest.xml`).
+### Implemented — Pending Physical Hardware Verification (`P04`)
+- Real 60/120 Hz frame pacing, continuous finger drag feel on hardware, hold-press visual check across all button shapes, physical speaker loudness & vibrator haptics, real gyroscope lighting in `RankForge`, and home-screen wallpaper readability of placed `Screen time today` & `Tasks` widgets.
 
-### Phase 4 — Verification Highlights
-- **Unit tests:** `82` passed, `0` failed (`.\gradlew.bat :app:testDebugUnitTest`).
-- **Instrumentation tests:** `40` passed, `0` failed, `0` skipped on `IRL_API_34(AVD) - 14` (`.\gradlew.bat :app:connectedDebugAndroidTest`).
-- **Compile & Lint:** `:app:compileReleaseKotlin` + `:app:lintDebug "-Dlint.use.fir.uast=false" --init-script .scratch\premium-lint.init.gradle` passed (`0` errors).
-- **Upgrade & Launcher Widget:** Data-preserving in-place upgrade from `IRL-2.0-Mascot-Creator.apk` preserved task `UpgradeKeep` and skipped tutorial (`artifacts/verification/irl-2.0-t3/upgrade-check.txt`). All 3 widgets (`DailyWidgetProvider`, `TaskWidgetProvider`, `WeeklyWidgetProvider`) appear under `IRL · 3 widgets` (`09-widget-picker.png`) and `DailyWidgetProvider` renders live on Launcher3 (`12-widget-placed.png`).
-- **Performance (R8 APK on `IRL_API_34`):** GPU `50th: 13ms`, `90th/95th/99th: 16ms`, `TOTAL PSS: 37,454 KB` (`Java Heap: 3,884 KB`), `0` IRL errors in logcat, `0` leaked background sensor connections (`sensorservice-bg.txt`).
+### Externally Blocked
+- Licensed **Rio** voice recordings (offline subtitle fallback active) and replacement meme assets.
+- Creator explicit acceptance sign-off (`C01`).
 
-## 3. Remaining Blockers (For Physical Session & Post-Delivery)
-1. **Consolidated Physical Device Session (`P04`):** Pending creator permission to install `artifacts/IRL-2.0-Creator.apk` over existing build and inspect 60/120 Hz scroll/Forge/3D smoothness, 20% speaker loudness, 5-pulse expiry vibration, real gyro lighting, and personal-data widgets.
-2. **External Media Assets:** Licensed mascot voice recordings and replacement memes remain externally blocked until provided by the creator.
-3. **Creator Sign-off (`C01`):** Pending explicit creator approval.
+---
+
+## 3. Automated & Emulator Verification Results (Latest Run)
+
+- `.\gradlew.bat :app:testDebugUnitTest :app:lintDebug "-Dlint.use.fir.uast=false" --init-script .scratch\premium-lint.init.gradle :app:connectedDebugAndroidTest`:
+  - **Unit tests (`:app:testDebugUnitTest`):** `83` total, `0` failed, `0` skipped.
+  - **Android instrumentation (`:app:connectedDebugAndroidTest` on `IRL_API_34(AVD) - 14`):** `43` total, `0` failures, `0` errors, `0` skipped.
+  - **Lint (`:app:lintDebug`):** `0` issues.
+- `.\gradlew.bat :app:assembleDebug -PirlOptimizedCreator=true :app:compileReleaseKotlin` -> **PASSED** (`BUILD SUCCESSFUL in 4m 9s`).
+- `.scratch\verify-v2-polish.ps1` -> **PASSED**:
+  - In-place upgrade: `KeepData survived upgrade: True; onboarding skipped preserved: True` ([upgrade-check.txt](file:///C:/Users/Teseract/OneDrive/Documents/IRL/artifacts/verification/irl-2.0-polish/upgrade-check.txt)).
+  - Screenshots: [01-onboarding-rio.png](file:///C:/Users/Teseract/OneDrive/Documents/IRL/artifacts/verification/irl-2.0-polish/01-onboarding-rio.png) through [08-widgets-picker.png](file:///C:/Users/Teseract/OneDrive/Documents/IRL/artifacts/verification/irl-2.0-polish/08-widgets-picker.png).
+  - Profiling: `TOTAL PSS: 55,400 KB`, `50th GPU: 10ms`, `0` logcat errors.
+
+---
+
+## 4. Dependency & License Notes
+- No new paid or external runtime dependencies were added.
+- Optical shader techniques were inspired by and reviewed against `Kyant0/AndroidLiquidGlass` (Apache-2.0) and `styropyr0/PrismalAGSL` (MIT) and implemented directly in native Kotlin + Compose + Android API 33+ AGSL (`GlassLens.kt`).
+- Existing bundled fonts (OFL-1.1 Space Grotesk & Manrope) and Sound Lab WAV notices (MIT + Commons Clause v1.0) remain documented in `docs/THIRD_PARTY_NOTICES.md` and `docs/SOUND_ASSETS.md`.

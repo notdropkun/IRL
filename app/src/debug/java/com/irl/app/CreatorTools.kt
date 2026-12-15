@@ -1,12 +1,22 @@
 package com.irl.app
 
+import android.app.NotificationManager
+import android.os.Build
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
 import android.view.HapticFeedbackConstants
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -18,205 +28,280 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.irl.app.data.NotificationPersonality
-import com.irl.app.data.ChaoticIntensity
-import com.irl.app.data.PhoneIntention
-import com.irl.app.data.RewardCatalog
-import com.irl.app.platform.MessageEvent
-import com.irl.app.platform.NotificationArt
-import com.irl.app.platform.NotificationCopy
-import com.irl.app.platform.NotificationValues
-import com.irl.app.ui.Achievement
+import com.irl.app.data.RankRules
+import com.irl.app.platform.AndroidAccess
+import com.irl.app.platform.IrlNotifications
+import com.irl.app.ui.AnchoredSpeechBubble
+import com.irl.app.ui.BubbleTailPosition
+import com.irl.app.ui.ForgeSettings
 import com.irl.app.ui.GlassCard
-import com.irl.app.ui.IrlButton
-import com.irl.app.ui.IrlSoundCue
-import com.irl.app.ui.LocalIrlSounds
+import com.irl.app.ui.InterestsGrid
 import com.irl.app.ui.IrlAction
+import com.irl.app.ui.IrlButton
+import com.irl.app.ui.IrlDialog
+import com.irl.app.ui.IrlIcon
+import com.irl.app.ui.IrlSoundCue
+import com.irl.app.ui.LocalForgeSettings
+import com.irl.app.ui.LocalGlassBackdrop
+import com.irl.app.ui.LocalIrlMotion
+import com.irl.app.ui.LocalIrlSounds
+import com.irl.app.ui.MascotPose
+import com.irl.app.ui.RankEmblem
+import com.irl.app.ui.RankForge
+import com.irl.app.ui.RankReveal
+import com.irl.app.ui.RankSharePreviewDialog
+import com.irl.app.ui.RetroRobot
+import com.irl.app.ui.RioMovement
 import com.irl.app.ui.SectionLabel
-import com.irl.app.ui.ToggleRow
-import com.irl.app.ui.UiToggle
+import com.irl.app.ui.UiRankProgress
+import androidx.compose.foundation.border
+import com.irl.app.ui.LiquidGlassContainer
+import com.irl.app.ui.irlColors
 import com.irl.app.ui.rememberIrlSounds
-import kotlinx.coroutines.launch
+import com.irl.app.ui.rememberRioMotionController
+import com.irl.app.ui.touchGlareAndElastic
+import com.irl.app.widget.IrlWidgets
+import com.irl.app.widget.WidgetKind
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
 
+/**
+ * Simplified isolated Testing suite (`Settings -> Testing`).
+ * Previews use local sample data only and never mutate user rank, points, history, or onboarding state.
+ */
 @Composable
 internal fun CreatorTools(app: IrlApplication, model: IrlViewModel) {
     val scope = rememberCoroutineScope()
     val uiState by model.state.collectAsStateWithLifecycle()
-    val settings = remember(app) { VariantFeatures.overrides(app) }
-    val current by settings.collectAsStateWithLifecycle(initialValue = CosmeticOverrides())
-    var reduction by remember { mutableIntStateOf(10) }
-    var packId by remember { mutableStateOf("professional") }
-    var artIndex by remember { mutableIntStateOf(0) }
-    var badgeIndex by remember { mutableIntStateOf(0) }
-    var selectedTone by remember { mutableStateOf(NotificationPersonality.CHAOTIC) }
-    var selectedIntensity by remember { mutableStateOf(ChaoticIntensity.UNHINGED) }
-    var sampleImages by remember { mutableStateOf(true) }
-    val simulation = remember(reduction) { CreatorSimulation.evaluate(reduction) }
-    val badges = RewardCatalog.tiers.map { it.id } + RewardCatalog.STEADY_PACE
-    val packs = NotificationArt.packs
-    val pack = packs.firstOrNull { it.id == packId }
-    val art = pack?.images?.getOrNull(artIndex)
+    val view = LocalView.current
+    val sounds = LocalIrlSounds.current ?: rememberIrlSounds(true)
+    val motion = LocalIrlMotion.current
+    val backdrop = LocalGlassBackdrop.current
+    val colors = irlColors
+    val dark = colors.background.luminance() < 0.5f
 
-    SectionLabel("Creator Tools")
-    GlassCard {
-        ToggleRow("Creator Mode", "Use a separate test balance and cosmetic settings.", current.enabled) {
-            scope.launch { VariantFeatures.activate(app, it) }
+    var previewForgeTransitionIndex by remember { mutableIntStateOf(0) }
+    var activeForgeReveal by remember { mutableStateOf<RankReveal?>(null) }
+    var previewShareRank by remember { mutableStateOf<UiRankProgress?>(null) }
+    var sampleInterests by remember { mutableStateOf(setOf("music", "outdoors")) }
+    var showInterestsDialog by remember { mutableStateOf(false) }
+
+    val rioController = rememberRioMotionController()
+    var rioExpressionIndex by remember { mutableIntStateOf(0) }
+    val rioExpressions = listOf(
+        MascotPose(eyes = "neutral", mouth = "none", gesture = "none"),
+        MascotPose(eyes = "smile", mouth = "wide", gesture = "nod"),
+        MascotPose(eyes = "wide", mouth = "open", gesture = "tilt"),
+        MascotPose(eyes = "squint", mouth = "teeth", gesture = "shrug"),
+    )
+
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Text(
+            "Isolated previews and test triggers. Sample runs never change real ranks, points, history, or onboarding.",
+            style = MaterialTheme.typography.bodySmall,
+            color = colors.secondaryText,
+        )
+
+        // 1. Liquid Glass & Header Interaction
+        GlassCard {
+            SectionLabel("Liquid Glass & Touch")
+            LiquidGlassContainer(
+                shape = RoundedCornerShape(24.dp),
+                cornerRadius = 24.dp,
+                backdrop = backdrop,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(64.dp)
+                    .touchGlareAndElastic(colors.highlight, RoundedCornerShape(24.dp)),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                Text(
+                    "Press and hold to inspect edge refraction and shape-exact glare",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.primaryText,
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                )
+            }
         }
-        if (current.enabled) {
-            CreatorSoundAudition(uiState.settings.soundEffectsEnabled, uiState.settings.mascotVoiceMuted,
-                uiState.settings.hapticsEnabled) { toggle, enabled -> model.accept(IrlAction.Toggle(toggle, enabled)) }
-            CreatorAwarenessDiagnostics(app)
-            CreatorWidgetPreviews()
-            CreatorMidnightPreview()
-            CreatorRecapPreview()
-            CreatorMemeTools(app)
-            Text("${current.balance} test XP", style = MaterialTheme.typography.titleLarge)
-            CreatorButtons {
-                IrlButton("Unlock all rewards", { scope.launch { VariantFeatures.unlockAll(app) } })
-                IrlButton("Grant 1,000 test XP", { scope.launch { VariantFeatures.grantXp(app, 1_000) } })
-                IrlButton("Reset test XP", { scope.launch { VariantFeatures.resetXp(app) } })
-            }
-            ToggleRow("Preview locked rewards", "Show catalogue locks and use test XP to unlock them.", current.hideGenuineUnlocks) {
-                scope.launch { VariantFeatures.setLockedPreview(app, it) }
-            }
-            Text("Weekly improvement simulation", style = MaterialTheme.typography.titleMedium)
-            CreatorButtons {
-                (listOf(0, 2) + RewardCatalog.tiers.map { it.minimum.toInt() }.filter { it > 0 }).forEach { percent ->
-                    IrlButton("$percent%", { reduction = percent }, filled = percent == reduction)
-                }
-            }
-            val tier = simulation.achievementId?.let(RewardCatalog::achievementTitle) ?: "No tier"
-            Text("$tier · ${simulation.xpAwarded} test XP awarded at $reduction% reduction")
-            Text("Achievement preview", style = MaterialTheme.typography.titleMedium)
-            Achievement(RewardCatalog.achievementTitle(badges[badgeIndex]))
-            CreatorButtons {
-                IrlButton("Previous badge", { badgeIndex = (badgeIndex + badges.size - 1) % badges.size })
-                IrlButton("Next badge", { badgeIndex = (badgeIndex + 1) % badges.size })
-            }
-            Text("Notification previews", style = MaterialTheme.typography.titleMedium)
-            CreatorButtons {
-                NotificationPersonality.entries.forEach { tone ->
-                    IrlButton(tone.name.lowercase().replaceFirstChar { it.uppercase() },
-                        { selectedTone = tone }, filled = selectedTone == tone)
-                }
-            }
-            if (selectedTone == NotificationPersonality.CHAOTIC) {
-                CreatorButtons {
-                    ChaoticIntensity.entries.forEach { level ->
-                        IrlButton(level.label, { selectedIntensity = level }, filled = level == selectedIntensity)
+
+        // 2. Gravity Forge & Rank Collection
+        GlassCard {
+            SectionLabel("Gravity Forge & Rank Emblems")
+            val tiers = RankRules.tiers
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                tiers.forEach { tier ->
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        RankEmblem(tier.name, "", tier.color, diameter = 58.dp)
+                        Text(tier.name, style = MaterialTheme.typography.labelSmall, color = colors.secondaryText)
                     }
                 }
             }
-            Text(NotificationCopy.message(MessageEvent.SCREEN, selectedTone, 0, NotificationValues(totalMinutes = 50),
-                intensity = selectedIntensity))
-            ToggleRow("Images in preview", null, sampleImages) { sampleImages = it }
-            CreatorButtons {
-                listOf(
-                    "Screen-time test" to MessageEvent.SCREEN,
-                    "App-awareness test" to MessageEvent.APP_USAGE,
-                    "Reopening loop test" to MessageEvent.APP_RETURN,
-                    "Phone intention test" to MessageEvent.EXTENDED,
-                    "Task notification test" to MessageEvent.ELAPSED,
-                    "Weekly reward test" to MessageEvent.WEEKLY,
-                ).forEach { (title, event) ->
-                    IrlButton(title, {
-                        scope.launch {
-                            val imported = if (sampleImages && selectedTone == NotificationPersonality.CHAOTIC) {
-                                withContext(Dispatchers.IO) {
-                                    VariantFeatures.importedPicture(app, event, 0, emptySet())
-                                }
-                            } else null
-                            if (!CreatorPreviews.show(app, event, selectedTone, sampleImages, simulation.xpAwarded, imported,
-                                selectedIntensity, recentOpenings = 4.takeIf { event == MessageEvent.APP_RETURN },
-                                intention = PhoneIntention.STUDY.label.takeIf { event == MessageEvent.EXTENDED })) {
-                                model.showMessage("Enable notifications in Android Settings to see the preview.")
-                            }
+            val fromTier = tiers[previewForgeTransitionIndex % (tiers.size - 1)]
+            val toTier = tiers[(previewForgeTransitionIndex % (tiers.size - 1)) + 1]
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                IrlButton("Launch ${fromTier.name} → ${toTier.name}", {
+                    activeForgeReveal = RankReveal(fromTier.name, toTier.name)
+                }, filled = true)
+                IrlButton("Next pair", {
+                    previewForgeTransitionIndex = (previewForgeTransitionIndex + 1) % (tiers.size - 1)
+                })
+                IrlButton("Share formats", {
+                    previewShareRank = UiRankProgress(
+                        points = 0,
+                        goalWeeks = 0,
+                        improvementWeeks = 0,
+                        tierName = toTier.name,
+                        emblem = "",
+                        tierColor = toTier.color,
+                        nextTierName = null,
+                        pointsToNext = 0,
+                    )
+                }, icon = IrlIcon.Share)
+            }
+        }
+
+        // 3. Rio Expressions & Four Interactive Movements
+        GlassCard {
+            SectionLabel("Rio — Movements & Expressions")
+            BoxWithConstraints(
+                Modifier.fillMaxWidth().height(136.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                val robotSize = 112.dp
+                val safeX = (maxWidth - robotSize) * 0.45f
+                val safeY = 24.dp
+                Box(
+                    Modifier.offset {
+                        IntOffset(
+                            (safeX.toPx() * rioController.normX.value).roundToInt(),
+                            (safeY.toPx() * rioController.normY.value).roundToInt(),
+                        )
+                    },
+                ) {
+                    RetroRobot(
+                        pose = rioExpressions[rioExpressionIndex % rioExpressions.size],
+                        modifier = Modifier.size(robotSize),
+                        extraTilt = rioController.moveTilt.value,
+                        extraGazeX = rioController.gazeOverride.value,
+                    ) {
+                        rioExpressionIndex++
+                    }
+                }
+            }
+            rioController.reactionLine?.let { line ->
+                AnchoredSpeechBubble(line, BubbleTailPosition.TopCenter, backdrop = null, modifier = Modifier.fillMaxWidth())
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                RioMovement.entries.forEach { movement ->
+                    IrlButton(movement.label, { rioController.trigger(movement, !motion, sounds) })
+                }
+                IrlButton("Cycle expression", { rioExpressionIndex++ })
+            }
+        }
+
+        // 4. Onboarding Interest Glass Preview
+        GlassCard {
+            SectionLabel("Onboarding & Interests Glass")
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                IrlButton("Preview tinted interests", { showInterestsDialog = true })
+            }
+        }
+
+        // 5. Sound Lab Presets & Haptics
+        GlassCard {
+            SectionLabel("Sounds & Haptics")
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                IrlSoundCue.entries.forEach { cue ->
+                    IrlButton(cue.name.lowercase().replace('_', ' '), { sounds?.play(cue) })
+                }
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                IrlButton("Light click", {
+                    view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                })
+                IrlButton("5-pulse task expiry", {
+                    vibrateTestPulses(app, IrlNotifications.TASK_EXPIRY_PATTERN)
+                })
+            }
+        }
+
+        // 6. Notifications & Widgets
+        GlassCard {
+            SectionLabel("Notifications & Widgets")
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                IrlButton("Sample check-in", {
+                    val access = AndroidAccess(app)
+                    if (access.canNotify()) {
+                        IrlNotifications(app, access).apply {
+                            channels()
+                            screenMilestone(
+                                "Screen-time check-in",
+                                "Sample Testing reminder. Real history stays untouched.",
+                                art = null,
+                            )
                         }
-                    })
-                }
+                    } else {
+                        model.showMessage("Allow notification access to test system alerts.")
+                    }
+                })
+                IrlButton("Refresh widgets", {
+                    scope.launch(Dispatchers.IO) {
+                        IrlWidgets.update(app, app.repository, WidgetKind.DAILY, force = true)
+                        IrlWidgets.update(app, app.repository, WidgetKind.TASK, force = true)
+                    }
+                })
             }
-            Text("Image pack previews", style = MaterialTheme.typography.titleMedium)
-            CreatorButtons {
-                packs.forEach { option ->
-                    IrlButton(option.title, { packId = option.id; artIndex = 0 }, filled = option.id == packId)
-                }
+        }
+    }
+
+    val forgeReveal = activeForgeReveal
+    if (forgeReveal != null) {
+        CompositionLocalProvider(
+            LocalForgeSettings provides ForgeSettings(
+                reducedMotion = uiState.settings.reducedMotion,
+                hapticsEnabled = uiState.settings.hapticsEnabled,
+            ),
+        ) {
+            RankForge(
+                reveal = forgeReveal,
+                inspectionOnly = false,
+                onSeen = { activeForgeReveal = null },
+                onLater = { activeForgeReveal = null },
+            )
+        }
+    }
+
+    previewShareRank?.let { sampleRank ->
+        RankSharePreviewDialog(sampleRank) { previewShareRank = null }
+    }
+
+    if (showInterestsDialog) {
+        IrlDialog("Make time for life.", "Sample isolated interest-glass picker", { showInterestsDialog = false }) {
+            InterestsGrid(selectedIds = sampleInterests) { id ->
+                sampleInterests = if (id in sampleInterests) sampleInterests - id else sampleInterests + id
             }
-            if (art != null) {
-                Image(
-                    painterResource(art.drawableId),
-                    art.title,
-                    Modifier.fillMaxWidth().aspectRatio(2f).clip(RoundedCornerShape(14.dp)),
-                    contentScale = ContentScale.Crop,
-                )
-                Text("${art.title} · ${artIndex + 1} of ${pack.images.size}")
-                CreatorButtons {
-                    IrlButton("Previous image", { artIndex = (artIndex + pack.images.size - 1) % pack.images.size })
-                    IrlButton("Next image", { artIndex = (artIndex + 1) % pack.images.size })
-                }
-            }
-            IrlButton("Reset developer test data", {
-                scope.launch {
-                    VariantFeatures.reset(app)
-                    reduction = 10
-                    artIndex = 0
-                    badgeIndex = 0
-                }
-            })
+            IrlButton("Close", { showInterestsDialog = false })
         }
     }
 }
 
-@Composable
-private fun CreatorSoundAudition(
-    soundEffectsEnabled: Boolean,
-    voiceMuted: Boolean,
-    hapticsEnabled: Boolean,
-    onToggle: (UiToggle, Boolean) -> Unit,
-) {
-    val appSounds = LocalIrlSounds.current
-    val previewOnly = rememberIrlSounds(enabled = appSounds == null)
-    val sounds = appSounds ?: previewOnly
-    val view = LocalView.current
-
-    Text("Sound and haptic preview", style = MaterialTheme.typography.titleMedium)
-    Text("Preview locally synthesized UI cues. Voice remains caption-first until approved recordings are available.",
-        style = MaterialTheme.typography.bodySmall)
-    ToggleRow("UI sound effects", "Play interaction cues in the app.", soundEffectsEnabled) {
-        onToggle(UiToggle.SoundEffects, it)
-    }
-    ToggleRow("Mascot voice", "Keep captions available when voice is muted.", !voiceMuted) {
-        onToggle(UiToggle.MascotVoice, it)
-    }
-    ToggleRow("Haptic feedback", null, hapticsEnabled) { onToggle(UiToggle.Haptics, it) }
-    CompositionLocalProvider(LocalIrlSounds provides null) { CreatorButtons {
-        IrlButton("Preview selection", { sounds?.play(IrlSoundCue.NAVIGATION) })
-        IrlButton("Preview dock", { sounds?.play(IrlSoundCue.DOCK) })
-        IrlButton("Preview toggle on", { sounds?.play(IrlSoundCue.TOGGLE_ON) })
-        IrlButton("Preview toggle off", { sounds?.play(IrlSoundCue.TOGGLE_OFF) })
-        IrlButton("Preview mascot cue", { sounds?.play(IrlSoundCue.MASCOT) })
-        IrlButton("Preview sheet open", { sounds?.play(IrlSoundCue.SHEET_OPEN) })
-        IrlButton("Preview completion", { sounds?.play(IrlSoundCue.TASK_COMPLETE) })
-        IrlButton("Preview rank up", { sounds?.play(IrlSoundCue.RANK_UP) })
-        IrlButton("Preview awareness", { sounds?.play(IrlSoundCue.AWARENESS_NOTIFICATION) })
-        IrlButton("Preview haptic", {
-            if (hapticsEnabled) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-        }, filled = hapticsEnabled)
-    } }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun CreatorButtons(content: @Composable () -> Unit) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        content()
+private fun vibrateTestPulses(app: IrlApplication, pattern: LongArray) {
+    val vibrator = if (Build.VERSION.SDK_INT >= 31) {
+        app.getSystemService(VibratorManager::class.java)?.defaultVibrator
+    } else {
+        @Suppress("DEPRECATION")
+        app.getSystemService(Vibrator::class.java)
+    } ?: return
+    if (vibrator.hasVibrator()) {
+        vibrator.vibrate(VibrationEffect.createWaveform(pattern, -1))
     }
 }

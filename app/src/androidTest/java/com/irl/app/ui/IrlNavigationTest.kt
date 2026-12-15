@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
@@ -14,6 +15,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -25,6 +27,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Density
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
@@ -46,7 +49,7 @@ class IrlNavigationTest {
             }
         }
         compose.onNodeWithText("Name or nickname").performTextInput("Sam")
-        repeat(6) { settingsControl("Next").performClick() }
+        repeat(7) { settingsControl("Next").performClick() }
         settingsControl("Usage access").assertIsDisplayed()
         settingsControl("Review usage access").performClick()
         compose.runOnIdle { assertEquals(emptyList<IrlAction>(), actions) }
@@ -66,7 +69,7 @@ class IrlNavigationTest {
         val actions = mutableListOf<IrlAction>()
         compose.setContent { IrlApp(state) { actions += it } }
 
-        repeat(2) { settingsControl("Next").performClick() }
+        repeat(3) { settingsControl("Next").performClick() }
         settingsControl("Open Home").performClick()
         compose.onNodeWithText("Home has today’s measured time", substring = true).assertIsDisplayed()
         settingsControl("Enable usage access").performClick()
@@ -120,7 +123,7 @@ class IrlNavigationTest {
         assertTrue("The Home caption must leave the Today heading visible", caption.bottom <= heading.top)
         compose.onNodeWithContentDescription("Settings").performClick()
         settingsControl("Replay tutorial").performClick()
-        repeat(3) { settingsControl("Next").performClick() }
+        repeat(4) { settingsControl("Next").performClick() }
         settingsControl("Try marking a task done").performClick()
         settingsControl("Sample task completed").assertIsDisplayed()
         settingsControl("Open Tasks").performClick()
@@ -270,7 +273,7 @@ class IrlNavigationTest {
         compose.onNodeWithText("20m").performClick()
         compose.onNodeWithText("Save").performScrollTo().performClick()
         backAtTop()
-        settingsControl("Creator Tools").performClick()
+        settingsControl("Testing").performClick()
         settingsControl("Test settings extension").assertIsDisplayed()
 
         compose.runOnIdle {
@@ -419,6 +422,45 @@ class IrlNavigationTest {
         settingsControl("What counts as screen time?").performClick()
         compose.onNodeWithText("Only foreground time in apps you can actually see.", substring = true)
             .performScrollTo().assertIsDisplayed()
+    }
+
+    @Test fun rankShareUsesMinimalSquareDefaultAndStoryOption() {
+        compose.setContent { IrlApp(launched, {}) }
+        tab("Ranked").performClick()
+        compose.onNodeWithContentDescription("Share rank").performClick()
+        compose.onNodeWithContentDescription("1080 by 1080 preview of your Bronze rank card").assertIsDisplayed()
+        compose.onNodeWithText("Qualification points").assertDoesNotExist()
+        compose.onNodeWithText("Story (9:16)").performClick()
+        compose.onNodeWithContentDescription("1080 by 1920 preview of your Bronze rank card").assertIsDisplayed()
+    }
+
+    @Test fun onboardingShowsSixTintedInterestsAfterNameStep() {
+        val onboardingState = launched.copy(settings = launched.settings.copy(onboarded = false))
+        compose.setContent { IrlApp(onboardingState, {}) }
+        compose.onNodeWithText("What should I call you?").assertIsDisplayed()
+        compose.onNodeWithText("Next").performClick()
+        compose.onNodeWithText("Make time for life.").assertIsDisplayed()
+        listOf("Music", "Hobbies", "Family & friends", "Learning", "Outdoors", "Anything else").forEach { label ->
+            compose.onNodeWithText(label).assertIsDisplayed()
+        }
+    }
+
+    @Test fun dockLensDragsContinuouslyToSwitchTabs() {
+        val animatedState = launched.copy(settings = launched.settings.copy(reducedMotion = false))
+        compose.setContent { IrlApp(animatedState, {}) }
+        compose.onNodeWithText("Screen time today").assertIsDisplayed()
+        tab("Home").performTouchInput {
+            down(center)
+            repeat(6) {
+                advanceEventTime(25L)
+                moveBy(Offset(visibleSize.width / 5f, 0f))
+            }
+            advanceEventTime(25L)
+            up()
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText("Nothing in progress").assertIsDisplayed()
+        tab("Tasks").assertIsSelected()
     }
 
     private fun backAtTop() {

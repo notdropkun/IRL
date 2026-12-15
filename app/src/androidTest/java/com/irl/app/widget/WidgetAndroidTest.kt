@@ -54,7 +54,6 @@ class WidgetAndroidTest {
             .map { it.provider.className }.toSet()
         assertEquals(
             setOf(
-                WeeklyWidgetProvider::class.java.name,
                 DailyWidgetProvider::class.java.name,
                 TaskWidgetProvider::class.java.name,
             ),

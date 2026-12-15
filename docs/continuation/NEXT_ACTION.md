@@ -1,11 +1,10 @@
 # Next Action
 
-Implementation and Android 14 emulator verification are complete for the IRL 2.0 Creator build. Next actions require the creator:
+All code refinement, build optimization, unit/instrumentation testing, and Android 14 (`IRL_API_34`) emulator verification are complete. Remaining steps require creator authorization or external assets:
 
-1. **Creator physical session authorization (`P04`)**: Ask creator for explicit authorization to install `artifacts/IRL-2.0-Creator.apk` (`SHA-256: E32DE5C3760C711AE0EC3DF32C280855D3431D7AB11B35F5B8B9BFBCE1665CBB`) in-place over the existing install on their physical phone (preserving app data) to check:
-   - Real 60/120 Hz frame pacing across Glass dock/header scroll, Midnight Glass & Soft Glass, and Gravity Forge V8 8.60s reveal + 3D inspection.
-   - Real hardware speaker volume comfort at 20% default SFX gain (`Felt`, `Popover`, `Clasp`, `Breeze`, `Chime`, `Upgrade`, `Lantern`, `Banner`).
-   - Physical vibrator feel of light clicks and the 5-pulse (`30ms on / 70ms off`) task-expiry haptic cue.
-   - Live hardware gyroscope reflections and Launcher widget rendering with real personal data.
-2. **External media gates (unchanged)**: Import approved licensed mascot voice recordings and replacement memes when provided.
-3. **Final Creator sign-off (`C01`)**: Update `IRL_2_0_T3_Handoff/CREATOR_ACCEPTANCE.md` only after explicit creator decision.
+1. **Creator physical device installation & verification (`P04`)**: Ask creator permission to install `artifacts/IRL-2.0-Creator.apk` (`5,968,058` bytes, `SHA-256: EAA2B7CD0187377C4634B3BBCE625AC3FE1594A8476E71F4F0FD8864CBF23AD5`) on their physical phone (in-place update or clean check as directed) and verify:
+   - Live wallpaper/background optical refraction, press highlights (confirm zero rectangular box artifacts on touch/hold across circular, pill, card, and emblem buttons), and 60/120 Hz dock drag smoothness.
+   - Launcher placement visual check of both `Screen time today` and interactive `Tasks` widgets against real phone wallpaper & data.
+   - Gravity Forge V8 metallic reflections, physical speaker cue levels (`20%` default gain), and 5-pulse (`30ms on / 70ms off`) expiry vibration feel.
+2. **External media gates (unchanged)**: Import approved licensed mascot voice recordings and replacement memes when supplied by the creator.
+3. **Final Creator sign-off (`C01`)**: Record explicit creator approval only after creator testing.

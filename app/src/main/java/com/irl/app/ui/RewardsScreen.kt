@@ -279,60 +279,62 @@ private fun RankCard(rank: UiRankProgress, onShare: () -> Unit, onInspect: () ->
     val animatedProgress by animateFloatAsState(progress, if (motion) spring() else snap(), label = "Rank progress")
     Box(
         Modifier.fillMaxWidth()
-            .holoBentoSurface(Color(rank.tierColor))
             .glassSurface(
                 colors,
                 elevation = 5.dp,
                 fill = Brush.linearGradient(listOf(colors.heroStart, colors.heroEnd)),
-            ),
+            )
+            .holoBentoSurface(Color(rank.tierColor), GlassShape),
     ) {
         Column(
-            Modifier.padding(start = 22.dp, end = 22.dp, top = 22.dp, bottom = 22.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            Modifier.fillMaxWidth().padding(start = 22.dp, end = 22.dp, top = 22.dp, bottom = 22.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Row(
-                Modifier.padding(end = 40.dp),
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                AnimatedContent(
-                    targetState = rank,
-                    contentKey = { it.tierName },
-                    transitionSpec = {
-                        if (motion) (scaleIn(initialScale = .82f) + fadeIn()) togetherWith fadeOut()
-                        else EnterTransition.None togetherWith ExitTransition.None
-                    },
-                    label = "Rank advancement",
-                ) { tier ->
-                    Box(
-                        Modifier.clip(CircleShape).clickable(role = Role.Button, onClick = onInspect)
-                            .semantics { contentDescription = "Inspect ${tier.tierName} emblem" },
-                    ) { RankEmblem(tier.tierName, tier.emblem, tier.tierColor) }
-                }
-                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text("Your rank", style = MaterialTheme.typography.labelLarge, color = colors.heroSecondary)
-                    Text(rank.tierName, style = MaterialTheme.typography.headlineMedium, color = colors.heroInk)
-                    CountUpText(
-                        target = rank.points,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.heroSecondary,
-                        format = { "$it qualification points" },
-                    )
+            AnimatedContent(
+                targetState = rank,
+                contentKey = { it.tierName },
+                transitionSpec = {
+                    if (motion) (scaleIn(initialScale = .82f) + fadeIn()) togetherWith fadeOut()
+                    else EnterTransition.None togetherWith ExitTransition.None
+                },
+                label = "Rank advancement",
+            ) { tier ->
+                Box(
+                    Modifier
+                        .size(116.dp)
+                        .clip(CircleShape)
+                        .touchGlareAndElastic(colors.highlight, CircleShape)
+                        .clickable(
+                            interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                            indication = null,
+                            role = Role.Button,
+                            onClick = onInspect,
+                        )
+                        .semantics { contentDescription = "Inspect ${tier.tierName} emblem" },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    RankEmblem(tier.tierName, tier.emblem, tier.tierColor, diameter = 104.dp)
                 }
             }
+            Text("Your rank", style = MaterialTheme.typography.labelLarge, color = colors.heroSecondary)
+            Text(rank.tierName, style = MaterialTheme.typography.headlineLarge, color = colors.heroInk)
+            CountUpText(
+                target = rank.points,
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.heroSecondary,
+                format = { "$it qualification points" },
+            )
             androidx.compose.material3.LinearProgressIndicator(
                 progress = { animatedProgress.coerceIn(0f, 1f) },
                 modifier = Modifier.fillMaxWidth(),
                 color = colors.heroProgress,
                 trackColor = colors.heroProgress.copy(alpha = .18f),
+                gapSize = 0.dp,
+                drawStopIndicator = {},
             )
             val progressText = rank.nextTierName?.let { "${rank.pointsToNext} points to $it" } ?: "IRL Legend · rank held without point loss"
             Text(progressText, style = MaterialTheme.typography.bodySmall, color = colors.heroSecondary)
-            Text(
-                "Complete a comparable week and meet one stable personal goal for a point. A sustainable improvement of 5% or more earns another. No point loss.",
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.heroSecondary,
-            )
         }
         Box(Modifier.align(Alignment.TopEnd).padding(12.dp)) {
             ShareChip(onShare)
@@ -347,13 +349,20 @@ private fun ShareChip(onClick: () -> Unit) {
     val view = LocalView.current
     val haptics = LocalHapticsEnabled.current
     Box(
-        Modifier.size(38.dp).clip(RoundedCornerShape(13.dp))
+        Modifier.size(40.dp)
+            .clip(CircleShape)
+            .touchGlareAndElastic(irlColors.highlight, CircleShape)
             .background(irlColors.accentText.copy(alpha = .14f))
-            .clickable(role = Role.Button, onClick = {
-                view.performLightClick(haptics)
-                sounds?.play(IrlSoundCue.CONFIRM)
-                onClick()
-            })
+            .clickable(
+                interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                indication = null,
+                role = Role.Button,
+                onClick = {
+                    view.performLightClick(haptics)
+                    sounds?.play(IrlSoundCue.CONFIRM)
+                    onClick()
+                },
+            )
             .semantics { contentDescription = "Share rank" },
         contentAlignment = Alignment.Center,
     ) {
@@ -363,11 +372,17 @@ private fun ShareChip(onClick: () -> Unit) {
 
 @Composable
 internal fun RankEmblem(name: String, label: String, color: Long, diameter: Dp = 66.dp) {
+    val tint = Color(color)
     Box(
-        Modifier.size(diameter).clip(CircleShape).background(irlColors.mutedFill),
+        Modifier.size(diameter).clip(CircleShape)
+            .background(
+                Brush.radialGradient(
+                    listOf(tint.copy(alpha = 0.22f), tint.copy(alpha = 0.06f), Color.Transparent),
+                ),
+            ),
         contentAlignment = Alignment.Center,
     ) {
-        RankEmblemArt(name, color, Modifier.size(diameter * (52f / 66)), shimmer = diameter >= 60.dp)
+        RankEmblemArt(name, color, Modifier.size(diameter * 0.86f), shimmer = diameter >= 60.dp)
     }
 }
 

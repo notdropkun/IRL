@@ -93,6 +93,11 @@ internal interface IrlDao {
         dueAt, createdAt DESC, id LIMIT 1""")
     suspend fun widgetTask(): Task?
 
+    @Query("""SELECT * FROM tasks WHERE status IN ('ACTIVE','ELAPSED','PAUSED','DRAFT')
+        ORDER BY CASE status WHEN 'ACTIVE' THEN 0 WHEN 'ELAPSED' THEN 1 WHEN 'PAUSED' THEN 2 ELSE 3 END,
+        dueAt, createdAt DESC, id LIMIT 4""")
+    suspend fun widgetTasks(): List<Task>
+
     @Query("SELECT * FROM tasks WHERE id = :id")
     suspend fun task(id: String): Task?
 

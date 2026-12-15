@@ -50,8 +50,20 @@ import kotlin.math.max
 internal val ongoingStatuses = setOf(UiTaskStatus.Draft, UiTaskStatus.Active, UiTaskStatus.Elapsed, UiTaskStatus.Paused)
 
 @Composable
-internal fun TasksScreen(tasks: List<UiTask>, onAction: (IrlAction) -> Unit, onSettings: () -> Unit = {}) {
+internal fun TasksScreen(
+    tasks: List<UiTask>,
+    onAction: (IrlAction) -> Unit,
+    newTaskRequest: Int = 0,
+    onSettings: () -> Unit = {},
+) {
     var editorOpen by rememberSaveable { mutableStateOf(false) }
+    var handledNewTaskRequest by rememberSaveable { mutableIntStateOf(0) }
+    LaunchedEffect(newTaskRequest) {
+        if (newTaskRequest > handledNewTaskRequest) {
+            handledNewTaskRequest = newTaskRequest
+            editorOpen = true
+        }
+    }
     var editingId by rememberSaveable { mutableStateOf<String?>(null) }
     var extendingId by rememberSaveable { mutableStateOf<String?>(null) }
     var cancellingId by rememberSaveable { mutableStateOf<String?>(null) }

@@ -5,8 +5,8 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.LinearGradient
 import android.graphics.Paint
-import android.graphics.Path
 import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
@@ -17,12 +17,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,43 +27,51 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import java.io.File
 
-internal data class RankShareOptions(
-    val points: Boolean = false,
-    val goalWeeks: Boolean = false,
-    val improvementWeeks: Boolean = false,
-)
+internal enum class RankShareFormat(val width: Int, val height: Int, val label: String) {
+    Square(1080, 1080, "Square (1:1)"),
+    Story(1080, 1920, "Story (9:16)"),
+}
 
 @Composable
 internal fun RankSharePreviewDialog(rank: UiRankProgress, onDismiss: () -> Unit) {
     val context = LocalContext.current
-    var includePoints by rememberSaveable { mutableStateOf(false) }
-    var includeGoalWeeks by rememberSaveable { mutableStateOf(false) }
-    var includeImprovementWeeks by rememberSaveable { mutableStateOf(false) }
-    val options = RankShareOptions(includePoints, includeGoalWeeks, includeImprovementWeeks)
-    val bitmap = remember(rank, options) { createRankShareBitmap(rank, options) }
+    var format by rememberSaveable { mutableStateOf(RankShareFormat.Square) }
+    val bitmap = remember(rank, format) { createRankShareBitmap(rank, format) }
 
-    IrlDialog("Preview rank card",
-        mascotCaption("rank_share_preview", "Rank only is selected by default. Choose any verified progress details to include."),
-        onDismiss) {
+    IrlDialog("Share rank", null, onDismiss) {
         Image(
             bitmap = bitmap.asImageBitmap(),
-            contentDescription = "1080 by 1920 preview of your ${rank.tierName} rank card",
-            modifier = Modifier.widthIn(max = 240.dp).fillMaxWidth(.68f).heightIn(max = 390.dp).align(Alignment.CenterHorizontally),
+            contentDescription = "${format.width} by ${format.height} preview of your ${rank.tierName} rank card",
+            modifier = Modifier
+                .widthIn(max = 260.dp)
+                .fillMaxWidth(if (format == RankShareFormat.Square) 0.85f else 0.64f)
+                .heightIn(max = 360.dp)
+                .clip(GlassShape)
+                .align(Alignment.CenterHorizontally),
             contentScale = ContentScale.Fit,
         )
-        ShareOptionRow("Qualification points", includePoints, { includePoints = it })
-        ShareOptionRow("Weeks meeting my stable goal", includeGoalWeeks, { includeGoalWeeks = it })
-        ShareOptionRow("Sustainable improvement weeks", includeImprovementWeeks, { includeImprovementWeeks = it })
-        Text(mascotCaption("rank_share_private", "The card excludes individual app history."),
-            style = MaterialTheme.typography.bodySmall, color = irlColors.secondaryText)
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        ) {
+            RankShareFormat.entries.forEach { option ->
+                IrlButton(
+                    label = option.label,
+                    onClick = { format = option },
+                    filled = format == option,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
         DialogActions("Share image", onDismiss, onAccept = {
             shareRankCard(context, bitmap)
             onDismiss()
@@ -75,79 +79,87 @@ internal fun RankSharePreviewDialog(rank: UiRankProgress, onDismiss: () -> Unit)
     }
 }
 
-@Composable
-private fun ShareOptionRow(label: String, selected: Boolean, onSelected: (Boolean) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().toggleable(value = selected, role = Role.Checkbox, onValueChange = onSelected).padding(vertical = 2.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Checkbox(checked = selected, onCheckedChange = null)
-        Text(label, style = MaterialTheme.typography.bodyMedium, color = irlColors.primaryText)
-    }
-}
+internal fun createRankShareBitmap(
+    rank: UiRankProgress,
+    format: RankShareFormat = RankShareFormat.Square,
+): Bitmap = drawRankCard(rank, format)
 
-internal fun createRankShareBitmap(rank: UiRankProgress, options: RankShareOptions = RankShareOptions()): Bitmap =
-    drawRankCard(rank, options)
-
-private fun drawRankCard(rank: UiRankProgress, options: RankShareOptions): Bitmap {
-    val width = 1080
-    val height = 1920
+private fun drawRankCard(rank: UiRankProgress, format: RankShareFormat): Bitmap {
+    val width = format.width
+    val height = format.height
+    val story = format == RankShareFormat.Story
     val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(bitmap)
-    canvas.drawColor(0xFF111A20.toInt())
+    canvas.drawColor(0xFF0E1318.toInt())
     val background = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        shader = RadialGradient(width * .5f, height * .18f, width * .9f,
-            intArrayOf(0xFF405867.toInt(), 0xFF18252C.toInt(), 0xFF111A20.toInt()),
-            floatArrayOf(0f, .55f, 1f), Shader.TileMode.CLAMP)
+        shader = RadialGradient(
+            width * 0.5f,
+            height * (if (story) 0.34f else 0.40f),
+            width * 0.95f,
+            intArrayOf(0xFF2B3847.toInt(), 0xFF141B23.toInt(), 0xFF0B0F14.toInt()),
+            floatArrayOf(0f, 0.58f, 1f),
+            Shader.TileMode.CLAMP,
+        )
     }
     canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), background)
 
     val accent = rank.tierColor.toInt()
     val centerX = width / 2f
-    drawText(canvas, "irl.", centerX, 210f, 70f, 0xFFC6EFDC.toInt(), bold = true)
-    drawText(canvas, "MORE LIFE. LESS SCROLLING.", centerX, 280f, 24f, 0xFFABC1BB.toInt(), letterSpacing = 4f)
-    drawText(canvas, "MY RANK", centerX, 460f, 27f, 0xFFABC1BB.toInt(), letterSpacing = 5f)
+    val brandY = if (story) 220f else 128f
+    val emblemY = if (story) 790f else 486f
+    val emblemSize = if (story) 510f else 420f
+    val rankNameY = if (story) 1210f else 825f
+    val footerLineY = if (story) 1690f else 926f
+    val footerTextY = if (story) 1775f else 992f
+
+    drawText(canvas, "irl.", centerX, brandY, 64f, 0xFFD2DCE6.toInt(), bold = true)
+    drawText(canvas, "MY RANK", centerX, emblemY - emblemSize * 0.62f, 24f, 0xFFAAB6C4.toInt(), letterSpacing = 5f)
 
     val halo = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        shader = RadialGradient(centerX, 750f, 285f,
-            intArrayOf((accent and 0x00FFFFFF) or 0x44000000, 0x00111A20),
-            floatArrayOf(0f, 1f), Shader.TileMode.CLAMP)
+        shader = RadialGradient(
+            centerX,
+            emblemY,
+            emblemSize * 0.72f,
+            intArrayOf((accent and 0x00FFFFFF) or 0x55000000, 0x000E1318),
+            floatArrayOf(0f, 1f),
+            Shader.TileMode.CLAMP,
+        )
     }
-    canvas.drawCircle(centerX, 750f, 285f, halo)
+    canvas.drawCircle(centerX, emblemY, emblemSize * 0.72f, halo)
+
     val shape = RankArt.shape(rank.tierName)
-    val emblem = shape.androidPaths(centerX, 750f, 430f)
-    val gemFill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        shader = RadialGradient(centerX - 60f, 610f, 520f,
-            intArrayOf(0xFFFFFFFF.toInt(), accent, 0xFF283439.toInt()),
-            floatArrayOf(0f, .42f, 1f), Shader.TileMode.CLAMP)
+    val emblem = shape.androidPaths(centerX, emblemY, emblemSize)
+    val darkValley = androidx.core.graphics.ColorUtils.blendARGB(accent, 0xFF000000.toInt(), 0.70f)
+    val brightCrest = androidx.core.graphics.ColorUtils.blendARGB(accent, 0xFFFFFFFF.toInt(), 0.88f)
+    val midShadow = androidx.core.graphics.ColorUtils.blendARGB(accent, 0xFF000000.toInt(), 0.42f)
+    val metalPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        shader = LinearGradient(
+            centerX - emblemSize * 0.5f,
+            emblemY - emblemSize * 0.5f,
+            centerX + emblemSize * 0.5f,
+            emblemY + emblemSize * 0.5f,
+            intArrayOf(darkValley, accent, brightCrest, midShadow, accent, darkValley),
+            floatArrayOf(0f, 0.22f, 0.42f, 0.62f, 0.82f, 1f),
+            Shader.TileMode.CLAMP,
+        )
     }
-    emblem.forEach { canvas.drawPath(it, gemFill) }
+    emblem.forEach { canvas.drawPath(it, metalPaint) }
     val rim = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = 0xFFEAF5F0.toInt(); style = Paint.Style.STROKE; strokeWidth = 5f
+        color = brightCrest
+        style = Paint.Style.STROKE
+        strokeWidth = 5f
         strokeJoin = Paint.Join.ROUND
     }
     emblem.forEach { canvas.drawPath(it, rim) }
 
-    drawText(canvas, rank.tierName, centerX, 1130f, 96f, 0xFFF0F5F2.toInt(), bold = true)
-    drawText(canvas, "A PERSONAL MILESTONE", centerX, 1190f, 25f, 0xFFABC1BB.toInt(), letterSpacing = 4f)
-
-    var detailY = 1370f
-    if (options.points) {
-        drawText(canvas, "${rank.points} qualification points", centerX, detailY, 36f, 0xFFE4F0EB.toInt())
-        detailY += 66f
-    }
-    if (options.goalWeeks) {
-        drawText(canvas, "${rank.goalWeeks} stable-goal weeks", centerX, detailY, 36f, 0xFFE4F0EB.toInt())
-        detailY += 66f
-    }
-    if (options.improvementWeeks) {
-        drawText(canvas, "${rank.improvementWeeks} sustainable improvement weeks", centerX, detailY, 31f, 0xFFE4F0EB.toInt())
-    }
-    canvas.drawRoundRect(RectF(270f, 1690f, 810f, 1695f), 3f, 3f,
-        Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x556C8C80 })
-    drawText(canvas, "More life. Less scrolling.", centerX, 1785f, 31f, 0xFFC6EFDC.toInt())
-    drawText(canvas, "IRL · OFFLINE BY DESIGN", centerX, 1840f, 20f, 0xFF8EA7A0.toInt(), letterSpacing = 3f)
+    drawText(canvas, rank.tierName, centerX, rankNameY, if (story) 104f else 88f, 0xFFF3F6FA.toInt(), bold = true)
+    canvas.drawRoundRect(
+        RectF(width * 0.28f, footerLineY, width * 0.72f, footerLineY + 4f),
+        2f,
+        2f,
+        Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x55D2DCE6 },
+    )
+    drawText(canvas, "More life. Less scrolling.", centerX, footerTextY, 28f, 0xFFD2DCE6.toInt())
     return bitmap
 }
 

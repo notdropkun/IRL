@@ -1,7 +1,8 @@
 <resources>
-    <color name="widget_top">#24372F</color>
-    <color name="widget_bottom">#162B23</color>
-    <color name="widget_border">#5A7A6C</color>
-    <color name="widget_text">#E8FAF0</color>
-    <color name="widget_secondary">#B8D9C9</color>
+    <color name="widget_top">#6B19232E</color>
+    <color name="widget_bottom">#5211171F</color>
+    <color name="widget_border">#66D2DCE6</color>
+    <color name="widget_text">#F3F6FA</color>
+    <color name="widget_secondary">#B4C1CF</color>
+    <color name="widget_accent">#D2DCE6</color>
 </resources>

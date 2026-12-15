@@ -1,37 +1,39 @@
 # Progress Tracker
 
-Authority: `IRL_2_0_T3_Handoff/MASTER_PROMPT.md`, `DESIGN_LOCK.md`, `GRAVITY_FORGE.md`, `ASSETS.md`, `sound_manifest.json`, `ACCEPTANCE_TESTS.md`.
+Authority: User's `IRL 2.0 — Liquid Glass, Rio & Final Experience Refinement` specification, plus locked references in `IRL_2_0_T3_Handoff/` where not superseded.
 
-## Phase 0 — Recover and Establish Baseline
-- [x] Read all handoff files, reconcile docs/repo, verify build/tests/lint, commit checkpoint `f8eea9b`.
+## Phase 0 — Audit & Checkpoint
+- [x] Audited codebase, screenshots, continuation docs, and reversible baseline commit `be561a7` in `.scratch/premium-recovery-git`.
 
-## Phase 1 — Approved UI & Motion (`DESIGN_LOCK.md`)
-- [x] All 17 structural & visual refinements implemented.
-- [x] Motion & touch effects implemented (`IrlMotion.kt`), OFL Space Grotesk + Manrope bundled (`docs/THIRD_PARTY_NOTICES.md`).
-- [x] Clean `core_hole` metallic emblems without overlapping numeral text (`RankEmblems.kt`, `RewardsScreen.kt`, `RankShareCard.kt`).
-- [x] Floating header glass frosting (`0.86f`) and dynamic `headerHeight` (`60.dp` init + `18.dp` gap) refined after screenshot review (`IrlChrome.kt`, `IrlApp.kt`).
-- [x] Compose regression tests added (`IrlNavigationTest.kt`).
+## Phase 1 — Shared Material System & Lunar Silver
+- [x] Optical AGSL `DOCK_GLASS_SHADER` + separated `LiquidGlassContainer` / `LiquidGlassBacking` (zero foreground self-blur).
+- [x] Global Lunar Silver (`#D2DCE6`) visual identity across theme tokens, chrome, navigation, launcher icon XMLs, and progress indicators.
+- [x] Shape-exact `graphicsLayer` clipping across `touchGlareAndElastic`, `holoBentoSurface`, buttons, and pills (zero rectangular press artifacts).
 
-## Phase 2 — Gravity Forge (`GRAVITY_FORGE.md`)
-- [x] 360° 3D extruded prism geometry (`RankArt`, `core_hole` inner walls), V7 timeline (`8.60s`, `1.50s` source hold), full below-viewport melt + suspense, edge-first plating.
-- [x] All 7 V8 enhancements (`shader_tint` lighting, touch ripples, lifecycle-bound gyro, 4s magnetic rest, DOF droplets, 8 distinct materials/silhouettes, shared-element-style return).
-- [x] Pinch + twist + drag + momentum + double-tap + protected viewport + `BackHandler` + accessibility actions + synchronized haptics.
-- [x] JVM & Compose regression tests (`SoundAndRankIntegrityTest.kt`, `RankForgeTest.kt`).
+## Phase 2 — Header, Dock Drag & Home Visualization
+- [x] Seamless transparent edge-to-edge status & navigation bars (`MainActivity.kt`, `IrlApp.kt`).
+- [x] 4 individual floating glass header controls (`irl.`, `+ Tasks`, Rio, Settings) (`IrlChrome.kt`).
+- [x] Continuous press-and-drag Lunar Glass V2 dock lens (`FloatingTabs`) verified by both `IrlNavigationTest.dockLensDragsContinuouslyToSwitchTabs` and `adb` swipe screenshot `04-after-dock-drag-tasks.png`.
+- [x] Home `WeekCard` distinguishing missing history vs measured `0m` vs scaled daily usage (`HomeScreen.kt`).
 
-## Phase 3 — Audio & Haptics (`ASSETS.md`, `sound_manifest.json`)
-- [x] Authentic Sound Lab WAVs exported from `reactbits.dev/tools/sound-lab` (`Felt`, `Popover`, `Clasp`, `Unclasp`, `Breeze`, `Chime`, `Upgrade`, `Lantern`, `Banner`).
-- [x] 20% default gain (`0.2f`), `sheet_close`/`text_input` silent, no extra SFX slider.
-- [x] 5 short non-looping task-expiry pulses (`30ms on / 70ms off`) respecting channel/OS/DND/haptics.
-- [x] Routine light tactile clicks across controls (`LocalHapticsEnabled`).
+## Phase 3 — Metallic Paint, Ranked Hero & Minimal Share
+- [x] High-contrast fluid metallic paint reflections across all 8 emblem geometries + preserved 8.60s Gravity Forge V8 choreography (`RankEmblems.kt`, `RankForge.kt`).
+- [x] Centered Bronze–IRL Legend centerpiece, removed `0`-point progress bar trailing dot bug, removed hero instructional wall (`RewardsScreen.kt`).
+- [x] Minimalist Square (`1080×1080` default) and Story (`1080×1920`) exports without stat toggles or private usage stats (`RankShareCard.kt`, `06-share-square.png`).
 
-## Phase 4 — Verification (`ACCEPTANCE_TESTS.md`)
-- [x] Full `:app:testDebugUnitTest` (`82/82`), `:app:compileReleaseKotlin`, and `:app:lintDebug` (FIR UAST workaround) passed.
-- [x] Full `:app:connectedDebugAndroidTest` (`40/40`) passed on `IRL_API_34(AVD) - 14`.
-- [x] In-place data-preserving upgrade from `IRL-2.0-Mascot-Creator.apk` verified (`UpgradeKeep` + onboarding skip preserved).
-- [x] Launcher widget picker (`IRL · 3 widgets`) and desktop placement (`DailyWidgetProvider`) + usage-access revocation verified (`artifacts/verification/irl-2.0-t3/`).
-- [x] `gfxinfo`, `meminfo`, background `sensorservice` cleanup, and zero-error `logcat` verified on both unoptimized debug and R8-optimized Creator builds.
-- [ ] Physical device consolidated test session (`P04` — awaiting creator authorization).
+## Phase 4 — Rio Identity, Anchored Bubbles & Onboarding
+- [x] Mascot officially named **Rio** (`RetroRobot` canvas art preserved).
+- [x] Pointed `AnchoredSpeechBubble` attached directly to Rio across Home, Tasks/Ranked, and onboarding (`MascotCompanion.kt`, `01-onboarding-rio.png`, `03-home-glass-silver.png`).
+- [x] Stationary `irl.` + Lunar Silver sweep startup reveal, focus-reactive name entry eyes, 4 non-repeating interactive movements (`SkySweep`, `OrbitalLoop`, `Peekaboo`, `HappyBounce`), and `"Make time for life."` 6 individually tinted transparent liquid glass interests (`IrlTutorial.kt`, `02-onboarding-interests.png`).
 
-## Phase 5 — Delivery
-- [x] Creator APK packaged at `artifacts/IRL-2.0-Creator.apk` (`E32DE5C3760C711AE0EC3DF32C280855D3431D7AB11B35F5B8B9BFBCE1665CBB`) with `docs/IRL_2.0_DELIVERY_REPORT.md` & updated `docs/continuation/`.
-- [ ] Creator acceptance (`C01` — explicitly pending creator physical review and sign-off).
+## Phase 5 — Widgets & Simplified `Settings → Testing`
+- [x] Interactive **Tasks** list widget (`+` new task launch + completion checkboxes), Lunar Silver transparent **Screen time today** widget (`Canvas` Bitmap ring), and hidden **Estimated time reclaimed** picker entry (`widgetCategory="0"`) with legacy fallback preserved (`IrlWidgetContent.kt`, `IrlWidgets.kt`, `08-widgets-picker.png`).
+- [x] Replaced Creator Tools with isolated `Settings → Testing` (`SettingsScreen.kt`, `CreatorTools.kt`, `07-settings-testing.png`).
+
+## Phase 6 — Regression Verification & Delivery
+- [x] `.\gradlew.bat :app:testDebugUnitTest` (`83/83` passed, `0` skipped) and `:app:lintDebug "-Dlint.use.fir.uast=false" --init-script .scratch\premium-lint.init.gradle` (`0` issues).
+- [x] `.\gradlew.bat :app:connectedDebugAndroidTest` (`43/43` passed on `IRL_API_34(AVD) - 14`, `0` skipped).
+- [x] `.\gradlew.bat :app:assembleDebug -PirlOptimizedCreator=true :app:compileReleaseKotlin` passed; R8 Creator APK packaged at `artifacts/IRL-2.0-Creator.apk` (`SHA-256: EAA2B7CD0187377C4634B3BBCE625AC3FE1594A8476E71F4F0FD8864CBF23AD5`).
+- [x] Emulator verification (`artifacts/verification/irl-2.0-polish/`) covering in-place upgrade preservation, dock drag transition, Lunar Silver glass, onboarding + interests, Share square preview, Testing tools, and `IRL · 2 widgets` picker.
+- [ ] Physical device verification (`P04` — pending creator authorization).
+- [ ] Creator explicit sign-off (`C01` — pending creator review).

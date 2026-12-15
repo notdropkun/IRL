@@ -61,7 +61,7 @@ private enum class SettingsPanel(val title: String, val icon: IrlIcon, val summa
     Android("Android access", IrlIcon.Battery, "Permissions and battery"),
     Privacy("Privacy and data", IrlIcon.Check, "Export or delete local data"),
     About("About IRL", IrlIcon.Settings),
-    Creator("Creator Tools", IrlIcon.Reward),
+    Creator("Testing", IrlIcon.Settings, "Inspect glass, Forge, Rio, audio and widgets"),
     EssentialUse("Essential use", IrlIcon.Task),
     MutedApps("Muted apps", IrlIcon.Notification),
     SocialApps("Social apps", IrlIcon.Notification),

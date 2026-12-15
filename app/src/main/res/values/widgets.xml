@@ -1,11 +1,12 @@
 <resources>
-    <string name="widget_daily">Daily screen time</string>
-    <string name="widget_task">Active task</string>
+    <string name="widget_daily">Screen time today</string>
+    <string name="widget_task">Tasks</string>
     <string name="widget_weekly">Estimated time reclaimed</string>
     <string name="widget_done">Mark done</string>
-    <color name="widget_top">#F6FCFA</color>
-    <color name="widget_bottom">#D9F0E5</color>
-    <color name="widget_border">#96BBAC</color>
-    <color name="widget_text">#152F26</color>
-    <color name="widget_secondary">#35594A</color>
+    <color name="widget_top">#99F4F7FA</color>
+    <color name="widget_bottom">#7AE3EBF3</color>
+    <color name="widget_border">#99D2DCE6</color>
+    <color name="widget_text">#151C24</color>
+    <color name="widget_secondary">#314254</color>
+    <color name="widget_accent">#2B3A4A</color>
 </resources>

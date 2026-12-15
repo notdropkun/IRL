@@ -47,6 +47,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
@@ -54,10 +55,13 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -87,14 +91,15 @@ internal fun View.performLightClick(enabled: Boolean) {
 
 /**
  * Elastic spring compression/nudge + touch-triggered specular glare on finger contact (never hover).
- * Observes pointer events at Initial pass without consuming clicks on children.
+ * Clipped strictly to [shape] so interactive presses never leak rectangular rendering layers.
  */
 internal fun Modifier.touchGlareAndElastic(
     highlight: Color,
+    shape: Shape = CircleShape,
     enabled: Boolean = true,
 ): Modifier = composed {
     val motion = LocalIrlMotion.current
-    if (!enabled || !motion) return@composed this
+    if (!enabled || !motion) return@composed this.clip(shape)
     val pressAmount = remember { Animatable(0f) }
     val glareAlpha = remember { Animatable(0f) }
     var touchNormX by remember { mutableFloatStateOf(0.5f) }
@@ -138,6 +143,8 @@ internal fun Modifier.touchGlareAndElastic(
             scaleY = 1f - p * 0.014f
             translationX = offsetX * p * 2.5.dp.toPx()
             translationY = offsetY * p * 1.5.dp.toPx()
+            this.shape = shape
+            clip = true
         }
         .drawWithContent {
             drawContent()
@@ -159,14 +166,15 @@ internal fun Modifier.touchGlareAndElastic(
 
 /**
  * Magic Bento + Holo Card-inspired reactive hero tilt and holographic sheen on finger touch/drag.
- * Never consumes taps so child buttons/emblems remain responsive.
+ * Clipped to [shape] inside graphicsLayer and never consumes taps so child buttons remain responsive.
  */
 internal fun Modifier.holoBentoSurface(
     accent: Color,
+    shape: Shape = RoundedCornerShape(28.dp),
     enabled: Boolean = true,
 ): Modifier = composed {
     val motion = LocalIrlMotion.current
-    if (!enabled || !motion) return@composed this
+    if (!enabled || !motion) return@composed this.clip(shape)
     val tiltX = remember { Animatable(0f) }
     val tiltY = remember { Animatable(0f) }
     val sheenAlpha = remember { Animatable(0f) }
@@ -202,6 +210,8 @@ internal fun Modifier.holoBentoSurface(
             rotationX = tiltX.value
             rotationY = tiltY.value
             cameraDistance = 14f * density
+            this.shape = shape
+            clip = true
         }
         .drawWithContent {
             drawContent()

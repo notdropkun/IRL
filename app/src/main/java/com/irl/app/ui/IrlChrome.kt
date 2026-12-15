@@ -1,6 +1,5 @@
 package com.irl.app.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -14,17 +13,14 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
@@ -35,45 +31,37 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 /**
- * One shared floating glass surface for every section header, per the approved design lock.
- * Home puts the circular wordmark, quick add, mascot and Settings inside it; the other tabs put
- * a section title and Settings there.
+ * Floating header layout aligning individual optical liquid-glass controls cleanly above content.
  */
 @Composable
 internal fun HeaderBar(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
-    val colors = irlColors
-    val backdrop = LocalGlassBackdrop.current
-    val shape = RoundedCornerShape(30.dp)
-    val edge = Brush.verticalGradient(listOf(colors.highlight.copy(alpha = .74f), colors.rim.copy(alpha = .46f)))
-    Box(
-        modifier.fillMaxWidth().heightIn(min = 60.dp)
-            .touchGlareAndElastic(colors.highlight)
-            .shadow(7.dp, shape).clip(shape).border(1.dp, edge, shape),
-    ) {
-        Box(Modifier.matchParentSize().then(rememberGlassRefraction(backdrop)))
-        Box(Modifier.matchParentSize().background(colors.glass.copy(alpha = if (backdrop == null) 1f else .86f)))
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(horizontal = 6.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            content = content,
-        )
-    }
+    Row(
+        modifier.fillMaxWidth().heightIn(min = 52.dp).padding(vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        content = content,
+    )
 }
 
-/** Circular `irl.` wordmark, the same diameter as the mascot and Settings controls. */
+/** Circular `irl.` branding control using the shared floating liquid-glass material. */
 @Composable
 internal fun Wordmark(modifier: Modifier = Modifier, size: Int = 48) {
-    Box(
-        modifier.size(size.dp).clip(CircleShape).background(irlColors.mutedFill)
+    val colors = irlColors
+    val backdrop = LocalGlassBackdrop.current
+    LiquidGlassContainer(
+        shape = CircleShape,
+        cornerRadius = (size / 2).dp,
+        backdrop = backdrop,
+        modifier = modifier.size(size.dp)
+            .shadow(6.dp, CircleShape, clip = false)
+            .touchGlareAndElastic(colors.highlight, CircleShape)
             .semantics { contentDescription = "IRL" },
-        contentAlignment = Alignment.Center,
     ) {
-        Text("irl.", color = irlColors.accentText, style = MaterialTheme.typography.titleMedium)
+        Text("irl.", color = colors.accentText, style = MaterialTheme.typography.titleMedium)
     }
 }
 
-/** Labelled quick add: same height and glass material as the other header controls. */
+/** Labelled pill-shaped +Tasks quick-action control with crisp foreground over Liquid Glass. */
 @Composable
 internal fun QuickAddPill(label: String = "Tasks", onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
@@ -81,12 +69,18 @@ internal fun QuickAddPill(label: String = "Tasks", onClick: () -> Unit) {
     val sounds = LocalIrlSounds.current
     val view = LocalView.current
     val haptics = LocalHapticsEnabled.current
-    Row(
-        Modifier.height(48.dp).graphicsLayer { scaleX = scale.value; scaleY = scale.value }
-            .glassSurface(irlColors, CircleShape)
+    val colors = irlColors
+    val backdrop = LocalGlassBackdrop.current
+    Box(
+        Modifier.height(48.dp)
+            .graphicsLayer { scaleX = scale.value; scaleY = scale.value; shape = CircleShape; clip = true }
+            .shadow(6.dp, CircleShape, clip = false)
+            .clip(CircleShape)
+            .border(0.9.dp, liquidGlassEdge(colors), CircleShape)
+            .touchGlareAndElastic(colors.highlight, CircleShape)
             .clickable(
                 interactionSource = interaction,
-                indication = androidx.compose.foundation.LocalIndication.current,
+                indication = null,
                 role = Role.Button,
                 onClick = {
                     view.performLightClick(haptics)
@@ -94,17 +88,21 @@ internal fun QuickAddPill(label: String = "Tasks", onClick: () -> Unit) {
                     onClick()
                 },
             )
-            .semantics { contentDescription = "New task" }
-            .padding(start = 13.dp, end = 17.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+            .semantics { contentDescription = "New task" },
     ) {
-        IrlGlyph(IrlIcon.Plus, irlColors.accentText, Modifier.size(17.dp))
-        Text(label, color = irlColors.accentText, style = MaterialTheme.typography.labelLarge)
+        LiquidGlassBacking(backdrop = backdrop, cornerRadius = 24.dp)
+        Row(
+            Modifier.height(48.dp).padding(start = 14.dp, end = 18.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            IrlGlyph(IrlIcon.Plus, colors.accentText, Modifier.size(17.dp))
+            Text(label, color = colors.accentText, style = MaterialTheme.typography.labelLarge)
+        }
     }
 }
 
-/** Flat icon control for use inside [HeaderBar]; matches the 48 dp header control diameter. */
+/** Circular floating glass control for Settings/Back/Add actions inside [HeaderBar]. */
 @Composable
 internal fun HeaderAction(icon: IrlIcon, description: String, onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
@@ -112,11 +110,20 @@ internal fun HeaderAction(icon: IrlIcon, description: String, onClick: () -> Uni
     val sounds = LocalIrlSounds.current
     val view = LocalView.current
     val haptics = LocalHapticsEnabled.current
-    Box(
-        Modifier.size(48.dp).graphicsLayer { scaleX = scale.value; scaleY = scale.value }.clip(CircleShape)
+    val colors = irlColors
+    val backdrop = LocalGlassBackdrop.current
+    LiquidGlassContainer(
+        shape = CircleShape,
+        cornerRadius = 24.dp,
+        backdrop = backdrop,
+        modifier = Modifier.size(48.dp)
+            .graphicsLayer { scaleX = scale.value; scaleY = scale.value; shape = CircleShape; clip = true }
+            .shadow(6.dp, CircleShape, clip = false)
+            .touchGlareAndElastic(colors.highlight, CircleShape)
+            .clip(CircleShape)
             .clickable(
                 interactionSource = interaction,
-                indication = androidx.compose.foundation.LocalIndication.current,
+                indication = null,
                 role = Role.Button,
                 onClick = {
                     view.performLightClick(haptics)
@@ -125,21 +132,32 @@ internal fun HeaderAction(icon: IrlIcon, description: String, onClick: () -> Uni
                 },
             )
             .semantics { contentDescription = description },
-        contentAlignment = Alignment.Center,
     ) {
-        IrlGlyph(icon, irlColors.primaryText, Modifier.size(22.dp))
+        IrlGlyph(icon, colors.primaryText, Modifier.size(21.dp))
     }
 }
 
-/** Section title for a header bar; keeps the heading semantics of the old page title. */
+/** Floating glass section title pill for Tasks, Ranked, and Settings headers. */
 @Composable
 internal fun HeaderTitle(title: String, modifier: Modifier = Modifier) {
-    Text(
-        title,
-        color = irlColors.primaryText,
-        style = MaterialTheme.typography.headlineMedium,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        modifier = modifier.padding(start = 12.dp).semantics { heading() },
-    )
+    val colors = irlColors
+    val backdrop = LocalGlassBackdrop.current
+    Box(
+        modifier
+            .heightIn(min = 48.dp)
+            .shadow(6.dp, CircleShape, clip = false)
+            .clip(CircleShape)
+            .border(0.9.dp, liquidGlassEdge(colors), CircleShape),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        LiquidGlassBacking(backdrop = backdrop, cornerRadius = 24.dp)
+        Text(
+            title,
+            color = colors.primaryText,
+            style = MaterialTheme.typography.headlineSmall,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp).semantics { heading() },
+        )
+    }
 }

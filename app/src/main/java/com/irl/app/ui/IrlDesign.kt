@@ -77,10 +77,12 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
-internal val Mint = Color(0xFFB9E9C9)
-internal val Sage = Color(0xFF78B99B)
-private val Ink = Color(0xFF101922)
-private val Paper = Color(0xFFF0F2F5)
+internal val LunarSilver = Color(0xFFD2DCE6)
+internal val CoolSilver = Color(0xFF8FA3B8)
+internal val Mint = LunarSilver
+internal val Sage = CoolSilver
+private val Ink = Color(0xFF0E1318)
+private val Paper = Color(0xFFF1F4F8)
 
 @Immutable
 internal data class IrlColors(
@@ -109,42 +111,42 @@ internal val LocalIrlMotion = staticCompositionLocalOf { true }
 
 private val Light = IrlColors(
     background = Paper,
-    ambient = Color(0xFFDCEDE7),
-    glass = Color(0xE0FAFFFC),
-    rim = Color(0xFFC1D3CA),
+    ambient = Color(0xFFDCE4EE),
+    glass = Color(0xCCEEF3F8),
+    rim = Color(0xFFBDC9D7),
     highlight = Color.White,
-    primaryText = Color(0xFF1A2420),
-    secondaryText = Color(0xFF52625C),
-    accentText = Color(0xFF285745),
-    action = Color(0xFF205443),
-    onAction = Color.White,
-    mutedFill = Color(0xFFE8F0EB),
-    heroStart = Color(0xFFEEF7ED),
-    heroEnd = Color(0xFFCEE6D7),
-    heroInk = Color(0xFF173629),
-    heroSecondary = Color(0xFF405F51),
-    heroTrack = Color(0xFFADC9B8),
-    heroProgress = Color(0xFF2D7555),
+    primaryText = Color(0xFF151C24),
+    secondaryText = Color(0xFF53606E),
+    accentText = Color(0xFF314254),
+    action = Color(0xFF2B3A4A),
+    onAction = Color(0xFFF6F9FC),
+    mutedFill = Color(0xFFE3EAF2),
+    heroStart = Color(0xFFF8FAFD),
+    heroEnd = Color(0xFFE4ECF4),
+    heroInk = Color(0xFF141B22),
+    heroSecondary = Color(0xFF4A5867),
+    heroTrack = Color(0xFFC7D3DF),
+    heroProgress = Color(0xFF314254),
 )
 
 private val Dark = IrlColors(
     background = Ink,
-    ambient = Color(0xFF375268),
-    glass = Color(0xD822333F),
-    rim = Color(0xFF38515B),
-    highlight = Color(0xFF688895),
-    primaryText = Color(0xFFF2F6F2),
-    secondaryText = Color(0xFFB3C1B9),
-    accentText = Mint,
-    action = Mint,
-    onAction = Color(0xFF15382A),
-    mutedFill = Color(0xFF2C444C),
-    heroStart = Color(0xFF315466),
-    heroEnd = Color(0xFF1A2D36),
-    heroInk = Color(0xFFF1FFF4),
-    heroSecondary = Color(0xFFC7DDCF),
-    heroTrack = Color(0xFF476758),
-    heroProgress = Mint,
+    ambient = Color(0xFF283543),
+    glass = Color(0xA619222C),
+    rim = Color(0xFF4B5C6E),
+    highlight = Color(0xFFE6EEF6),
+    primaryText = Color(0xFFF3F6FA),
+    secondaryText = Color(0xFFAAB6C4),
+    accentText = LunarSilver,
+    action = LunarSilver,
+    onAction = Color(0xFF131A22),
+    mutedFill = Color(0xFF25323F),
+    heroStart = Color(0xFF222E3A),
+    heroEnd = Color(0xFF141C24),
+    heroInk = Color(0xFFF4F8FC),
+    heroSecondary = Color(0xFFB6C3D0),
+    heroTrack = Color(0xFF334252),
+    heroProgress = LunarSilver,
 )
 
 @OptIn(ExperimentalTextApi::class)
@@ -231,7 +233,7 @@ internal fun IrlTheme(settings: UiSettings, content: @Composable () -> Unit) {
                 onSurface = colors.primaryText,
                 onSurfaceVariant = colors.secondaryText,
                 surfaceVariant = colors.mutedFill,
-                surfaceContainerHigh = if (dark) Color(0xFF242B28) else Color(0xFFF2F6F3),
+                surfaceContainerHigh = if (dark) Color(0xFF1D232A) else Color(0xFFEFF3F7),
                 primary = colors.action,
                 onPrimary = colors.onAction,
                 secondaryContainer = colors.mutedFill,
@@ -264,17 +266,17 @@ internal val GlassShape = RoundedCornerShape(24.dp)
 internal fun Modifier.glassSurface(
     colors: IrlColors, shape: Shape = GlassShape,
     elevation: Dp = 0.dp,
-    fill: Brush = Brush.verticalGradient(listOf(colors.glass, colors.glass.copy(alpha = .96f))),
+    fill: Brush = Brush.verticalGradient(listOf(colors.glass, colors.glass.copy(alpha = (colors.glass.alpha * 0.90f).coerceAtLeast(0.45f)))),
 ): Modifier = shadow(elevation, shape, clip = false)
     .clip(shape).background(fill)
     .drawWithCache {
         val reflection = Brush.radialGradient(
-            listOf(colors.highlight.copy(alpha = .18f), Color.Transparent),
-            center = Offset(size.width * .83f, 0f), radius = size.maxDimension.coerceAtLeast(1f) * .59f,
+            listOf(colors.highlight.copy(alpha = .16f), Color.Transparent),
+            center = Offset(size.width * .83f, 0f), radius = size.maxDimension.coerceAtLeast(1f) * .62f,
         )
         onDrawBehind { drawRect(reflection) }
     }
-    .border(1.dp, Brush.verticalGradient(listOf(colors.highlight, colors.rim)), shape)
+    .border(0.9.dp, Brush.verticalGradient(listOf(colors.highlight.copy(alpha = .58f), colors.rim.copy(alpha = .45f))), shape)
 
 @Composable
 internal fun GlassCard(
@@ -317,9 +319,12 @@ internal fun IrlButton(
     val view = LocalView.current
     val haptics = LocalHapticsEnabled.current
     Row(
-        modifier.heightIn(min = 48.dp).graphicsLayer { scaleX = scale.value; scaleY = scale.value }.clip(CircleShape)
+        modifier.heightIn(min = 48.dp)
+            .graphicsLayer { scaleX = scale.value; scaleY = scale.value; shape = CircleShape; clip = true }
+            .clip(CircleShape)
+            .touchGlareAndElastic(colors.highlight, CircleShape, enabled = enabled)
             .background(if (filled && enabled) colors.action else colors.mutedFill)
-            .clickable(interactionSource = interaction, indication = androidx.compose.foundation.LocalIndication.current,
+            .clickable(interactionSource = interaction, indication = null,
                 enabled = enabled, role = Role.Button, onClick = {
                     view.performLightClick(haptics)
                     sounds?.play(IrlSoundCue.CONFIRM)
@@ -340,10 +345,12 @@ internal fun CircleButton(icon: IrlIcon, description: String, onClick: () -> Uni
     val scale = pressScale(interaction)
     val sounds = LocalIrlSounds.current
     Box(
-        Modifier.size(48.dp).graphicsLayer { scaleX = scale.value; scaleY = scale.value }
+        Modifier.size(48.dp)
+            .graphicsLayer { scaleX = scale.value; scaleY = scale.value; shape = CircleShape; clip = true }
             .glassSurface(irlColors, CircleShape)
+            .touchGlareAndElastic(irlColors.highlight, CircleShape)
             .semantics { contentDescription = description }
-            .clickable(interactionSource = interaction, indication = androidx.compose.foundation.LocalIndication.current,
+            .clickable(interactionSource = interaction, indication = null,
                 role = Role.Button, onClick = {
                     sounds?.play(IrlSoundCue.NAVIGATION)
                     onClick()

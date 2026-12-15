@@ -116,7 +116,12 @@ internal fun HomeScreen(
             )
         }
         item {
-            WeekCard(week, if (settings.comparisonsEnabled) recap else null, settings.comparisonsEnabled)
+            WeekCard(
+                week = week,
+                goalMillis = settings.goalMinutes * 60_000L,
+                recap = if (settings.comparisonsEnabled) recap else null,
+                comparisonsEnabled = settings.comparisonsEnabled,
+            )
         }
         if (settings.momentsEnabled) item(key = "moments") { MomentsCard(state.today) }
         val showRecap = settings.dailyRecapEnabled && !recapDismissed && daily.hasNewData
@@ -245,11 +250,12 @@ private fun GoalRing(progress: Float?, reducedMotion: Boolean) {
 @Composable
 private fun WeekCard(
     week: List<Pair<LocalDate, UiUsageDay?>>,
+    goalMillis: Long,
     recap: UiWeeklyRecap?,
     comparisonsEnabled: Boolean,
 ) {
     val available = week.mapNotNull { it.second }
-    val scale = available.maxOfOrNull { it.totalMillis }?.coerceAtLeast(1L) ?: 1L
+    val scale = maxOf(available.maxOfOrNull { it.totalMillis } ?: 0L, goalMillis).coerceAtLeast(1L)
     val dateFormatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL)
     val shortDateFormatter = DateTimeFormatter.ofPattern("EEE, MMM d")
     val letterFormatter = DateTimeFormatter.ofPattern("EEEEE")
@@ -277,7 +283,7 @@ private fun WeekCard(
                         !usage.complete -> "${formatUsage(usage.totalMillis)}, partial data"
                         else -> formatUsage(usage.totalMillis)
                     }
-                    val targetRatio = if (usage == null) 0f else usage.totalMillis.toFloat() / scale.toFloat()
+                    val targetRatio = if (usage == null) 0f else (usage.totalMillis.toFloat() / scale.toFloat()).coerceIn(0f, 1f)
                     val animatedRatio = remember(index) { Animatable(if (motion) 0f else targetRatio) }
                     LaunchedEffect(targetRatio, motion) {
                         if (!motion) {
@@ -290,31 +296,53 @@ private fun WeekCard(
                     val isSelected = selectedIndex == index
                     Column(
                         Modifier.weight(1f)
-                            .clip(CircleShape)
+                            .clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
                             .clearAndSetSemantics {
                                 selected = isSelected
                                 contentDescription = "${date.format(dateFormatter)}, $description"
                             }
-                            .clickable(role = Role.Button) {
+                            .clickable(
+                                interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                                indication = null,
+                                role = Role.Button,
+                            ) {
                                 view.performLightClick(haptics)
                                 selectedIndex = if (isSelected) null else index
-                            },
+                            }
+                            .padding(vertical = 2.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         Box(
-                            Modifier.fillMaxWidth(.7f).height(59.dp).clip(CircleShape)
-                                .background(irlColors.mutedFill)
-                                .then(if (isSelected) Modifier.border(1.5.dp, irlColors.accentText, CircleShape) else Modifier),
+                            Modifier.fillMaxWidth(.68f).height(59.dp),
                             contentAlignment = Alignment.BottomCenter,
                         ) {
-                            if (usage != null) {
-                                val fill = if (index == week.lastIndex || isSelected) irlColors.action else Sage
-                                val ratio = if (motion) animatedRatio.value else targetRatio
-                                Box(
-                                    Modifier.fillMaxWidth().height((59f * ratio).coerceIn(4f, 59f).dp)
-                                        .clip(CircleShape).background(fill.copy(alpha = if (usage.complete) 1f else .55f)),
-                                )
+                            when {
+                                usage == null -> {
+                                    // Unavailable/missing days remain clearly distinct from measured 0m or usage bars.
+                                    Box(
+                                        Modifier.fillMaxWidth(.6f).height(3.dp).clip(CircleShape)
+                                            .background(irlColors.rim.copy(alpha = 0.42f))
+                                            .then(if (isSelected) Modifier.border(1.dp, irlColors.accentText, CircleShape) else Modifier),
+                                    )
+                                }
+                                usage.totalMillis <= 0L -> {
+                                    Box(
+                                        Modifier.fillMaxWidth().height(5.dp).clip(CircleShape)
+                                            .border(1.2.dp, irlColors.accentText.copy(alpha = if (isSelected) 1f else 0.65f), CircleShape),
+                                    )
+                                }
+                                else -> {
+                                    val fill = if (index == week.lastIndex || isSelected) irlColors.action else irlColors.accentText.copy(alpha = 0.58f)
+                                    val ratio = if (motion) animatedRatio.value else targetRatio
+                                    val barHeight = (4f + 55f * ratio).coerceIn(4f, 59f).dp
+                                    Box(
+                                        Modifier.fillMaxWidth().height(barHeight)
+                                            .clip(CircleShape)
+                                            .background(fill.copy(alpha = if (usage.complete) 1f else .65f))
+                                            .then(if (isSelected) Modifier.border(1.5.dp, irlColors.highlight, CircleShape) else Modifier),
+                                    )
+                                }
                             }
                         }
                         Text(
