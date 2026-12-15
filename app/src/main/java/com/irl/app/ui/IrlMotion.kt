@@ -62,6 +62,9 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -311,13 +314,21 @@ internal fun SplitFlapTime(
     val motion = LocalIrlMotion.current
     val flapStyle = remember(style) { style.copy(fontFeatureSettings = "tnum", letterSpacing = (-1.5).sp) }
     if (!motion) {
-        Text(text, color = color, style = style, modifier = modifier)
+        Text(
+            text,
+            color = color,
+            style = style,
+            modifier = modifier.semantics { contentDescription = text },
+        )
         return
     }
     var settled by remember { mutableStateOf(false) }
     LaunchedEffect(text) { settled = true }
     Row(
-        modifier = modifier.clearAndSetSemantics { contentDescription = text },
+        modifier = modifier.clearAndSetSemantics {
+            contentDescription = text
+            this.text = AnnotatedString(text)
+        },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         text.forEachIndexed { index, ch ->

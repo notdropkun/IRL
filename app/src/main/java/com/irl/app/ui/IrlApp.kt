@@ -360,7 +360,7 @@ internal fun Screen(
 ) {
     // The content is recorded without the header, so the header can refract what slides under it.
     val backdrop = rememberGlassBackdrop()
-    var headerHeight by remember { mutableStateOf(0.dp) }
+    var headerHeight by remember(header != null) { mutableStateOf(if (header == null) 0.dp else 60.dp) }
     val density = LocalDensity.current
     val dockClearance = LocalDockClearance.current
     Box(Modifier.fillMaxSize()) {
@@ -369,7 +369,7 @@ internal fun Screen(
                 .then(backdrop?.capture() ?: Modifier)
                 .gradualEdgeFade(
                     irlColors.background,
-                    topHeight = if (header == null) 0.dp else headerTopPadding + headerHeight * 0.55f,
+                    topHeight = if (header == null) 0.dp else headerTopPadding + headerHeight * 0.90f,
                     bottomHeight = dockClearance * 0.48f,
                 ),
         ) {
@@ -378,7 +378,7 @@ internal fun Screen(
                 state = state,
                 contentPadding = PaddingValues(
                     start = 20.dp,
-                    top = headerTopPadding + headerHeight + if (header == null) 0.dp else 14.dp,
+                    top = headerTopPadding + headerHeight + if (header == null) 0.dp else 18.dp,
                     end = 20.dp,
                     bottom = 16.dp + dockClearance,
                 ),

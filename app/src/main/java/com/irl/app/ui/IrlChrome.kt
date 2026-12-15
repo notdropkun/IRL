@@ -51,7 +51,7 @@ internal fun HeaderBar(modifier: Modifier = Modifier, content: @Composable RowSc
             .shadow(7.dp, shape).clip(shape).border(1.dp, edge, shape),
     ) {
         Box(Modifier.matchParentSize().then(rememberGlassRefraction(backdrop)))
-        Box(Modifier.matchParentSize().background(colors.glass.copy(alpha = if (backdrop == null) 1f else .76f)))
+        Box(Modifier.matchParentSize().background(colors.glass.copy(alpha = if (backdrop == null) 1f else .86f)))
         Row(
             Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(horizontal = 6.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,

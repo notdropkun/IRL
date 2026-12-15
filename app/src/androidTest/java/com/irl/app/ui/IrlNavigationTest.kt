@@ -391,9 +391,10 @@ class IrlNavigationTest {
             compose.setContent { IrlApp(state) {} }
             compose.onNodeWithContentDescription("1h 30m").assertIsDisplayed()
             val fullDay = yesterday.format(java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.FULL))
-            compose.onNodeWithTag("irl-screen").performScrollToNode(hasText("The last 7 days"))
+            val shortDay = yesterday.format(java.time.format.DateTimeFormatter.ofPattern("EEE, MMM d"))
+            compose.onNodeWithTag("irl-screen").performScrollToNode(hasText("Daily recap"))
             compose.onNodeWithContentDescription("$fullDay, 1h").performClick()
-            compose.onNodeWithText("1h", substring = true).assertIsDisplayed()
+            compose.onNodeWithText("$shortDay · 1h").performScrollTo().assertIsDisplayed()
             compose.onNodeWithTag("irl-screen").performScrollToNode(hasText("Daily recap"))
             compose.onNodeWithContentDescription("Dismiss recap").performClick()
             compose.onNodeWithText("Daily recap").assertDoesNotExist()

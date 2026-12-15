@@ -291,13 +291,13 @@ private fun WeekCard(
                     Column(
                         Modifier.weight(1f)
                             .clip(CircleShape)
-                            .clickable(role = Role.Button) {
-                                view.performLightClick(haptics)
-                                selectedIndex = if (isSelected) null else index
-                            }
                             .clearAndSetSemantics {
                                 selected = isSelected
                                 contentDescription = "${date.format(dateFormatter)}, $description"
+                            }
+                            .clickable(role = Role.Button) {
+                                view.performLightClick(haptics)
+                                selectedIndex = if (isSelected) null else index
                             },
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(6.dp),
