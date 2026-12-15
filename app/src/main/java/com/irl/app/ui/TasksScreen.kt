@@ -12,6 +12,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -49,7 +50,7 @@ import kotlin.math.max
 internal val ongoingStatuses = setOf(UiTaskStatus.Draft, UiTaskStatus.Active, UiTaskStatus.Elapsed, UiTaskStatus.Paused)
 
 @Composable
-internal fun TasksScreen(tasks: List<UiTask>, onAction: (IrlAction) -> Unit) {
+internal fun TasksScreen(tasks: List<UiTask>, onAction: (IrlAction) -> Unit, onSettings: () -> Unit = {}) {
     var editorOpen by rememberSaveable { mutableStateOf(false) }
     var editingId by rememberSaveable { mutableStateOf<String?>(null) }
     var extendingId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -78,15 +79,19 @@ internal fun TasksScreen(tasks: List<UiTask>, onAction: (IrlAction) -> Unit) {
         }
     }
 
-    Screen {
+    Screen(header = {
+        HeaderBar {
+            HeaderTitle("Tasks")
+            Spacer(Modifier.weight(1f))
+            HeaderAction(IrlIcon.Plus, "New task") {
+                editingId = null
+                editorOpen = true
+            }
+            HeaderAction(IrlIcon.Settings, "Settings", onSettings)
+        }
+    }) {
         item {
             Column {
-                PageTitle("Tasks") {
-                    CircleButton(IrlIcon.Plus, "New task") {
-                        editingId = null
-                        editorOpen = true
-                    }
-                }
                 AnimatedContent(
                     targetState = completion,
                     contentKey = { it?.id },

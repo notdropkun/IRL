@@ -37,8 +37,7 @@ import com.irl.app.platform.NotificationValues
 internal fun ImagePacksScreen(extendedUnlocked: Boolean, onBack: () -> Unit) {
     val packs = NotificationArt.packs
     var previewId by rememberSaveable { mutableStateOf<String?>(null) }
-    Screen {
-        item { SettingsHeader("Image Packs", onBack) }
+    Screen(header = { SettingsHeader("Image Packs", onBack) }) {
         item {
             Text(
                 "These packs come with IRL and work offline. Images are chosen to fit each reminder.",

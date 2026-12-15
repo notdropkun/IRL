@@ -1,28 +1,42 @@
 package com.irl.app.ui
 
-import androidx.compose.animation.AnimatedContent
+import android.content.Context
+
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -31,6 +45,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.irl.app.data.RankRules
@@ -38,47 +55,94 @@ import java.text.NumberFormat
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
+internal const val FORGE_SEEN_KEY = "forge_seen_tier"
+internal const val FORGE_PENDING_KEY = "forge_pending_tier"
+
 @Composable
-internal fun RewardsScreen(state: IrlUiState, onAction: (IrlAction) -> Unit, celebration: RankedCelebration? = null) {
+internal fun RewardsScreen(
+    state: IrlUiState,
+    onAction: (IrlAction) -> Unit,
+    celebration: RankedCelebration? = null,
+    onSettings: () -> Unit = {},
+) {
     val rewards = state.rewards
     val chronological = rewards.recaps.sortedByDescending { it.weekStart }
     val recap = chronological.firstOrNull()
     val pack = rewards.cosmetics.firstOrNull { it.id == "meme_pack" }
-    val previousUnlocks = rewards.cosmetics.filter { it.unlocked }
     var pendingPackConfirmation by rememberSaveable { mutableStateOf(false) }
     var showSharePreview by rememberSaveable { mutableStateOf(false) }
+    var showPastWeeks by rememberSaveable { mutableStateOf(false) }
+    var showPastUnlocksHint by rememberSaveable { mutableStateOf(false) }
+    val tiers = RankRules.tiers.map { it.name }
+    val context = LocalContext.current
+    val prefs = remember(context) {
+        context.getSharedPreferences(RANKED_CELEBRATION_PREFS, Context.MODE_PRIVATE)
+    }
+    var reveal by remember { mutableStateOf<RankReveal?>(null) }
+    var revealIsInspection by remember { mutableStateOf(false) }
+    var pendingReveal by remember { mutableStateOf<RankReveal?>(null) }
+    var promptDismissed by rememberSaveable { mutableStateOf(false) }
+    val setFullScreenMoment = LocalFullScreenMoment.current
+    LaunchedEffect(reveal != null) { setFullScreenMoment(reveal != null) }
+    DisposableEffect(Unit) { onDispose { setFullScreenMoment(false) } }
 
-    Screen(header = { RankedCelebrationBanner(celebration) }, headerTopPadding = 0.dp) {
-        item { PageTitle("Ranked") }
-        item { RankCard(rewards.rank) }
-        item {
-            GlassCard {
-                SectionLabel("Share your rank")
-                Text(
-                    "Preview a 1080 × 1920 image. It includes your rank only unless you choose verified progress details.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = irlColors.secondaryText,
-                )
-                IrlButton("Preview share card", { showSharePreview = true }, filled = true, icon = IrlIcon.Spark)
+    // Pending rank reveals survive leaving the screen; only a completed or skipped reveal clears them.
+    LaunchedEffect(rewards.rank.tierName) {
+        val current = rewards.rank.tierName
+        val currentIndex = tiers.indexOf(current)
+        val pendingTier = prefs.getString(FORGE_PENDING_KEY, null)
+        val seen = prefs.getString(FORGE_SEEN_KEY, null)
+        when {
+            seen == null -> prefs.edit().putString(FORGE_SEEN_KEY, current).apply()
+            pendingTier != null && pendingTier != current ->
+                prefs.edit().remove(FORGE_PENDING_KEY).apply()
+            currentIndex > tiers.indexOf(seen) && currentIndex > 0 -> {
+                prefs.edit().putString(FORGE_PENDING_KEY, current).apply()
+                pendingReveal = RankReveal(tiers[currentIndex - 1], current)
             }
+            pendingTier == current && currentIndex > 0 ->
+                pendingReveal = RankReveal(tiers[currentIndex - 1], current)
         }
-        item {
+    }
+
+    Box(Modifier.fillMaxSize()) {
+    Screen(header = {
+        HeaderBar {
+            HeaderTitle("Ranked")
+            Spacer(Modifier.weight(1f))
+            HeaderAction(IrlIcon.Settings, "Settings", onSettings)
+        }
+    }) {
+        if (celebration != null) item(key = "rank_celebration") {
+            RankedCelebrationBanner(celebration)
+        }
+        val pending = pendingReveal
+        if (pending != null && !promptDismissed) item(key = "forge_prompt") {
             GlassCard {
-                SectionLabel("Legacy XP")
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text("Available balance", style = MaterialTheme.typography.bodyMedium, color = irlColors.secondaryText)
-                    Text("${NumberFormat.getIntegerInstance().format(rewards.balance)} XP", style = MaterialTheme.typography.titleMedium)
+                SectionLabel("New rank")
+                Text(
+                    "${pending.to} is yours. The reveal is optional and changes nothing.",
+                    style = MaterialTheme.typography.bodyMedium, color = irlColors.secondaryText,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    IrlButton("See the reveal", {
+                        revealIsInspection = false
+                        reveal = pending
+                    }, filled = true)
+                    IrlButton("Later", { promptDismissed = true })
                 }
-                Text(
-                    "Your earlier XP and unlock history stay intact. Appearance options are now free; XP can still unlock the extended meme pack.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = irlColors.secondaryText,
-                )
             }
         }
         item {
+            RankCard(rewards.rank, onShare = { showSharePreview = true }, onInspect = {
+                val index = tiers.indexOf(rewards.rank.tierName)
+                revealIsInspection = true
+                reveal = RankReveal(tiers[(index - 1).coerceAtLeast(0)], rewards.rank.tierName)
+            })
+        }
+        item {
             GlassCard {
-                SectionLabel("Weekly recap")
+                Text("Weekly recap", style = MaterialTheme.typography.labelLarge, color = irlColors.accentText)
                 when {
                     recap == null -> Text(
                         mascotCaption("rank_baseline", "Your first complete week will set your baseline."),
@@ -86,15 +150,33 @@ internal fun RewardsScreen(state: IrlUiState, onAction: (IrlAction) -> Unit, cel
                     )
                     else -> WeekSummary(recap, state.settings.comparisonsEnabled)
                 }
-            }
-        }
-        item {
-            GlassCard {
-                SectionLabel("Past achievements")
-                if (rewards.achievements.isEmpty()) {
-                    Text("Earlier achievements will stay recorded here.", style = MaterialTheme.typography.bodyMedium, color = irlColors.secondaryText)
-                } else {
-                    rewards.achievements.forEach { achievement -> Achievement(achievement) }
+                HorizontalDivider(color = irlColors.rim)
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text("Legacy XP", style = MaterialTheme.typography.bodyMedium, color = irlColors.secondaryText)
+                        Text(
+                            "Kept from earlier weeks. Rank points never spend it.",
+                            style = MaterialTheme.typography.bodySmall, color = irlColors.secondaryText,
+                        )
+                    }
+                    Text(
+                        NumberFormat.getIntegerInstance().format(rewards.balance),
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                }
+                if (rewards.cosmetics.any { it.unlocked }) {
+                    val unlocks = rewards.cosmetics.count { it.unlocked }
+                    Text(
+                        if (showPastUnlocksHint) "Earlier unlocks are in Settings." else
+                            "$unlocks earlier unlocks are in Settings.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = irlColors.secondaryText,
+                        modifier = Modifier.clickable(role = Role.Button) { showPastUnlocksHint = true },
+                    )
                 }
             }
         }
@@ -114,25 +196,53 @@ internal fun RewardsScreen(state: IrlUiState, onAction: (IrlAction) -> Unit, cel
                 }
             }
         }
-        if (previousUnlocks.isNotEmpty()) {
+        if (chronological.size > 1) {
             item {
                 GlassCard {
-                    SectionLabel("Earlier unlocks")
-                    if (previousUnlocks.any { it.id != "meme_pack" }) {
-                        Text(mascotCaption("rank_migration", "Your earlier unlocks are still here."),
-                            style = MaterialTheme.typography.bodySmall, color = irlColors.secondaryText)
+                    val motion = LocalIrlMotion.current
+                    Row(
+                        Modifier.fillMaxWidth().clickable(role = Role.Button) { showPastWeeks = !showPastWeeks },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            "Past weeks", style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.weight(1f),
+                        )
+                        IrlGlyph(if (showPastWeeks) IrlIcon.Collapse else IrlIcon.Expand, irlColors.accentText, Modifier.size(18.dp))
                     }
-                    previousUnlocks.forEach { reward ->
-                        Achievement(reward.name)
-                        Text(reward.description, style = MaterialTheme.typography.bodySmall, color = irlColors.secondaryText)
+                    AnimatedVisibility(
+                        visible = showPastWeeks,
+                        enter = if (motion) fadeIn() + expandVertically() else EnterTransition.None,
+                        exit = if (motion) fadeOut() + shrinkVertically() else ExitTransition.None,
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                            chronological.drop(1).forEach { week ->
+                                WeekSummary(week, state.settings.comparisonsEnabled)
+                            }
+                        }
                     }
                 }
             }
         }
-        if (chronological.size > 1) {
-            item { SectionLabel("Past weeks") }
-            items(chronological.drop(1), key = { it.weekStart }) { week ->
-                GlassCard { WeekSummary(week, state.settings.comparisonsEnabled) }
+    }
+        val forge = reveal
+        if (forge != null) {
+            CompositionLocalProvider(
+                LocalForgeSettings provides ForgeSettings(
+                    state.settings.reducedMotion, state.settings.hapticsEnabled,
+                ),
+            ) {
+                RankForge(
+                    reveal = forge,
+                    inspectionOnly = revealIsInspection,
+                    onSeen = {
+                        prefs.edit().putString(FORGE_SEEN_KEY, forge.to).remove(FORGE_PENDING_KEY).apply()
+                        pendingReveal = null
+                        promptDismissed = true
+                        reveal = null
+                    },
+                    onLater = { reveal = null },
+                )
             }
         }
     }
@@ -155,7 +265,7 @@ internal fun RewardsScreen(state: IrlUiState, onAction: (IrlAction) -> Unit, cel
 }
 
 @Composable
-private fun RankCard(rank: UiRankProgress) {
+private fun RankCard(rank: UiRankProgress, onShare: () -> Unit, onInspect: () -> Unit = {}) {
     val colors = irlColors
     val progress = if (rank.nextTierName == null) 1f else {
         val currentThreshold = RankRules.tiers.firstOrNull { it.name == rank.tierName }?.threshold ?: 0
@@ -164,67 +274,88 @@ private fun RankCard(rank: UiRankProgress) {
     }
     val motion = LocalIrlMotion.current
     val animatedProgress by animateFloatAsState(progress, if (motion) spring() else snap(), label = "Rank progress")
-    Column(
+    Box(
         Modifier.fillMaxWidth().glassSurface(
             colors,
             elevation = 5.dp,
             fill = Brush.linearGradient(listOf(colors.heroStart, colors.heroEnd)),
-        ).padding(22.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        ),
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            AnimatedContent(
-                targetState = rank,
-                contentKey = { it.tierName },
-                transitionSpec = {
-                    if (motion) (scaleIn(initialScale = .82f) + fadeIn()) togetherWith fadeOut()
-                    else EnterTransition.None togetherWith ExitTransition.None
-                },
-                label = "Rank advancement",
-            ) { tier -> RankEmblem(tier.emblem, tier.tierColor) }
-            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text("Your rank", style = MaterialTheme.typography.labelLarge, color = colors.heroSecondary)
-                Text(rank.tierName, style = MaterialTheme.typography.headlineMedium, color = colors.heroInk)
-                Text("${rank.points} qualification points", style = MaterialTheme.typography.bodyMedium, color = colors.heroSecondary)
+        Column(
+            Modifier.padding(start = 22.dp, end = 22.dp, top = 22.dp, bottom = 22.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(
+                Modifier.padding(end = 40.dp),
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                AnimatedContent(
+                    targetState = rank,
+                    contentKey = { it.tierName },
+                    transitionSpec = {
+                        if (motion) (scaleIn(initialScale = .82f) + fadeIn()) togetherWith fadeOut()
+                        else EnterTransition.None togetherWith ExitTransition.None
+                    },
+                    label = "Rank advancement",
+                ) { tier ->
+                    Box(
+                        Modifier.clip(CircleShape).clickable(role = Role.Button, onClick = onInspect)
+                            .semantics { contentDescription = "Inspect ${tier.tierName} emblem" },
+                    ) { RankEmblem(tier.tierName, tier.emblem, tier.tierColor) }
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text("Your rank", style = MaterialTheme.typography.labelLarge, color = colors.heroSecondary)
+                    Text(rank.tierName, style = MaterialTheme.typography.headlineMedium, color = colors.heroInk)
+                    Text("${rank.points} qualification points", style = MaterialTheme.typography.bodyMedium, color = colors.heroSecondary)
+                }
             }
+            androidx.compose.material3.LinearProgressIndicator(
+                progress = { animatedProgress.coerceIn(0f, 1f) },
+                modifier = Modifier.fillMaxWidth(),
+                color = colors.heroProgress,
+                trackColor = colors.heroProgress.copy(alpha = .18f),
+            )
+            val progressText = rank.nextTierName?.let { "${rank.pointsToNext} points to $it" } ?: "IRL Legend · rank held without point loss"
+            Text(progressText, style = MaterialTheme.typography.bodySmall, color = colors.heroSecondary)
+            Text(
+                "Complete a comparable week and meet one stable personal goal for a point. A sustainable improvement of 5% or more earns another. No point loss.",
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.heroSecondary,
+            )
         }
-        androidx.compose.material3.LinearProgressIndicator(
-            progress = { animatedProgress.coerceIn(0f, 1f) },
-            modifier = Modifier.fillMaxWidth(),
-            color = colors.heroProgress,
-            trackColor = colors.heroProgress.copy(alpha = .18f),
-        )
-        val progressText = rank.nextTierName?.let { "${rank.pointsToNext} points to $it" } ?: "IRL Legend · rank held without point loss"
-        Text(progressText, style = MaterialTheme.typography.bodySmall, color = colors.heroSecondary)
-        Text(
-            "Complete a comparable week and meet one stable personal goal for a point. A sustainable improvement of 5% or more earns another. No point loss.",
-            style = MaterialTheme.typography.bodySmall,
-            color = colors.heroSecondary,
-        )
+        Box(Modifier.align(Alignment.TopEnd).padding(12.dp)) {
+            ShareChip(onShare)
+        }
+    }
+}
+
+/** Small subtly tinted share control in the corner of the rank hero. */
+@Composable
+private fun ShareChip(onClick: () -> Unit) {
+    val sounds = LocalIrlSounds.current
+    Box(
+        Modifier.size(38.dp).clip(RoundedCornerShape(13.dp))
+            .background(irlColors.accentText.copy(alpha = .14f))
+            .clickable(role = Role.Button, onClick = {
+                sounds?.play(IrlSoundCue.CONFIRM)
+                onClick()
+            })
+            .semantics { contentDescription = "Share rank" },
+        contentAlignment = Alignment.Center,
+    ) {
+        IrlGlyph(IrlIcon.Share, irlColors.accentText, Modifier.size(17.dp))
     }
 }
 
 @Composable
-internal fun RankEmblem(label: String, color: Long, diameter: Dp = 66.dp) {
+internal fun RankEmblem(name: String, label: String, color: Long, diameter: Dp = 66.dp) {
     val outlineColor = irlColors.accentText
     Box(
         Modifier.size(diameter).clip(CircleShape).background(irlColors.mutedFill),
         contentAlignment = Alignment.Center,
     ) {
-        androidx.compose.foundation.Canvas(Modifier.size(diameter * (50f / 66))) {
-            val emblemColor = androidx.compose.ui.graphics.Color(color)
-            val path = androidx.compose.ui.graphics.Path().apply {
-                moveTo(size.width * .5f, 0f)
-                lineTo(size.width * .95f, size.height * .23f)
-                lineTo(size.width * .87f, size.height * .76f)
-                lineTo(size.width * .5f, size.height)
-                lineTo(size.width * .13f, size.height * .76f)
-                lineTo(size.width * .05f, size.height * .23f)
-                close()
-            }
-            drawPath(path, emblemColor.copy(alpha = .86f))
-            drawPath(path, outlineColor.copy(alpha = .72f), style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.5.dp.toPx()))
-        }
+        RankEmblemArt(name, color, Modifier.size(diameter * (50f / 66)))
         Text(label, style = MaterialTheme.typography.labelSmall, color = androidx.compose.ui.graphics.Color(0xFF152522))
     }
 }

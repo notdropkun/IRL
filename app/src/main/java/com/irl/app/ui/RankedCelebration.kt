@@ -109,7 +109,7 @@ internal fun RankedCelebrationBanner(celebration: RankedCelebration?) {
             ) {
                 val rank = earned.rank
                 if (rank != null) {
-                    RankEmblem(rank.emblem, rank.tierColor, diameter = 44.dp)
+                    RankEmblem(rank.tierName, rank.emblem, rank.tierColor, diameter = 44.dp)
                 } else {
                     Box(Modifier.sizeIn(minWidth = 44.dp, minHeight = 44.dp), contentAlignment = Alignment.Center) {
                         IrlGlyph(IrlIcon.Reward, irlColors.accentText, Modifier.size(22.dp))
@@ -125,7 +125,7 @@ internal fun RankedCelebrationBanner(celebration: RankedCelebration?) {
                         Text(heading, style = MaterialTheme.typography.labelLarge, color = irlColors.accentText)
                         val first = earned.achievements.first()
                         val remaining = earned.achievements.size - 1
-                        Text(if (remaining == 0) first else "$first · +$remaining in Past achievements",
+                        Text(if (remaining == 0) first else "$first · +$remaining kept in Settings",
                             style = MaterialTheme.typography.bodyMedium, color = irlColors.secondaryText)
                     }
                 }

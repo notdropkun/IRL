@@ -49,12 +49,14 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.irl.app.BuildConfig
 import com.irl.app.data.PhoneIntention
+import com.irl.app.data.RankRules
 
 private enum class SettingsPanel(val title: String, val icon: IrlIcon, val summary: String? = null) {
     Monitoring("Screen time", IrlIcon.Usage, "Goal, awareness and intentions"),
     Notifications("Notifications", IrlIcon.Notification, "App reminders, images and follow-ups"),
     Home("Home preferences", IrlIcon.Home, "Recap and activity suggestions"),
     Appearance("Appearance", IrlIcon.Spark, "Theme, motion and icons"),
+    Ranks("Ranks and unlocks", IrlIcon.Reward, "How ranks work, earlier unlocks and answers"),
     Android("Android access", IrlIcon.Battery, "Permissions and battery"),
     Privacy("Privacy and data", IrlIcon.Check, "Export or delete local data"),
     About("About IRL", IrlIcon.Settings),
@@ -127,12 +129,18 @@ internal fun SettingsScreen(
             SettingsPanel.ImagePacks -> ImagePacksScreen(extendedPackUnlocked) { panel = current.parent() }
             else -> {
                 val pageScroll = if (current == null) scrollState else rememberLazyListState()
-                Screen(pageScroll) {
-                    item { SettingsHeader(current?.title ?: "Settings") { if (current == null) onBack() else panel = current.parent() } }
+                Screen(
+                    pageScroll,
+                    header = {
+                        SettingsHeader(current?.title ?: "Settings") {
+                            if (current == null) onBack() else panel = current.parent()
+                        }
+                    },
+                ) {
                     if (current == null) {
                         item {
                             GlassCard(spacing = 0.dp) {
-                                listOf(SettingsPanel.Monitoring, SettingsPanel.Notifications, SettingsPanel.Home, SettingsPanel.Appearance)
+                                listOf(SettingsPanel.Monitoring, SettingsPanel.Notifications, SettingsPanel.Home, SettingsPanel.Appearance, SettingsPanel.Ranks)
                                     .forEach { destination ->
                                         SettingLink(destination.title, destination.summary, destination.icon) { panel = destination }
                                     }
@@ -361,6 +369,53 @@ internal fun SettingsScreen(
                             updateMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = irlColors.secondaryText) }
                         }
                     }
+                    if (current == SettingsPanel.Ranks) {
+                        item(key = "ranks") {
+                            GlassCard {
+                                SectionLabel("How ranks work")
+                                Text(
+                                    "A rank point needs a complete comparable week where you also met one stable personal goal. A sustainable improvement of 5% or more over your comparable week earns one more point. Points never go down.",
+                                    style = MaterialTheme.typography.bodyMedium, color = irlColors.secondaryText,
+                                )
+                                RankRules.tiers.forEach { tier ->
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                        Text(tier.name, style = MaterialTheme.typography.labelLarge)
+                                        Text(
+                                            "${tier.threshold} points",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = irlColors.secondaryText,
+                                        )
+                                    }
+                                }
+                                Text(
+                                    "IRL Legend is held without point loss. These are the real progression thresholds.",
+                                    style = MaterialTheme.typography.bodySmall, color = irlColors.secondaryText,
+                                )
+                            }
+                        }
+                        item(key = "unlocks") {
+                            GlassCard {
+                                SectionLabel("Earlier unlocks")
+                                val unlocks = state.rewards.cosmetics.filter { it.unlocked }
+                                if (unlocks.isEmpty()) {
+                                    Text(
+                                        "Nothing unlocked yet. Unlocks never expire.",
+                                        style = MaterialTheme.typography.bodyMedium, color = irlColors.secondaryText,
+                                    )
+                                } else unlocks.forEach { unlock ->
+                                    Achievement(unlock.name)
+                                    Text(unlock.description, style = MaterialTheme.typography.bodySmall, color = irlColors.secondaryText)
+                                }
+                                val history = state.rewards.achievements
+                                if (history.isNotEmpty()) {
+                                    SettingsDivider()
+                                    SectionLabel("Achievements")
+                                    history.forEach { Achievement(it) }
+                                }
+                            }
+                        }
+                        item(key = "faq") { FaqCard() }
+                    }
                     if (current == SettingsPanel.Creator && creatorSettings != null) {
                         item(key = "settings-extension") { creatorSettings() }
                     }
@@ -396,12 +451,9 @@ internal fun SettingsScreen(
 
 @Composable
 internal fun SettingsHeader(title: String, onBack: () -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(13.dp), verticalAlignment = Alignment.CenterVertically) {
-        CircleButton(IrlIcon.Back, "Back", onBack)
-        Text(
-            title, color = irlColors.primaryText, style = MaterialTheme.typography.headlineLarge,
-            modifier = Modifier.weight(1f).semantics { heading() },
-        )
+    HeaderBar {
+        HeaderAction(IrlIcon.Back, "Back", onBack)
+        HeaderTitle(title, Modifier.weight(1f))
     }
 }
 
@@ -409,10 +461,7 @@ internal fun SettingsHeader(title: String, onBack: () -> Unit) {
 private fun AppSelectionScreen(panel: SettingsPanel, state: IrlUiState, onAction: (IrlAction) -> Unit, onBack: () -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
     val visible = state.eligibleApps.filter { it.label.contains(query.trim(), ignoreCase = true) }
-    Screen {
-        item {
-            SettingsHeader(panel.title, onBack)
-        }
+    Screen(header = { SettingsHeader(panel.title, onBack) }) {
         item {
             Text(
                 when (panel) {
@@ -522,5 +571,76 @@ private fun RowLabel(title: String, subtitle: String?, modifier: Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Text(title, style = MaterialTheme.typography.titleMedium)
         if (subtitle != null) Text(subtitle, color = irlColors.secondaryText, style = MaterialTheme.typography.bodyMedium)
+    }
+}
+
+private data class Faq(val question: String, val answer: String)
+
+private val frequentQuestions = listOf(
+    Faq(
+        "What counts as screen time?",
+        "Only foreground time in apps you can actually see. IRL leaves out its own screen, the launcher, the lock screen and time while the screen is off, and splits records at midnight in your local time zone.",
+    ),
+    Faq(
+        "Why does a day say partial?",
+        "Android activity records can have gaps and take time to settle. IRL labels a day partial rather than inventing time you did not spend.",
+    ),
+    Faq(
+        "How do ranks move?",
+        "One point for a complete comparable week where you also met one stable personal goal, and one more for a sustainable improvement of at least 5%. Rank points never go down, and there are no leaderboards.",
+    ),
+    Faq(
+        "When is reclaimed time shown?",
+        "Only after two comparable weeks with the same exclusions and time zone. Until then IRL says it is still building a baseline instead of showing a friendly fiction.",
+    ),
+    Faq(
+        "What happens if I refuse a permission?",
+        "IRL keeps working with what it can see. Usage access can be granted later, and every screen explains the consequence instead of blocking you.",
+    ),
+    Faq(
+        "Why might a reminder not appear?",
+        "Android decides. Notification permission, Do Not Disturb, channel settings and battery restrictions all apply, and IRL never overrides a dismissal you made.",
+    ),
+    Faq(
+        "What do muted and social apps change?",
+        "Muted apps still count toward screen time but stay quiet while in the foreground. Social apps are the only ones that get app-specific check-ins.",
+    ),
+    Faq(
+        "Where does my data live?",
+        "On this device. No account, no ads, no analytics and no runtime network dependency. You can export or delete everything from Privacy and data.",
+    ),
+)
+
+@Composable
+private fun FaqCard() {
+    var open by rememberSaveable { mutableStateOf<Int?>(null) }
+    val motion = LocalIrlMotion.current
+    GlassCard {
+        SectionLabel("Questions")
+        frequentQuestions.forEachIndexed { index, faq ->
+            Row(
+                Modifier.fillMaxWidth().clickable(role = Role.Button) {
+                    open = if (open == index) null else index
+                }.padding(vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Text(faq.question, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                IrlGlyph(
+                    if (open == index) IrlIcon.Collapse else IrlIcon.Expand,
+                    irlColors.accentText, Modifier.size(17.dp),
+                )
+            }
+            AnimatedVisibility(
+                visible = open == index,
+                enter = if (motion) fadeIn(tween(140)) + expandVertically(tween(180)) else EnterTransition.None,
+                exit = if (motion) fadeOut(tween(100)) + shrinkVertically(tween(150)) else ExitTransition.None,
+            ) {
+                Text(
+                    faq.answer, style = MaterialTheme.typography.bodyMedium,
+                    color = irlColors.secondaryText, modifier = Modifier.padding(bottom = 10.dp),
+                )
+            }
+        }
     }
 }

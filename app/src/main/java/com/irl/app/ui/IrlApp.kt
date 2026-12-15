@@ -66,6 +66,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
@@ -88,11 +89,15 @@ private enum class Tab(val route: String, val title: String, val icon: IrlIcon) 
     Home("home", "Home", IrlIcon.Home),
     Tasks("tasks", "Tasks", IrlIcon.Task),
     Ranked("rewards", "Ranked", IrlIcon.Reward),
-    Settings("settings", "Settings", IrlIcon.Settings),
 }
+
+internal const val SETTINGS_ROUTE = "settings"
 
 private val LocalDockClearance = staticCompositionLocalOf { 0.dp }
 internal val LocalIrlSounds = staticCompositionLocalOf<IrlSounds?> { null }
+
+/** A full-screen moment (the rank forge) hides the dock and mascot so nothing sits above it. */
+internal val LocalFullScreenMoment = staticCompositionLocalOf<(Boolean) -> Unit> { {} }
 
 @Composable
 fun IrlApp(state: IrlUiState, onAction: (IrlAction) -> Unit) {
@@ -171,6 +176,8 @@ private fun MainNavigation(
         }
         return true
     }
+    val openSettings: () -> Unit = { nav.navigate(SETTINGS_ROUTE) { launchSingleTop = true } }
+    var fullScreenMoment by remember { mutableStateOf(false) }
     var handledTaskRequest by rememberSaveable { mutableIntStateOf(0) }
     var handledWidgetRequest by rememberSaveable { mutableIntStateOf(0) }
     val taskRequested = state.taskNavigationRequest > 0 && state.taskNavigationRequest != handledTaskRequest
@@ -202,7 +209,10 @@ private fun MainNavigation(
         else if (widgetRequested) handledWidgetRequest = state.widgetNavigationRequest
     })
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-        CompositionLocalProvider(LocalDockClearance provides (if (showTabs) 74.dp else 0.dp)) {
+        CompositionLocalProvider(
+            LocalDockClearance provides (if (showTabs) 92.dp else 0.dp),
+            LocalFullScreenMoment provides { active -> fullScreenMoment = active },
+        ) {
             Box(Modifier.fillMaxSize().then(backdrop?.takeIf { showTabs }?.capture() ?: Modifier)) {
                 IrlBackdrop {
                     NavHost(
@@ -236,11 +246,11 @@ private fun MainNavigation(
                                         homeLayout = header, onEntryCaptionDelivered = captionDelivered,
                                     )
                                 } else header({ Box(Modifier.size(48.dp)) }, {})
-                            }) { selectTab(Tab.Settings) }
+                            }) { openSettings() }
                         }
-                        composable(Tab.Tasks.route) { TasksScreen(currentState.tasks, dispatch) }
-                        composable(Tab.Ranked.route) { RewardsScreen(currentState, dispatch, celebration) }
-                        composable(Tab.Settings.route) {
+                        composable(Tab.Tasks.route) { TasksScreen(currentState.tasks, dispatch) { openSettings() } }
+                        composable(Tab.Ranked.route) { RewardsScreen(currentState, dispatch, celebration) { openSettings() } }
+                        composable(SETTINGS_ROUTE) {
                             SettingsScreen(
                                 currentState, dispatch, creatorSettings = currentExtension,
                                 onTutorial = { nav.navigate("tutorial") { launchSingleTop = true } },
@@ -254,7 +264,7 @@ private fun MainNavigation(
                 }
             }
         }
-        if (showTabs) {
+        if (showTabs && !fullScreenMoment) {
             val current = Tab.entries.firstOrNull { tab -> destination?.hierarchy?.any { it.route == tab.route } == true }
             FloatingTabs(current ?: Tab.Home, !motion, backdrop) { tab ->
                 if (selectTab(tab)) {
@@ -263,7 +273,7 @@ private fun MainNavigation(
                 }
             }
             if (current == Tab.Tasks || current == Tab.Ranked) {
-                Box(Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = 77.dp)) {
+                Box(Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = 100.dp)) {
                     MascotCompanion(current.route, currentState, sounds, celebration?.dialogueId.takeIf { current == Tab.Ranked }) {}
                 }
             }
@@ -287,12 +297,12 @@ private fun FloatingTabs(selected: Tab, reducedMotion: Boolean, backdrop: GlassB
     )
     val edge = Brush.verticalGradient(listOf(colors.highlight.copy(alpha = .74f), colors.rim.copy(alpha = .46f)))
     Box(
-        Modifier.widthIn(max = 430.dp).fillMaxWidth().padding(horizontal = 20.dp, vertical = 7.dp)
-            .shadow(7.dp, CircleShape).clip(CircleShape).border(1.dp, edge, CircleShape),
+        Modifier.widthIn(max = 470.dp).fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)
+            .shadow(9.dp, CircleShape).clip(CircleShape).border(1.dp, edge, CircleShape),
     ) {
         Box(Modifier.matchParentSize().then(rememberGlassRefraction(backdrop)))
         Box(Modifier.matchParentSize().background(colors.glass.copy(alpha = if (backdrop == null) 1f else .76f)))
-        BoxWithConstraints(Modifier.matchParentSize().padding(4.dp)) {
+        BoxWithConstraints(Modifier.matchParentSize().padding(5.dp)) {
             val cell = maxWidth / Tab.entries.size
             Box(
                 Modifier.offset { IntOffset((cell.toPx() * indicator.value).roundToInt(), 0) }
@@ -304,7 +314,7 @@ private fun FloatingTabs(selected: Tab, reducedMotion: Boolean, backdrop: GlassB
             }
         }
         Row(
-            Modifier.fillMaxWidth().padding(4.dp).selectableGroup(),
+            Modifier.fillMaxWidth().padding(5.dp).selectableGroup(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Tab.entries.forEach { tab ->
@@ -318,17 +328,17 @@ private fun FloatingTabs(selected: Tab, reducedMotion: Boolean, backdrop: GlassB
                 )
                 val ink = if (active) colors.accentText else colors.secondaryText
                 Box(
-                    Modifier.weight(1f).heightIn(min = 52.dp).clip(CircleShape)
+                    Modifier.weight(1f).heightIn(min = 64.dp).clip(CircleShape)
                         .selectable(active, interactions, LocalIndication.current, role = Role.Tab, onClick = { onSelect(tab) })
-                        .padding(vertical = 5.dp),
+                        .padding(vertical = 7.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Column(
                         Modifier.graphicsLayer { scaleX = scale.value; scaleY = scale.value },
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                        verticalArrangement = Arrangement.spacedBy(3.dp),
                     ) {
-                        IrlGlyph(tab.icon, ink, Modifier.size(19.dp))
+                        IrlGlyph(tab.icon, ink, Modifier.size(23.dp))
                         Text(tab.title, color = ink, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
                     }
                 }
@@ -344,18 +354,36 @@ internal fun Screen(
     headerTopPadding: Dp = 14.dp,
     content: LazyListScope.() -> Unit,
 ) {
-    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+    // The content is recorded without the header, so the header can refract what slides under it.
+    val backdrop = rememberGlassBackdrop()
+    var headerHeight by remember { mutableStateOf(0.dp) }
+    val density = LocalDensity.current
+    Box(Modifier.fillMaxSize()) {
+        Box(
+            Modifier.widthIn(max = 650.dp).fillMaxSize().align(Alignment.TopCenter)
+                .then(backdrop?.capture() ?: Modifier),
+        ) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize().testTag("irl-screen"),
+                state = state,
+                contentPadding = PaddingValues(
+                    start = 20.dp,
+                    top = headerTopPadding + headerHeight + if (header == null) 0.dp else 14.dp,
+                    end = 20.dp,
+                    bottom = 16.dp + LocalDockClearance.current,
+                ),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+                content = content,
+            )
+        }
         if (header != null) {
-            Box(Modifier.widthIn(max = 650.dp).fillMaxWidth().padding(horizontal = 20.dp).padding(top = headerTopPadding)) {
-                header()
+            Box(
+                Modifier.align(Alignment.TopCenter).widthIn(max = 650.dp).fillMaxWidth()
+                    .padding(horizontal = 20.dp).padding(top = headerTopPadding)
+                    .onSizeChanged { headerHeight = with(density) { it.height.toDp() } },
+            ) {
+                CompositionLocalProvider(LocalGlassBackdrop provides backdrop) { header() }
             }
         }
-        LazyColumn(
-            modifier = Modifier.widthIn(max = 650.dp).fillMaxWidth().weight(1f).testTag("irl-screen"),
-            state = state,
-            contentPadding = PaddingValues(start = 20.dp, top = 14.dp, end = 20.dp, bottom = 16.dp + LocalDockClearance.current),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-            content = content,
-        )
     }
 }

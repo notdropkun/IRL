@@ -46,13 +46,20 @@ class WidgetAndroidTest {
         }
     }
 
-    @Test fun androidOffersOneHomeScreenWidgetAndKeepsLegacyTaskRendering() {
+    @Test fun androidOffersThreeHomeScreenWidgetsAndKeepsLegacyTaskRendering() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = instrumentation.targetContext
         val registered = AppWidgetManager.getInstance(context).installedProviders
             .filter { it.provider.packageName == context.packageName }
             .map { it.provider.className }.toSet()
-        assertEquals(setOf(WeeklyWidgetProvider::class.java.name), registered)
+        assertEquals(
+            setOf(
+                WeeklyWidgetProvider::class.java.name,
+                DailyWidgetProvider::class.java.name,
+                TaskWidgetProvider::class.java.name,
+            ),
+            registered,
+        )
         instrumentation.runOnMainSync {
             val running = WidgetContent("Active task", "Read", taskId = "sample", deadline = System.currentTimeMillis() + 120_000)
             val view = IrlWidgets.render(context, running, openTasks = true, preview = true).apply(context, null)

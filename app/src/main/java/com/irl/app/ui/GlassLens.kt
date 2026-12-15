@@ -5,6 +5,7 @@ import android.graphics.RuntimeShader
 import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -21,6 +22,12 @@ import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalView
+
+/**
+ * The scrolling content of the current screen, recorded without the header. Header glass samples it
+ * so the bar refracts what passes beneath it instead of covering it with an opaque block.
+ */
+internal val LocalGlassBackdrop = compositionLocalOf<GlassBackdrop?> { null }
 
 /** The screen is recorded once as a display list. Glass consumers replay just their own clipped region. */
 internal class GlassBackdrop(val layer: GraphicsLayer) {

@@ -157,7 +157,7 @@ class IrlNavigationTest {
                 }
             }
         }
-        compose.onNodeWithText("Tasks").performClick()
+        tab("Tasks").performClick()
         compose.onNodeWithContentDescription("New task").performClick()
         compose.onNodeWithTag("task-title").performTextInput("Take a walk")
         compose.onNodeWithText("5 min").performClick()
@@ -212,8 +212,13 @@ class IrlNavigationTest {
         tab("Ranked").performClick()
         compose.onNodeWithText("Rank advanced").assertIsDisplayed()
         compose.onNodeWithText("Achievement unlocked").assertIsDisplayed()
-        compose.onNodeWithTag("irl-screen").performScrollToNode(hasText("Past achievements"))
+        compose.onNodeWithText("Past achievements").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Settings").performClick()
+        settingsControl("Ranks and unlocks").performClick()
+        compose.onNodeWithTag("irl-screen").performScrollToNode(hasText("Earlier unlocks"))
         compose.onNodeWithText("Earlier achievement").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.onNodeWithContentDescription("Back").performClick()
         tab("Home").performClick()
         tab("Ranked").performClick()
         compose.onNodeWithText("Rank advanced").assertDoesNotExist()
@@ -235,7 +240,7 @@ class IrlNavigationTest {
         }
         tab("Ranked").performClick()
         settingsControl("Bronze").assertIsDisplayed()
-        tab("Settings").performClick()
+        compose.onNodeWithContentDescription("Settings").performClick()
         settingsControl("Screen time").assertIsDisplayed()
         val light = backdropLuminance()
         settingsControl("Appearance").performClick()
@@ -299,7 +304,7 @@ class IrlNavigationTest {
     fun softGlassIsAvailableWithoutSpendingXp() {
         val actions = mutableListOf<IrlAction>()
         compose.setContent { IrlApp(launched) { actions += it } }
-        tab("Settings").performClick()
+        compose.onNodeWithContentDescription("Settings").performClick()
         settingsControl("Appearance").performClick()
         settingsControl("Glass finishes and icons", "Midnight Glass").performClick()
         settingsControl("Soft Glass").performClick()
@@ -330,7 +335,18 @@ class IrlNavigationTest {
 
     @Test
     fun homeOptionsShowTheClosedDayAndRotateAnOfflineIdea() {
-        val state = mutableStateOf(launched.copy(today = java.time.LocalDate.ofEpochDay(0)))
+        val today = java.time.LocalDate.ofEpochDay(0)
+        val state = mutableStateOf(
+            launched.copy(
+                today = today,
+                days = listOf(
+                    UiUsageDay(
+                        date = today.minusDays(1), totalMillis = 7_200_000L, eligibleMillis = 5_400_000L,
+                        complete = true, zoneId = java.time.ZoneId.systemDefault().id,
+                    ),
+                ),
+            ),
+        )
         compose.setContent {
             IrlApp(state.value) { action ->
                 if (action is IrlAction.Toggle) {
@@ -349,7 +365,7 @@ class IrlNavigationTest {
         settingsControl("IRL Moments").performClick()
         backAtTop()
         backAtTop()
-        settingsControl("Screen time unavailable for this day.").assertIsDisplayed()
+        settingsControl("2h of screen time").assertIsDisplayed()
         settingsControl("Read one page of a book you already have nearby.").assertIsDisplayed()
         settingsControl("Another idea").performClick()
         settingsControl("Take a short walk and look for something you haven’t noticed before.").assertIsDisplayed()

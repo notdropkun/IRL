@@ -1,6 +1,7 @@
 package com.irl.app.ui
 
 import android.content.Context
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -31,6 +32,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.LocalContext
@@ -267,7 +269,7 @@ internal fun MascotCompanion(
     if (homeLayout != null) {
         homeLayout({
             Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-                Box(Modifier.size(46.dp).glassSurface(irlColors, CircleShape), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(46.dp).clip(CircleShape).background(irlColors.mutedFill), contentAlignment = Alignment.Center) {
                     MascotButton(playback.pose, playback.isSpeaking, playback.gestureUntilMs,
                         0, onTap = tapMascot, size = 46)
                 }

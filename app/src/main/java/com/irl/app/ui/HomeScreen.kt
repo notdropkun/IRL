@@ -1,5 +1,7 @@
 package com.irl.app.ui
 
+import android.content.Context
+
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -16,6 +18,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -33,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -53,9 +57,15 @@ internal fun HomeScreen(
 ) {
     var creating by rememberSaveable { mutableStateOf(false) }
     var editingGoal by rememberSaveable { mutableStateOf(false) }
+    val context = LocalContext.current
+    val prefs = remember(context) {
+        context.getSharedPreferences(RECAP_DISMISSAL_PREFS, Context.MODE_PRIVATE)
+    }
+    var dismissedRecaps by remember {
+        mutableStateOf(prefs.getStringSet(RECAP_DISMISSAL_KEY, emptySet()).orEmpty())
+    }
     val settings = state.settings
     val day = state.days.firstOrNull { it.date == state.today }
-    val active = state.tasks.filter { it.status in ongoingStatuses }
     val recap = state.rewards.recaps.filter { it.valid }.maxByOrNull { it.weekStart }
     val week = remember(state.days, state.today) {
         val byDate = state.days.associateBy { it.date }
@@ -64,21 +74,19 @@ internal fun HomeScreen(
             date to byDate[date]
         }
     }
+    val daily = remember(state.days, state.tasks, state.rewards, settings) { dailyRecap(state) }
+    val recapDate = daily.date.toString()
+    val recapDismissed = recapDate in dismissedRecaps
 
     Screen(header = {
         mascot { button, caption ->
-            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text("irl.", color = irlColors.accentText, style = MaterialTheme.typography.headlineMedium)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        CircleButton(IrlIcon.Plus, "New task") { creating = true }
-                        button()
-                        CircleButton(IrlIcon.Settings, "Settings", onSettings)
-                    }
+            Column(Modifier.fillMaxWidth()) {
+                HeaderBar {
+                    Wordmark()
+                    Spacer(Modifier.weight(1f))
+                    QuickAddPill { creating = true }
+                    button()
+                    HeaderAction(IrlIcon.Settings, "Settings", onSettings)
                 }
                 caption()
             }
@@ -98,33 +106,12 @@ internal fun HomeScreen(
         item {
             WeekCard(week, if (settings.comparisonsEnabled) recap else null, settings.comparisonsEnabled)
         }
-        if (settings.dailyRecapEnabled) item(key = "daily_recap") {
-            DailyRecapCard(dailyRecap(state))
-        }
         if (settings.momentsEnabled) item(key = "moments") { MomentsCard(state.today) }
-        item {
-            GlassCard {
-                Text("Your tasks", style = MaterialTheme.typography.titleLarge, color = irlColors.primaryText)
-                val task = active.firstOrNull { it.status == UiTaskStatus.Active || it.status == UiTaskStatus.Elapsed }
-                    ?: active.firstOrNull { it.status == UiTaskStatus.Paused }
-                val motion = LocalIrlMotion.current
-                AnimatedContent(
-                    targetState = task,
-                    contentKey = { it?.id },
-                    transitionSpec = {
-                        (fadeIn(tween(if (motion) 180 else 0)) togetherWith fadeOut(tween(if (motion) 90 else 0))).using(null)
-                    },
-                    label = "Home task",
-                ) { activeTask ->
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (activeTask == null) {
-                            Text("Nothing in progress.", style = MaterialTheme.typography.bodyMedium, color = irlColors.secondaryText)
-                        } else {
-                            Text(activeTask.title, style = MaterialTheme.typography.titleMedium, color = irlColors.primaryText)
-                            TaskTiming(activeTask)
-                            IrlButton("Mark done", { onAction(IrlAction.CompleteTask(activeTask.id)) }, icon = IrlIcon.Check)
-                        }
-                    }
+        if (settings.dailyRecapEnabled && !recapDismissed && daily.hasNewData) {
+            item(key = "daily_recap_$recapDate") {
+                DailyRecapCard(daily) {
+                    dismissedRecaps = dismissedRecaps + recapDate
+                    prefs.edit().putStringSet(RECAP_DISMISSAL_KEY, dismissedRecaps).apply()
                 }
             }
         }

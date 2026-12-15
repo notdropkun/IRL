@@ -1,5 +1,12 @@
 package com.irl.app.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -7,12 +14,22 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import java.text.NumberFormat
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import kotlin.math.absoluteValue
+
+internal const val RECAP_DISMISSAL_PREFS = "daily_recap_dismissals"
+internal const val RECAP_DISMISSAL_KEY = "dismissed_dates"
 
 internal data class DailyRecap(
     val date: LocalDate,
@@ -21,7 +38,10 @@ internal data class DailyRecap(
     val completedTasks: Int,
     val week: UiWeeklyRecap?,
     val showComparisons: Boolean,
-)
+) {
+    /** A recap only earns space when yesterday left something real to summarise. */
+    val hasNewData: Boolean get() = day != null || completedTasks > 0
+}
 
 internal fun dailyRecap(state: IrlUiState, zone: ZoneId = ZoneId.systemDefault()): DailyRecap {
     val date = state.today.minusDays(1)
@@ -41,9 +61,21 @@ internal fun dailyRecap(state: IrlUiState, zone: ZoneId = ZoneId.systemDefault()
 }
 
 @Composable
-internal fun DailyRecapCard(recap: DailyRecap) {
+internal fun DailyRecapCard(recap: DailyRecap, onDismiss: (() -> Unit)? = null) {
     GlassCard {
-        SectionLabel("Daily recap")
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f)) { SectionLabel("Daily recap") }
+            if (onDismiss != null) {
+                Box(
+                    Modifier.size(34.dp).clip(CircleShape).background(irlColors.mutedFill)
+                        .clickable(role = Role.Button, onClick = onDismiss)
+                        .semantics { contentDescription = "Dismiss recap" },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    IrlGlyph(IrlIcon.Close, irlColors.secondaryText, Modifier.size(14.dp))
+                }
+            }
+        }
         Text(recap.date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)), style = MaterialTheme.typography.titleLarge)
         val day = recap.day
         Text(when {

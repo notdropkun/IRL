@@ -275,7 +275,7 @@ internal fun GlassCard(
 }
 
 @Composable
-private fun pressScale(interaction: MutableInteractionSource) = animateFloatAsState(
+internal fun pressScale(interaction: MutableInteractionSource) = animateFloatAsState(
     if (interaction.collectIsPressedAsState().value && LocalIrlMotion.current) .955f else 1f,
     if (LocalIrlMotion.current) spring(dampingRatio = .66f, stiffness = 580f) else snap(),
     label = "Press feedback",
@@ -354,7 +354,7 @@ internal fun PageTitle(title: String, description: String? = null, action: @Comp
     }
 }
 
-internal enum class IrlIcon { Home, Task, Reward, Settings, Plus, Back, Usage, Notification, Battery, Time, Arrow, Check, Spark, Expand, Collapse }
+internal enum class IrlIcon { Home, Task, Reward, Settings, Plus, Back, Usage, Notification, Battery, Time, Arrow, Check, Close, Spark, Expand, Collapse, Share }
 
 @Composable
 internal fun IrlGlyph(icon: IrlIcon, color: Color, modifier: Modifier = Modifier) {
@@ -422,7 +422,18 @@ internal fun IrlGlyph(icon: IrlIcon, color: Color, modifier: Modifier = Modifier
             IrlIcon.Expand -> chain(5f, 9f, 12f, 16f, 19f, 9f)
             IrlIcon.Collapse -> chain(5f, 15f, 12f, 8f, 19f, 15f)
             IrlIcon.Check -> chain(5f, 12f, 10f, 17f, 19f, 7f)
+            IrlIcon.Close -> {
+                segment(7f, 7f, 17f, 17f)
+                segment(17f, 7f, 7f, 17f)
+            }
             IrlIcon.Spark -> chain(12f, 2.5f, 14.5f, 9.5f, 21.5f, 12f, 14.5f, 14.5f, 12f, 21.5f, 9.5f, 14.5f, 2.5f, 12f, 9.5f, 9.5f, closed = true)
+            IrlIcon.Share -> {
+                drawCircle(color, unit * 2.1f, point(18f, 5.4f), style = outline)
+                drawCircle(color, unit * 2.1f, point(6f, 12f), style = outline)
+                drawCircle(color, unit * 2.1f, point(18f, 18.6f), style = outline)
+                segment(7.9f, 10.9f, 16.1f, 6.5f)
+                segment(7.9f, 13.1f, 16.1f, 17.5f)
+            }
         }
     }
 }

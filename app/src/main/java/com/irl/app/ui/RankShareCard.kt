@@ -115,23 +115,18 @@ private fun drawRankCard(rank: UiRankProgress, options: RankShareOptions): Bitma
             floatArrayOf(0f, 1f), Shader.TileMode.CLAMP)
     }
     canvas.drawCircle(centerX, 750f, 285f, halo)
-    val emblem = Path().apply {
-        moveTo(centerX, 525f)
-        lineTo(centerX + 198f, 630f)
-        lineTo(centerX + 165f, 850f)
-        lineTo(centerX, 972f)
-        lineTo(centerX - 165f, 850f)
-        lineTo(centerX - 198f, 630f)
-        close()
-    }
+    val shape = RankArt.shape(rank.tierName)
+    val emblem = shape.androidPaths(centerX, 750f, 420f)
     val gemFill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         shader = RadialGradient(centerX - 50f, 625f, 480f,
             intArrayOf(accent, 0xFF43545B.toInt()), floatArrayOf(0f, 1f), Shader.TileMode.CLAMP)
     }
-    canvas.drawPath(emblem, gemFill)
-    canvas.drawPath(emblem, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    emblem.forEach { canvas.drawPath(it, gemFill) }
+    val rim = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = 0xFFEAF5F0.toInt(); style = Paint.Style.STROKE; strokeWidth = 4f
-    })
+        strokeJoin = Paint.Join.ROUND
+    }
+    emblem.forEach { canvas.drawPath(it, rim) }
     drawText(canvas, rank.emblem, centerX, 770f, 66f, 0xFF182322.toInt(), bold = true)
 
     drawText(canvas, rank.tierName, centerX, 1130f, 96f, 0xFFF0F5F2.toInt(), bold = true)
