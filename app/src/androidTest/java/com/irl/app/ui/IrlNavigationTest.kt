@@ -371,6 +371,55 @@ class IrlNavigationTest {
         settingsControl("Take a short walk and look for something you haven’t noticed before.").assertIsDisplayed()
     }
 
+    @Test
+    fun homeChartTouchSelectsDailyStatAndRecapDismissalPersists() {
+        val prefs = ApplicationProvider.getApplicationContext<Context>()
+            .getSharedPreferences(RECAP_DISMISSAL_PREFS, Context.MODE_PRIVATE)
+        prefs.edit().clear().commit()
+        try {
+            val today = java.time.LocalDate.of(2026, 12, 10)
+            val yesterday = today.minusDays(1)
+            val state = launched.copy(
+                today = today,
+                settings = launched.settings.copy(dailyRecapEnabled = true),
+                permissions = UiPermissions(usageGranted = true, notificationsGranted = true),
+                days = listOf(
+                    UiUsageDay(today, 5_400_000L, 5_400_000L, complete = false, zoneId = java.time.ZoneId.systemDefault().id),
+                    UiUsageDay(yesterday, 3_600_000L, 3_600_000L, complete = true, zoneId = java.time.ZoneId.systemDefault().id),
+                ),
+            )
+            compose.setContent { IrlApp(state) {} }
+            compose.onNodeWithContentDescription("1h 30m").assertIsDisplayed()
+            val fullDay = yesterday.format(java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.FULL))
+            compose.onNodeWithTag("irl-screen").performScrollToNode(hasText("The last 7 days"))
+            compose.onNodeWithContentDescription("$fullDay, 1h").performClick()
+            compose.onNodeWithText("1h", substring = true).assertIsDisplayed()
+            compose.onNodeWithTag("irl-screen").performScrollToNode(hasText("Daily recap"))
+            compose.onNodeWithContentDescription("Dismiss recap").performClick()
+            compose.onNodeWithText("Daily recap").assertDoesNotExist()
+            compose.runOnIdle {
+                assertTrue(yesterday.toString() in prefs.getStringSet(RECAP_DISMISSAL_KEY, emptySet()).orEmpty())
+            }
+        } finally {
+            prefs.edit().clear().commit()
+        }
+    }
+
+    @Test
+    fun dockHasThreeTabsAndSettingsFaqExpands() {
+        compose.setContent { IrlApp(launched) {} }
+        tab("Home").assertIsDisplayed()
+        tab("Tasks").assertIsDisplayed()
+        tab("Ranked").assertIsDisplayed()
+        compose.onNode(hasText("Settings") and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab))
+            .assertDoesNotExist()
+        compose.onNodeWithContentDescription("Settings").performClick()
+        settingsControl("Ranks and unlocks").performClick()
+        settingsControl("What counts as screen time?").performClick()
+        compose.onNodeWithText("Only foreground time in apps you can actually see.", substring = true)
+            .performScrollTo().assertIsDisplayed()
+    }
+
     private fun backAtTop() {
         compose.onNodeWithTag("irl-screen").performScrollToIndex(0)
         compose.onNodeWithContentDescription("Back").performClick()

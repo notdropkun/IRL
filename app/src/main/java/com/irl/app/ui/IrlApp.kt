@@ -119,7 +119,10 @@ fun IrlApp(
             onAction(IrlAction.DismissMessage)
         }
     }
-    CompositionLocalProvider(LocalIrlSounds provides sounds) {
+    CompositionLocalProvider(
+        LocalIrlSounds provides sounds,
+        LocalHapticsEnabled provides state.settings.hapticsEnabled,
+    ) {
         IrlTheme(state.settings) {
             IrlBackdrop {
                 Column(
@@ -298,6 +301,7 @@ private fun FloatingTabs(selected: Tab, reducedMotion: Boolean, backdrop: GlassB
     val edge = Brush.verticalGradient(listOf(colors.highlight.copy(alpha = .74f), colors.rim.copy(alpha = .46f)))
     Box(
         Modifier.widthIn(max = 470.dp).fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)
+            .touchGlareAndElastic(colors.highlight)
             .shadow(9.dp, CircleShape).clip(CircleShape).border(1.dp, edge, CircleShape),
     ) {
         Box(Modifier.matchParentSize().then(rememberGlassRefraction(backdrop)))
@@ -358,10 +362,16 @@ internal fun Screen(
     val backdrop = rememberGlassBackdrop()
     var headerHeight by remember { mutableStateOf(0.dp) }
     val density = LocalDensity.current
+    val dockClearance = LocalDockClearance.current
     Box(Modifier.fillMaxSize()) {
         Box(
             Modifier.widthIn(max = 650.dp).fillMaxSize().align(Alignment.TopCenter)
-                .then(backdrop?.capture() ?: Modifier),
+                .then(backdrop?.capture() ?: Modifier)
+                .gradualEdgeFade(
+                    irlColors.background,
+                    topHeight = if (header == null) 0.dp else headerTopPadding + headerHeight * 0.55f,
+                    bottomHeight = dockClearance * 0.48f,
+                ),
         ) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize().testTag("irl-screen"),
@@ -370,7 +380,7 @@ internal fun Screen(
                     start = 20.dp,
                     top = headerTopPadding + headerHeight + if (header == null) 0.dp else 14.dp,
                     end = 20.dp,
-                    bottom = 16.dp + LocalDockClearance.current,
+                    bottom = 16.dp + dockClearance,
                 ),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
                 content = content,

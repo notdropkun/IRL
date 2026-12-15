@@ -2,16 +2,23 @@ package com.irl.app.ui
 
 import android.content.Context
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -27,6 +34,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -38,12 +46,16 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -107,11 +119,19 @@ internal fun HomeScreen(
             WeekCard(week, if (settings.comparisonsEnabled) recap else null, settings.comparisonsEnabled)
         }
         if (settings.momentsEnabled) item(key = "moments") { MomentsCard(state.today) }
-        if (settings.dailyRecapEnabled && !recapDismissed && daily.hasNewData) {
+        val showRecap = settings.dailyRecapEnabled && !recapDismissed && daily.hasNewData
+        if (settings.dailyRecapEnabled && daily.hasNewData) {
             item(key = "daily_recap_$recapDate") {
-                DailyRecapCard(daily) {
-                    dismissedRecaps = dismissedRecaps + recapDate
-                    prefs.edit().putStringSet(RECAP_DISMISSAL_KEY, dismissedRecaps).apply()
+                val motion = LocalIrlMotion.current
+                AnimatedVisibility(
+                    visible = showRecap,
+                    enter = if (motion) fadeIn(tween(220)) + expandVertically(tween(240)) else EnterTransition.None,
+                    exit = if (motion) fadeOut(tween(150)) + shrinkVertically(tween(180)) else ExitTransition.None,
+                ) {
+                    DailyRecapCard(daily) {
+                        dismissedRecaps = dismissedRecaps + recapDate
+                        prefs.edit().putStringSet(RECAP_DISMISSAL_KEY, dismissedRecaps).apply()
+                    }
                 }
             }
         }
@@ -185,7 +205,11 @@ private fun ScreenTimeCard(state: IrlUiState, day: UiUsageDay?, onPermission: ()
 @Composable
 private fun ScreenTimeFigure(day: UiUsageDay?, goalMinutes: Int, modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(day?.let { formatUsage(it.totalMillis) } ?: "—", style = MaterialTheme.typography.displayLarge, color = irlColors.heroInk)
+        SplitFlapTime(
+            text = day?.let { formatUsage(it.totalMillis) } ?: "—",
+            style = MaterialTheme.typography.displayLarge,
+            color = irlColors.heroInk,
+        )
         Text(
             "${formatUsage(goalMinutes * 60_000L)} daily goal",
             style = MaterialTheme.typography.bodyMedium,
@@ -227,7 +251,12 @@ private fun WeekCard(
     val available = week.mapNotNull { it.second }
     val scale = available.maxOfOrNull { it.totalMillis }?.coerceAtLeast(1L) ?: 1L
     val dateFormatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL)
+    val shortDateFormatter = DateTimeFormatter.ofPattern("EEE, MMM d")
     val letterFormatter = DateTimeFormatter.ofPattern("EEEEE")
+    val motion = LocalIrlMotion.current
+    val view = LocalView.current
+    val haptics = LocalHapticsEnabled.current
+    var selectedIndex by rememberSaveable { mutableStateOf<Int?>(null) }
     GlassCard {
         Text("The last 7 days", style = MaterialTheme.typography.titleLarge, color = irlColors.primaryText)
         if (available.isEmpty()) {
@@ -235,7 +264,12 @@ private fun WeekCard(
         } else {
             val total = available.sumOf { it.totalMillis }
             val complete = available.size == 7 && available.all { it.complete }
-            Text("${formatUsage(total)} ${if (complete) "total" else "recorded so far"}", style = MaterialTheme.typography.bodyMedium, color = irlColors.secondaryText)
+            CountUpMillisText(
+                targetMillis = total,
+                style = MaterialTheme.typography.bodyMedium,
+                color = irlColors.secondaryText,
+                format = { shown -> "${formatUsage(shown)} ${if (complete) "total" else "recorded so far"}" },
+            )
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 week.forEachIndexed { index, (date, usage) ->
                     val description = when {
@@ -243,29 +277,67 @@ private fun WeekCard(
                         !usage.complete -> "${formatUsage(usage.totalMillis)}, partial data"
                         else -> formatUsage(usage.totalMillis)
                     }
-                    val ratio = if (usage == null) 0f else usage.totalMillis.toFloat() / scale.toFloat()
+                    val targetRatio = if (usage == null) 0f else usage.totalMillis.toFloat() / scale.toFloat()
+                    val animatedRatio = remember(index) { Animatable(if (motion) 0f else targetRatio) }
+                    LaunchedEffect(targetRatio, motion) {
+                        if (!motion) {
+                            animatedRatio.snapTo(targetRatio)
+                        } else {
+                            delay(index * 36L)
+                            animatedRatio.animateTo(targetRatio, tween(340, easing = FastOutSlowInEasing))
+                        }
+                    }
+                    val isSelected = selectedIndex == index
                     Column(
-                        Modifier.weight(1f).clearAndSetSemantics {
-                            contentDescription = "${date.format(dateFormatter)}, $description"
-                        },
+                        Modifier.weight(1f)
+                            .clip(CircleShape)
+                            .clickable(role = Role.Button) {
+                                view.performLightClick(haptics)
+                                selectedIndex = if (isSelected) null else index
+                            }
+                            .clearAndSetSemantics {
+                                selected = isSelected
+                                contentDescription = "${date.format(dateFormatter)}, $description"
+                            },
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         Box(
-                            Modifier.fillMaxWidth(.7f).height(59.dp).clip(CircleShape).background(irlColors.mutedFill),
+                            Modifier.fillMaxWidth(.7f).height(59.dp).clip(CircleShape)
+                                .background(irlColors.mutedFill)
+                                .then(if (isSelected) Modifier.border(1.5.dp, irlColors.accentText, CircleShape) else Modifier),
                             contentAlignment = Alignment.BottomCenter,
                         ) {
                             if (usage != null) {
-                                val fill = if (index == week.lastIndex) irlColors.action else Sage
+                                val fill = if (index == week.lastIndex || isSelected) irlColors.action else Sage
+                                val ratio = if (motion) animatedRatio.value else targetRatio
                                 Box(
                                     Modifier.fillMaxWidth().height((59f * ratio).coerceIn(4f, 59f).dp)
                                         .clip(CircleShape).background(fill.copy(alpha = if (usage.complete) 1f else .55f)),
                                 )
                             }
                         }
-                        Text(date.format(letterFormatter), color = irlColors.secondaryText, style = MaterialTheme.typography.labelMedium)
+                        Text(
+                            date.format(letterFormatter),
+                            color = if (isSelected) irlColors.accentText else irlColors.secondaryText,
+                            style = MaterialTheme.typography.labelMedium,
+                        )
                     }
                 }
+            }
+            val selectedDay = selectedIndex?.let { week.getOrNull(it) }
+            if (selectedDay != null) {
+                val (date, usage) = selectedDay
+                val detail = when {
+                    usage == null -> "No data"
+                    !usage.complete -> "${formatUsage(usage.totalMillis)} · partial"
+                    else -> formatUsage(usage.totalMillis)
+                }
+                Text(
+                    "${date.format(shortDateFormatter)} · $detail",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = irlColors.accentText,
+                )
             }
         }
         if (comparisonsEnabled) {

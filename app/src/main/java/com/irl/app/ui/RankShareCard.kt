@@ -116,18 +116,18 @@ private fun drawRankCard(rank: UiRankProgress, options: RankShareOptions): Bitma
     }
     canvas.drawCircle(centerX, 750f, 285f, halo)
     val shape = RankArt.shape(rank.tierName)
-    val emblem = shape.androidPaths(centerX, 750f, 420f)
+    val emblem = shape.androidPaths(centerX, 750f, 430f)
     val gemFill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        shader = RadialGradient(centerX - 50f, 625f, 480f,
-            intArrayOf(accent, 0xFF43545B.toInt()), floatArrayOf(0f, 1f), Shader.TileMode.CLAMP)
+        shader = RadialGradient(centerX - 60f, 610f, 520f,
+            intArrayOf(0xFFFFFFFF.toInt(), accent, 0xFF283439.toInt()),
+            floatArrayOf(0f, .42f, 1f), Shader.TileMode.CLAMP)
     }
     emblem.forEach { canvas.drawPath(it, gemFill) }
     val rim = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = 0xFFEAF5F0.toInt(); style = Paint.Style.STROKE; strokeWidth = 4f
+        color = 0xFFEAF5F0.toInt(); style = Paint.Style.STROKE; strokeWidth = 5f
         strokeJoin = Paint.Join.ROUND
     }
     emblem.forEach { canvas.drawPath(it, rim) }
-    drawText(canvas, rank.emblem, centerX, 770f, 66f, 0xFF182322.toInt(), bold = true)
 
     drawText(canvas, rank.tierName, centerX, 1130f, 96f, 0xFFF0F5F2.toInt(), bold = true)
     drawText(canvas, "A PERSONAL MILESTONE", centerX, 1190f, 25f, 0xFFABC1BB.toInt(), letterSpacing = 4f)

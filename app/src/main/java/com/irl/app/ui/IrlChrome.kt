@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -25,6 +26,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -45,6 +47,7 @@ internal fun HeaderBar(modifier: Modifier = Modifier, content: @Composable RowSc
     val edge = Brush.verticalGradient(listOf(colors.highlight.copy(alpha = .74f), colors.rim.copy(alpha = .46f)))
     Box(
         modifier.fillMaxWidth().heightIn(min = 60.dp)
+            .touchGlareAndElastic(colors.highlight)
             .shadow(7.dp, shape).clip(shape).border(1.dp, edge, shape),
     ) {
         Box(Modifier.matchParentSize().then(rememberGlassRefraction(backdrop)))
@@ -76,14 +79,17 @@ internal fun QuickAddPill(label: String = "Tasks", onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val scale = pressScale(interaction)
     val sounds = LocalIrlSounds.current
+    val view = LocalView.current
+    val haptics = LocalHapticsEnabled.current
     Row(
-        Modifier.heightIn(min = 48.dp).graphicsLayer { scaleX = scale.value; scaleY = scale.value }
+        Modifier.height(48.dp).graphicsLayer { scaleX = scale.value; scaleY = scale.value }
             .glassSurface(irlColors, CircleShape)
             .clickable(
                 interactionSource = interaction,
                 indication = androidx.compose.foundation.LocalIndication.current,
                 role = Role.Button,
                 onClick = {
+                    view.performLightClick(haptics)
                     sounds?.play(IrlSoundCue.CONFIRM)
                     onClick()
                 },
@@ -98,19 +104,22 @@ internal fun QuickAddPill(label: String = "Tasks", onClick: () -> Unit) {
     }
 }
 
-/** Flat icon control for use inside [HeaderBar]; the bar already supplies the glass. */
+/** Flat icon control for use inside [HeaderBar]; matches the 48 dp header control diameter. */
 @Composable
 internal fun HeaderAction(icon: IrlIcon, description: String, onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val scale = pressScale(interaction)
     val sounds = LocalIrlSounds.current
+    val view = LocalView.current
+    val haptics = LocalHapticsEnabled.current
     Box(
-        Modifier.size(46.dp).graphicsLayer { scaleX = scale.value; scaleY = scale.value }.clip(CircleShape)
+        Modifier.size(48.dp).graphicsLayer { scaleX = scale.value; scaleY = scale.value }.clip(CircleShape)
             .clickable(
                 interactionSource = interaction,
                 indication = androidx.compose.foundation.LocalIndication.current,
                 role = Role.Button,
                 onClick = {
+                    view.performLightClick(haptics)
                     sounds?.play(IrlSoundCue.NAVIGATION)
                     onClick()
                 },

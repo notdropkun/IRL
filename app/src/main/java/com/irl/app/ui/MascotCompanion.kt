@@ -260,18 +260,21 @@ internal fun MascotCompanion(
             ) {
                 MascotButton(playback.pose, playback.isSpeaking, playback.gestureUntilMs,
                     current?.requestedAt?.hashCode() ?: 0, onTap = tapMascot.takeUnless { route == "home" })
-                Text(caption.ifBlank { lastCaption }, color = irlColors.primaryText,
+                BlurRevealText(
+                    text = caption.ifBlank { lastCaption },
+                    color = irlColors.primaryText,
                     style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.widthIn(max = 190.dp).semantics { liveRegion = LiveRegionMode.Polite })
+                    modifier = Modifier.widthIn(max = 190.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                )
             }
         }
     }
     if (homeLayout != null) {
         homeLayout({
             Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-                Box(Modifier.size(46.dp).clip(CircleShape).background(irlColors.mutedFill), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(48.dp).clip(CircleShape).background(irlColors.mutedFill), contentAlignment = Alignment.Center) {
                     MascotButton(playback.pose, playback.isSpeaking, playback.gestureUntilMs,
-                        0, onTap = tapMascot, size = 46)
+                        0, onTap = tapMascot, size = 48)
                 }
             }
         }, reaction)

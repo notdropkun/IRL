@@ -57,6 +57,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.activity.compose.LocalActivity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -150,6 +151,20 @@ private val Dark = IrlColors(
 private val Inter = FontFamily(
     Font(R.font.irl_inter, weight = FontWeight.Normal, variationSettings = FontVariation.Settings(FontVariation.weight(400))),
     Font(R.font.irl_inter, weight = FontWeight.SemiBold, variationSettings = FontVariation.Settings(FontVariation.weight(600))),
+)
+
+@OptIn(ExperimentalTextApi::class)
+internal val SpaceGroteskFont = FontFamily(
+    Font(R.font.irl_space_grotesk, weight = FontWeight.Medium, variationSettings = FontVariation.Settings(FontVariation.weight(500))),
+    Font(R.font.irl_space_grotesk, weight = FontWeight.SemiBold, variationSettings = FontVariation.Settings(FontVariation.weight(600))),
+    Font(R.font.irl_space_grotesk, weight = FontWeight.Bold, variationSettings = FontVariation.Settings(FontVariation.weight(700))),
+)
+
+@OptIn(ExperimentalTextApi::class)
+internal val ManropeFont = FontFamily(
+    Font(R.font.irl_manrope, weight = FontWeight.Normal, variationSettings = FontVariation.Settings(FontVariation.weight(400))),
+    Font(R.font.irl_manrope, weight = FontWeight.Medium, variationSettings = FontVariation.Settings(FontVariation.weight(500))),
+    Font(R.font.irl_manrope, weight = FontWeight.SemiBold, variationSettings = FontVariation.Settings(FontVariation.weight(600))),
 )
 
 private val IrlTypography = Typography(
@@ -299,11 +314,14 @@ internal fun IrlButton(
     val interaction = remember { MutableInteractionSource() }
     val scale = pressScale(interaction)
     val sounds = LocalIrlSounds.current
+    val view = LocalView.current
+    val haptics = LocalHapticsEnabled.current
     Row(
         modifier.heightIn(min = 48.dp).graphicsLayer { scaleX = scale.value; scaleY = scale.value }.clip(CircleShape)
             .background(if (filled && enabled) colors.action else colors.mutedFill)
             .clickable(interactionSource = interaction, indication = androidx.compose.foundation.LocalIndication.current,
                 enabled = enabled, role = Role.Button, onClick = {
+                    view.performLightClick(haptics)
                     sounds?.play(IrlSoundCue.CONFIRM)
                     onClick()
                 })

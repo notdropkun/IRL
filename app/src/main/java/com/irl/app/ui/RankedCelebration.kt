@@ -102,7 +102,9 @@ internal fun RankedCelebrationBanner(celebration: RankedCelebration?) {
     ) { earned ->
         if (earned != null) {
             Row(
-                Modifier.fillMaxWidth().padding(top = 14.dp).glassSurface(irlColors, elevation = 5.dp)
+                Modifier.fillMaxWidth().padding(top = 14.dp)
+                    .starBorderShimmer(irlColors.accentText)
+                    .glassSurface(irlColors, elevation = 5.dp)
                     .semantics { liveRegion = LiveRegionMode.Polite }.padding(12.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,

@@ -62,6 +62,7 @@ internal fun TasksScreen(tasks: List<UiTask>, onAction: (IrlAction) -> Unit, onS
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var previousOngoing by remember { mutableStateOf(ongoing) }
     var completion by remember { mutableStateOf<UiTask?>(null) }
+    var sparkTrigger by remember { mutableIntStateOf(0) }
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { previousOngoing = ongoing }
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { completion = null }
@@ -69,7 +70,10 @@ internal fun TasksScreen(tasks: List<UiTask>, onAction: (IrlAction) -> Unit, onS
         val ongoingIds = previousOngoing.mapTo(HashSet(), UiTask::id)
         previousOngoing = ongoing
         if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
-            history.firstOrNull { it.status == UiTaskStatus.Completed && it.id in ongoingIds }?.let { completion = it }
+            history.firstOrNull { it.status == UiTaskStatus.Completed && it.id in ongoingIds }?.let {
+                completion = it
+                sparkTrigger++
+            }
         }
     }
     LaunchedEffect(completion?.id) {
@@ -109,8 +113,11 @@ internal fun TasksScreen(tasks: List<UiTask>, onAction: (IrlAction) -> Unit, onS
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
-                            Box(Modifier.size(34.dp).background(irlColors.mutedFill, CircleShape), contentAlignment = Alignment.Center) {
-                                IrlGlyph(IrlIcon.Check, irlColors.accentText, Modifier.size(18.dp))
+                            Box(Modifier.size(38.dp), contentAlignment = Alignment.Center) {
+                                Box(Modifier.size(34.dp).background(irlColors.mutedFill, CircleShape), contentAlignment = Alignment.Center) {
+                                    IrlGlyph(IrlIcon.Check, irlColors.accentText, Modifier.size(18.dp))
+                                }
+                                ClickSparkBurst(sparkTrigger, irlColors.accentText, Modifier.size(38.dp))
                             }
                             Column {
                                 Text("Task complete", style = MaterialTheme.typography.labelLarge, color = irlColors.accentText)
@@ -140,7 +147,10 @@ internal fun TasksScreen(tasks: List<UiTask>, onAction: (IrlAction) -> Unit, onS
                         if (status == UiTaskStatus.Draft) {
                             IrlButton("Choose duration", { editingId = task.id; editorOpen = true }, filled = true, icon = IrlIcon.Time)
                         } else {
-                            IrlButton("Mark done", { onAction(IrlAction.CompleteTask(task.id)) }, filled = true, icon = IrlIcon.Check)
+                            IrlButton("Mark done", {
+                                sparkTrigger++
+                                onAction(IrlAction.CompleteTask(task.id))
+                            }, filled = true, icon = IrlIcon.Check)
                             if (status == UiTaskStatus.Active) IrlButton("Pause", { onAction(IrlAction.PauseTask(task.id)) })
                             if (status == UiTaskStatus.Paused) IrlButton("Resume", { onAction(IrlAction.ResumeTask(task.id)) })
                             IrlButton("Extend", { extendingId = task.id })

@@ -12,14 +12,18 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
 import androidx.test.core.app.ApplicationProvider
+import com.irl.app.data.RankRules
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
-/** Covers the approved Gravity Forge timeline, reduced motion and the pending reveal prompt. */
+/** Covers the approved Gravity Forge timeline, 8 silhouettes, 7 transitions, reduced motion and pending reveal. */
 class RankForgeTest {
     @get:Rule val compose = createComposeRule()
 
@@ -46,27 +50,58 @@ class RankForgeTest {
         compose.mainClock.advanceTimeBy(200)
         compose.onNodeWithText("Skip to the result").assertIsDisplayed()
         compose.onNodeWithText("Continue").assertDoesNotExist()
+        compose.onNodeWithText("Silver").assertIsDisplayed()
 
-        // 1.10–3.15 s: the old emblem softens and falls.
+        // 1.10–3.15 s: the old emblem softens and falls below viewport.
         compose.mainClock.advanceTimeBy(1_600)
         compose.onNodeWithText("The old one lets go").assertIsDisplayed()
 
-        // 3.15–6.35 s: the metal returns into the destination geometry and holds before plating.
-        compose.mainClock.advanceTimeBy(3_000)
+        // 3.15–6.35 s: the metal returns into destination geometry and holds for 1.50 s before plating.
+        compose.mainClock.advanceTimeBy(3_500)
+        compose.onNodeWithText("Gold").assertIsDisplayed()
         compose.onNodeWithText("Your rank moved. Nothing here changes your points.").assertIsDisplayed()
 
         // 7.75–8.60 s: light sweep, then the settled inspection pose with no hard cut.
-        compose.mainClock.advanceTimeBy(4_200)
-        compose.onNodeWithText("Drag to turn it. Pinch to look closer. Double tap to settle.").assertIsDisplayed()
+        compose.mainClock.advanceTimeBy(3_800)
+        compose.onNodeWithText("Drag to turn all around. Pinch or twist to inspect. Double tap to settle.").assertIsDisplayed()
         compose.onNodeWithText("Skip to the result").assertDoesNotExist()
         compose.onNodeWithContentDescription(
-            "Rank emblem, ${RankArt.shape("Gold").parts.size} piece silhouette",
+            "Rank emblem, ${RankArt.shape("Gold").parts.size} piece 3D silhouette",
         ).assertIsDisplayed()
 
+        // Manual 3D drag inspection works smoothly on the settled model.
+        compose.onNodeWithContentDescription(
+            "Rank emblem, ${RankArt.shape("Gold").parts.size} piece 3D silhouette",
+        ).performTouchInput { swipeLeft() }
+        compose.mainClock.advanceTimeBy(200)
+
         compose.onNodeWithText("Continue").performClick()
+        compose.mainClock.advanceTimeBy(400)
         compose.runOnIdle {
             assertEquals(1, seen)
             assertEquals(0, later)
+        }
+    }
+
+    @Test
+    fun allEightSilhouettesAndSevenAdjacentTransitionsRenderCleanly() {
+        val tiers = RankRules.tiers.map { it.name }
+        assertEquals(8, tiers.size)
+        assertEquals(8, tiers.map { RankArt.shape(it).parts }.distinct().size)
+        val active = mutableStateOf(RankReveal(tiers[0], tiers[1]))
+        compose.setContent {
+            IrlTheme(UiSettings(onboarded = true, reducedMotion = true, hapticsEnabled = false)) {
+                CompositionLocalProvider(LocalForgeSettings provides ForgeSettings(true, false)) {
+                    RankForge(active.value, onSeen = {}, onLater = {})
+                }
+            }
+        }
+        for (i in 0 until tiers.lastIndex) {
+            compose.runOnIdle { active.value = RankReveal(tiers[i], tiers[i + 1]) }
+            val expectedParts = RankArt.shape(tiers[i + 1]).parts.size
+            compose.onNodeWithText(tiers[i + 1]).assertIsDisplayed()
+            compose.onNodeWithContentDescription("Rank emblem, $expectedParts piece 3D silhouette")
+                .assertIsDisplayed()
         }
     }
 
@@ -80,7 +115,7 @@ class RankForgeTest {
                 }
             }
         }
-        compose.onNodeWithText("Drag to turn it. Pinch to look closer. Double tap to settle.").assertIsDisplayed()
+        compose.onNodeWithText("Drag to turn all around. Pinch or twist to inspect. Double tap to settle.").assertIsDisplayed()
         compose.onNodeWithText("Continue").performClick()
         compose.runOnIdle { assertEquals(1, seen) }
     }
@@ -133,6 +168,7 @@ class RankForgeTest {
             assertEquals("Silver", prefs.getString(FORGE_PENDING_KEY, null))
             assertEquals("Bronze", prefs.getString(FORGE_SEEN_KEY, null))
         }
+        assertTrue(FORGE_HOLD_END - FORGE_RETURN_END >= 1.5f)
     }
 
     private fun tab(name: String) =

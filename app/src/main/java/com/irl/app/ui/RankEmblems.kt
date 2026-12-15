@@ -1,5 +1,15 @@
 package com.irl.app.ui
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -7,13 +17,13 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.foundation.Canvas
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.math.min
+import kotlin.math.sin
 
 /**
  * The eight distinct rank silhouettes transcribed from the creator-approved gallery
@@ -169,19 +179,52 @@ private fun RankShape.composePaths(width: Float, height: Float): List<Path> {
 }
 
 @Composable
-internal fun RankEmblemArt(name: String, color: Long, modifier: Modifier = Modifier) {
+internal fun RankEmblemArt(name: String, color: Long, modifier: Modifier = Modifier, shimmer: Boolean = false) {
     val shape = RankArt.shape(name)
-    val base = Color(color)
+    val base = Color(shape.color)
+    val tint = Color(color)
+    val primary = lerp(base, tint, 0.25f)
+    val motion = LocalIrlMotion.current
+    val phase = if (shimmer && motion) {
+        val transition = rememberInfiniteTransition(label = "MetallicPaint")
+        val angle by transition.animateFloat(
+            initialValue = 0f,
+            targetValue = 6.283185f,
+            animationSpec = infiniteRepeatable(tween(4200, easing = LinearEasing), RepeatMode.Restart),
+            label = "MetallicPhase",
+        )
+        angle
+    } else 0.7f
+
     Canvas(modifier) {
         val paths = shape.composePaths(size.width, size.height)
+        val depth = size.minDimension * 0.045f
+        val sideColor = lerp(primary, Color.Black, 0.58f)
+        for (step in 3 downTo 1) {
+            translate(0f, depth * step / 3f) {
+                paths.forEach { drawPath(it, sideColor) }
+            }
+        }
+        val sweepX = 0.25f + 0.35f * cos(phase)
+        val sweepY = 0.2f + 0.25f * sin(phase)
         val metal = Brush.linearGradient(
-            listOf(lerp(base, Color.White, .55f), base, lerp(base, Color.Black, .38f)),
-            start = Offset(0f, 0f),
+            listOf(
+                lerp(primary, Color.White, 0.65f),
+                primary,
+                lerp(primary, Color.Black, 0.42f),
+                lerp(primary, Color.White, 0.32f),
+            ),
+            start = Offset(size.width * sweepX.coerceIn(0f, 0.6f), size.height * sweepY.coerceIn(0f, 0.4f)),
             end = Offset(size.width, size.height),
         )
         paths.forEach { drawPath(it, metal) }
-        val edge = Stroke(width = 1.1.dp.toPx(), join = StrokeJoin.Round)
-        paths.forEach { drawPath(it, Color.White.copy(alpha = .38f), style = edge) }
+        val bevel = Stroke(width = 1.4.dp.toPx(), join = StrokeJoin.Round)
+        val highlight = Brush.linearGradient(
+            listOf(Color.White.copy(alpha = 0.68f), lerp(primary, Color.Black, 0.35f)),
+            start = Offset.Zero,
+            end = Offset(size.width, size.height),
+        )
+        paths.forEach { drawPath(it, highlight, style = bevel) }
     }
 }
 

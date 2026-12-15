@@ -42,6 +42,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -141,8 +142,10 @@ internal fun SettingsScreen(
                         item {
                             GlassCard(spacing = 0.dp) {
                                 listOf(SettingsPanel.Monitoring, SettingsPanel.Notifications, SettingsPanel.Home, SettingsPanel.Appearance, SettingsPanel.Ranks)
-                                    .forEach { destination ->
-                                        SettingLink(destination.title, destination.summary, destination.icon) { panel = destination }
+                                    .forEachIndexed { index, destination ->
+                                        AnimatedListEntry(index) {
+                                            SettingLink(destination.title, destination.summary, destination.icon) { panel = destination }
+                                        }
                                     }
                             }
                         }
@@ -155,8 +158,10 @@ internal fun SettingsScreen(
                                     SettingLink("Replay tutorial", "A quick tour of IRL", IrlIcon.Time, onClick = onTutorial)
                                 }
                                 listOf(SettingsPanel.Android, SettingsPanel.Privacy, SettingsPanel.About)
-                                    .forEach { destination ->
-                                        SettingLink(destination.title, destination.summary, destination.icon) { panel = destination }
+                                    .forEachIndexed { index, destination ->
+                                        AnimatedListEntry(index + 5) {
+                                            SettingLink(destination.title, destination.summary, destination.icon) { panel = destination }
+                                        }
                                     }
                             }
                         }
@@ -519,8 +524,11 @@ private data class CosmeticOption(val label: String, val toggle: UiToggle, val c
 @Composable
 internal fun ToggleRow(title: String, subtitle: String?, checked: Boolean, onChange: (Boolean) -> Unit) {
     val sounds = LocalIrlSounds.current
+    val view = LocalView.current
+    val haptics = LocalHapticsEnabled.current
     Row(
         Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(value = checked, role = Role.Switch, onValueChange = { value ->
+            view.performLightClick(haptics)
             sounds?.play(IrlSoundCue.TOGGLE)
             onChange(value)
         })
@@ -546,8 +554,15 @@ internal fun SettingLink(
         false -> IrlIcon.Expand
         null -> IrlIcon.Arrow
     }
+    val view = LocalView.current
+    val haptics = LocalHapticsEnabled.current
+    val sounds = LocalIrlSounds.current
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 54.dp).clickable(role = Role.Button, onClick = onClick)
+        Modifier.fillMaxWidth().heightIn(min = 54.dp).clickable(role = Role.Button, onClick = {
+            view.performLightClick(haptics)
+            sounds?.play(IrlSoundCue.NAVIGATION)
+            onClick()
+        })
             .semantics {
                 if (expanded != null) stateDescription = if (expanded) "Expanded" else "Collapsed"
             }
@@ -618,28 +633,32 @@ private fun FaqCard() {
     GlassCard {
         SectionLabel("Questions")
         frequentQuestions.forEachIndexed { index, faq ->
-            Row(
-                Modifier.fillMaxWidth().clickable(role = Role.Button) {
-                    open = if (open == index) null else index
-                }.padding(vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Text(faq.question, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                IrlGlyph(
-                    if (open == index) IrlIcon.Collapse else IrlIcon.Expand,
-                    irlColors.accentText, Modifier.size(17.dp),
-                )
-            }
-            AnimatedVisibility(
-                visible = open == index,
-                enter = if (motion) fadeIn(tween(140)) + expandVertically(tween(180)) else EnterTransition.None,
-                exit = if (motion) fadeOut(tween(100)) + shrinkVertically(tween(150)) else ExitTransition.None,
-            ) {
-                Text(
-                    faq.answer, style = MaterialTheme.typography.bodyMedium,
-                    color = irlColors.secondaryText, modifier = Modifier.padding(bottom = 10.dp),
-                )
+            AnimatedListEntry(index) {
+                Column {
+                    Row(
+                        Modifier.fillMaxWidth().clickable(role = Role.Button) {
+                            open = if (open == index) null else index
+                        }.padding(vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Text(faq.question, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                        IrlGlyph(
+                            if (open == index) IrlIcon.Collapse else IrlIcon.Expand,
+                            irlColors.accentText, Modifier.size(17.dp),
+                        )
+                    }
+                    AnimatedVisibility(
+                        visible = open == index,
+                        enter = if (motion) fadeIn(tween(140)) + expandVertically(tween(180)) else EnterTransition.None,
+                        exit = if (motion) fadeOut(tween(100)) + shrinkVertically(tween(150)) else ExitTransition.None,
+                    ) {
+                        Text(
+                            faq.answer, style = MaterialTheme.typography.bodyMedium,
+                            color = irlColors.secondaryText, modifier = Modifier.padding(bottom = 10.dp),
+                        )
+                    }
+                }
             }
         }
     }

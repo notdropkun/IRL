@@ -45,6 +45,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -163,9 +165,10 @@ internal fun RewardsScreen(
                             style = MaterialTheme.typography.bodySmall, color = irlColors.secondaryText,
                         )
                     }
-                    Text(
-                        NumberFormat.getIntegerInstance().format(rewards.balance),
+                    CountUpText(
+                        target = rewards.balance,
                         style = MaterialTheme.typography.titleMedium,
+                        format = { NumberFormat.getIntegerInstance().format(it) },
                     )
                 }
                 if (rewards.cosmetics.any { it.unlocked }) {
@@ -275,11 +278,13 @@ private fun RankCard(rank: UiRankProgress, onShare: () -> Unit, onInspect: () ->
     val motion = LocalIrlMotion.current
     val animatedProgress by animateFloatAsState(progress, if (motion) spring() else snap(), label = "Rank progress")
     Box(
-        Modifier.fillMaxWidth().glassSurface(
-            colors,
-            elevation = 5.dp,
-            fill = Brush.linearGradient(listOf(colors.heroStart, colors.heroEnd)),
-        ),
+        Modifier.fillMaxWidth()
+            .holoBentoSurface(Color(rank.tierColor))
+            .glassSurface(
+                colors,
+                elevation = 5.dp,
+                fill = Brush.linearGradient(listOf(colors.heroStart, colors.heroEnd)),
+            ),
     ) {
         Column(
             Modifier.padding(start = 22.dp, end = 22.dp, top = 22.dp, bottom = 22.dp),
@@ -307,7 +312,12 @@ private fun RankCard(rank: UiRankProgress, onShare: () -> Unit, onInspect: () ->
                 Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text("Your rank", style = MaterialTheme.typography.labelLarge, color = colors.heroSecondary)
                     Text(rank.tierName, style = MaterialTheme.typography.headlineMedium, color = colors.heroInk)
-                    Text("${rank.points} qualification points", style = MaterialTheme.typography.bodyMedium, color = colors.heroSecondary)
+                    CountUpText(
+                        target = rank.points,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.heroSecondary,
+                        format = { "$it qualification points" },
+                    )
                 }
             }
             androidx.compose.material3.LinearProgressIndicator(
@@ -334,10 +344,13 @@ private fun RankCard(rank: UiRankProgress, onShare: () -> Unit, onInspect: () ->
 @Composable
 private fun ShareChip(onClick: () -> Unit) {
     val sounds = LocalIrlSounds.current
+    val view = LocalView.current
+    val haptics = LocalHapticsEnabled.current
     Box(
         Modifier.size(38.dp).clip(RoundedCornerShape(13.dp))
             .background(irlColors.accentText.copy(alpha = .14f))
             .clickable(role = Role.Button, onClick = {
+                view.performLightClick(haptics)
                 sounds?.play(IrlSoundCue.CONFIRM)
                 onClick()
             })
@@ -350,13 +363,11 @@ private fun ShareChip(onClick: () -> Unit) {
 
 @Composable
 internal fun RankEmblem(name: String, label: String, color: Long, diameter: Dp = 66.dp) {
-    val outlineColor = irlColors.accentText
     Box(
         Modifier.size(diameter).clip(CircleShape).background(irlColors.mutedFill),
         contentAlignment = Alignment.Center,
     ) {
-        RankEmblemArt(name, color, Modifier.size(diameter * (50f / 66)))
-        Text(label, style = MaterialTheme.typography.labelSmall, color = androidx.compose.ui.graphics.Color(0xFF152522))
+        RankEmblemArt(name, color, Modifier.size(diameter * (52f / 66)), shimmer = diameter >= 60.dp)
     }
 }
 
