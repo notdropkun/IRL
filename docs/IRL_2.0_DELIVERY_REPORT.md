@@ -3,7 +3,7 @@
 ## 1. Delivery Metadata (Pending Physical Verification & Creator Acceptance)
 
 - **APK filename:** `artifacts/IRL-2.0-Creator.apk` (`5,968,058` bytes / `5.69 MB`, built with `-PirlOptimizedCreator=true`, R8-minified + resource-shrunk, debug-signed for in-place upgrade over previous Creator APKs)
-- **Full SHA-256:** `E0A99257F4708011C81C208ACC3153A44337598D2F807F722E2CDFF04780DE68`
+- **Full SHA-256:** `4D97AD295C22C0E5ADF98DB18FBD8F35950E4651D42BC0969C104FFA8A3F642E`
 - **Source checkpoint & rollback path:**
   - `.scratch/premium-recovery-git` latest commit + prior baseline `be561a7` (plus earlier checkpoints `d7282f6`, `0e64767`, `f8eea9b`).
   - Rollback APK preserved: `artifacts/IRL-2.0-Mascot-Creator.apk`.
@@ -25,8 +25,8 @@
    - Applied transparent system bar styles via `enableEdgeToEdge`, removed duplicate inner backdrop layers, restored 4 separate floating liquid glass chips (`irl.`, `+ Tasks`, Rio, Settings), and wired **Lunar Glass V2** continuous drag selection in `FloatingTabs` (verified by both `IrlNavigationTest.dockLensDragsContinuouslyToSwitchTabs` and `adb` swipe transitions `03-home-glass-silver.png` -> `04-after-dock-drag-tasks.png`).
 4. **Home 7-Day Graph (`HomeScreen.kt`)**
    - Fixed equal-height bar illusion when history is missing by separating unavailable days (`3.dp` dashed tick), measured `0m` (`5.dp` hollow pill), and proportional usage bars scaled against `max(maxUsage, goalMillis)`.
-5. **Metallic Paint Emblems, Ranked Centerpiece & Minimal Share (`RankEmblems.kt`, `RankForge.kt`, `RewardsScreen.kt`, `RankShareCard.kt`)**
-   - Upgraded multi-stop metallic gradients across all 8 preserved silhouettes (`07-settings-testing.png`), preserved Gravity Forge V8 `8.60s` choreography (`RankForgeTest`), centered the Ranked emblem centerpiece without verbose card clutter or trailing `0`-point progress-bar dots (`05-ranked-hero-progress.png`), and simplified Share to `1080×1080` Square default + `1080×1920` Story without stat toggles (`06-share-square.png`).
+5. **Metallic Paint Emblems, Gravity Forge V8 & Minimal Share (`RankEmblems.kt`, `RankForge.kt`, `RewardsScreen.kt`, `RankShareCard.kt`)**
+   - Upgraded multi-stop metallic gradients across all 8 preserved silhouettes (`07-settings-testing.png`), implemented AGSL `METALLIC_PAINT_FACE_SHADER` + C¹-smooth 18-anchor `smin` `METALLIC_LIQUID_FORGE_SHADER` for cohesive molten gravity melt (`1.10–3.15 s`) and source-metal bottom-up reconstruction (`3.15–4.85 s`), replaced circular coat overlays with silhouette edge-first inward stroking (`6.35–7.75 s`), confined the final light sweep strictly inside `clipPath(silhouette)` (`7.75–8.60 s`), removed premature/intermediate copy in favor of a BlurText final rank-name reveal (`forge-bronze-silver.mp4`, `forge-7pairs.txt` 7/7 pairs on `IRL_API_34`, `RankForgeTest`), centered the Ranked emblem centerpiece without trailing `0`-point progress-bar dots (`05-ranked-hero-progress.png`), and simplified Share to `1080×1080` Square default + `1080×1920` Story without stat toggles (`06-share-square.png`).
 6. **Rio Identity, Anchored Speech Bubbles, Startup, 4 Movements & Tinted Interests (`RetroRobot.kt`, `MascotCompanion.kt`, `IrlTutorial.kt`)**
    - Named mascot **Rio** using the original `RetroRobot` Canvas art (`01-onboarding-rio.png`), anchored pointed bubbles cleanly (`01`, `02`, `03`), fixed cold-start `StartupRevealOverlay` readiness handoff (`snapshotFlow { currentReady }.first { it }` verified on `TECNO_LH8n` + `startupOverlayExitsWhenReadyArrivesAfterInitialComposition`), added name-field focus gaze, 4 non-repeating onboarding movements (`SkySweep`, `OrbitalLoop`, `Peekaboo`, `HappyBounce`), and `"Make time for life."` 6 individually tinted transparent liquid glass tiles persisted locally (`02-onboarding-interests.png`).
 7. **Widgets & `Settings → Testing` (`IrlWidgetContent.kt`, `IrlWidgets.kt`, `SettingsScreen.kt`, `CreatorTools.kt`)**

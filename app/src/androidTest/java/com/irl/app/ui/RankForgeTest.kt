@@ -50,20 +50,24 @@ class RankForgeTest {
         compose.mainClock.advanceTimeBy(200)
         compose.onNodeWithText("Skip to the result").assertIsDisplayed()
         compose.onNodeWithText("Continue").assertDoesNotExist()
-        compose.onNodeWithText("Silver").assertIsDisplayed()
+        compose.onNodeWithText("Silver").assertDoesNotExist()
+        compose.onNodeWithText("Gold").assertDoesNotExist()
 
-        // 1.10–3.15 s: the old emblem softens and falls below viewport.
+        // 1.10–3.15 s: melt stage keeps zero intermediate titles or explanatory captions.
         compose.mainClock.advanceTimeBy(1_600)
-        compose.onNodeWithText("The old one lets go").assertIsDisplayed()
+        compose.onNodeWithText("The old one lets go").assertDoesNotExist()
+        compose.onNodeWithText("Your rank moved. Nothing here changes your points.").assertDoesNotExist()
+        compose.onNodeWithText("Gold").assertDoesNotExist()
 
-        // 3.15–6.35 s: the metal returns into destination geometry and holds for 1.50 s before plating.
+        // 3.15–6.35 s: reconstruction + 1.50 s source-metal hold never reveals destination rank name prematurely.
         compose.mainClock.advanceTimeBy(3_500)
-        compose.onNodeWithText("Gold").assertIsDisplayed()
-        compose.onNodeWithText("Your rank moved. Nothing here changes your points.").assertIsDisplayed()
+        compose.onNodeWithText("Gold").assertDoesNotExist()
+        compose.onNodeWithText("Your rank moved. Nothing here changes your points.").assertDoesNotExist()
 
-        // 7.75–8.60 s: light sweep, then the settled inspection pose with no hard cut.
+        // 7.75–8.60 s: sweep + BlurText final reveal displays ONLY destination rank name and settles cleanly.
         compose.mainClock.advanceTimeBy(3_800)
-        compose.onNodeWithText("Drag to turn all around. Pinch or twist to inspect. Double tap to settle.").assertIsDisplayed()
+        compose.onNodeWithText("Gold").assertIsDisplayed()
+        compose.onNodeWithText("Drag to turn all around. Pinch or twist to inspect. Double tap to settle.").assertDoesNotExist()
         compose.onNodeWithText("Skip to the result").assertDoesNotExist()
         compose.onNodeWithContentDescription(
             "Rank emblem, ${RankArt.shape("Gold").parts.size} piece 3D silhouette",
@@ -115,7 +119,7 @@ class RankForgeTest {
                 }
             }
         }
-        compose.onNodeWithText("Drag to turn all around. Pinch or twist to inspect. Double tap to settle.").assertIsDisplayed()
+        compose.onNodeWithText("Silver").assertIsDisplayed()
         compose.onNodeWithText("Continue").performClick()
         compose.runOnIdle { assertEquals(1, seen) }
     }

@@ -2,7 +2,7 @@
 
 Measured on **2026-12-16** on the latest polish pass on top of commit `be561a7`.
 Emulator: `emulator-5554` (`IRL_API_34`, Android 14, `720x1600` density 2.0).
-Delivered APK: `artifacts/IRL-2.0-Creator.apk` (`5,968,058` bytes, `SHA-256: E0A99257F4708011C81C208ACC3153A44337598D2F807F722E2CDFF04780DE68`, `-PirlOptimizedCreator=true`).
+Delivered APK: `artifacts/IRL-2.0-Creator.apk` (`5,968,058` bytes, `SHA-256: 4D97AD295C22C0E5ADF98DB18FBD8F35950E4651D42BC0969C104FFA8A3F642E`, `-PirlOptimizedCreator=true`).
 
 ## Build & Automated Test Commands (Verified After Last Edit)
 - `.\gradlew.bat :app:testDebugUnitTest :app:lintDebug "-Dlint.use.fir.uast=false" --init-script .scratch\premium-lint.init.gradle :app:connectedDebugAndroidTest` -> **PASSED** (`BUILD SUCCESSFUL`).
@@ -26,7 +26,7 @@ Delivered APK: `artifacts/IRL-2.0-Creator.apk` (`5,968,058` bytes, `SHA-256: E0A
 | **Edge-to-Edge & Individual Floating Header** | **PASS (Emulator + Automated)** | Transparent status bar matching dark radial backdrop; 4 separate floating chips (`irl.`, `+ Tasks`, Rio, Settings) visible in `03-home-glass-silver.png`. |
 | **Draggable Liquid Glass Dock Lens** | **PASS (Emulator + Automated)** | Continuous touch drag tested in `IrlNavigationTest.dockLensDragsContinuouslyToSwitchTabs` (`43/43`) and live `adb shell input swipe` switching Home -> Tasks (`03-home-glass-silver.png` -> `04-after-dock-drag-tasks.png`). |
 | **Home 7-Day Chart Accuracy** | **PASS (Automated + Emulator)** | Unit/instrumentation coverage + distinct dashed missing-day vs measured states in `HomeScreen.kt` / `03-home-glass-silver.png`. |
-| **Metallic Paint Ranks, Forge V8 & Share** | **PASS (Emulator + Automated)** | `RankForgeTest` (`5/5`), all 8 metallic shaders inspected in `07-settings-testing.png`, centered Bronze hero without trailing progress dot (`05-ranked-hero-progress.png`), `1080×1080` default + `1080×1920` Story without stat toggles (`06-share-square.png`, `rankShareUsesMinimalSquareDefaultAndStoryOption`). |
+| **Metallic Paint Ranks, Forge V8 & Share** | **PASS (Emulator + Automated)** | `RankForgeTest` (`5/5`), full `forge-bronze-silver.mp4` + all 7 transitions (`forge-7pairs.txt`, `forge-pair-2..7.png`) verified on `IRL_API_34`, centered Bronze hero without trailing progress dot (`05-ranked-hero-progress.png`), `1080×1080` default + `1080×1920` Story without stat toggles (`06-share-square.png`, `rankShareUsesMinimalSquareDefaultAndStoryOption`). |
 | **Rio, Anchored Bubbles & Tinted Interests** | **PASS (Emulator + Automated)** | Pointed speech bubbles anchored directly to Rio in `01-onboarding-rio.png`, `02-onboarding-interests.png`, and `03-home-glass-silver.png`; 6 individually tinted transparent tiles verified in `02-onboarding-interests.png` & `onboardingShowsSixTintedInterestsAfterNameStep`; 4 movement patterns + reactive name gaze verified in code & unit/UI flow. |
 | **Widgets (`Tasks`, `Screen time today`, Hidden `Weekly`)** | **PASS (Automated + Picker Emulator)** | `WidgetContentTest` (JVM) + `WidgetAndroidTest` (`2/2` excl. crash, action completion & 3-provider legacy compatibility); Launcher3 picker confirms `IRL · 2 widgets` (`08-widgets-picker.png`). Home-screen wallpaper readability of placed widgets on Launcher remains pending physical session `P04`. |
 | **Simplified `Settings → Testing`** | **PASS (Emulator + Automated)** | Isolated interactive test controls confirmed in `07-settings-testing.png` and `settingsRouteAwarenessAndImagesToIndependentPreferences`. |
