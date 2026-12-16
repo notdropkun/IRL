@@ -272,9 +272,11 @@ class IrlNavigationTest {
         settingsControl("Task follow-up delay").performClick()
         compose.onNodeWithText("20m").performClick()
         compose.onNodeWithText("Save").performScrollTo().performClick()
-        backAtTop()
-        settingsControl("Testing").performClick()
-        settingsControl("Test settings extension").assertIsDisplayed()
+        if (com.irl.app.BuildConfig.CREATOR_EDITION) {
+            backAtTop()
+            settingsControl("Testing").performClick()
+            settingsControl("Test settings extension").assertIsDisplayed()
+        }
 
         compose.runOnIdle {
             assertEquals(

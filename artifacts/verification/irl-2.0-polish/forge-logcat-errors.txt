@@ -1,3 +1,5 @@
 ﻿--------- beginning of main
-12-16 07:11:20.386  7762  7788 E OpenGLRenderer: Unable to match the desired swap behavior.
-12-16 07:11:20.439   392   504 E PersistableBundle: Failed at frameworks/native/libs/binder/PersistableBundle.cpp:160 (erase)
+12-16 09:04:49.279 11798 11821 E OpenGLRenderer: Unable to match the desired swap behavior.
+12-16 09:04:49.391   385   480 E PersistableBundle: Failed at frameworks/native/libs/binder/PersistableBundle.cpp:160 (erase)
+12-16 09:05:11.097 11798 11821 E OpenGLRenderer: Unable to match the desired swap behavior.
+12-16 09:05:11.161   385   480 E PersistableBundle: Failed at frameworks/native/libs/binder/PersistableBundle.cpp:160 (erase)

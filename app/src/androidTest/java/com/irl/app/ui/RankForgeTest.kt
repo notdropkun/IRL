@@ -36,6 +36,14 @@ class RankForgeTest {
     }
 
     @Test
+    fun forgeShadersCompileOnApi33Plus() {
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            android.graphics.RuntimeShader(METALLIC_PAINT_FACE_SHADER)
+            android.graphics.RuntimeShader(METALLIC_LIQUID_FORGE_SHADER)
+        }
+    }
+
+    @Test
     fun forgeFollowsTheApprovedTimelineAndSettlesIntoInspection() {
         var seen = 0
         var later = 0

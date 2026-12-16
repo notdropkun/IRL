@@ -55,6 +55,51 @@ android {
     buildFeatures {
         buildConfig = true
         compose = true
+        resValues = true
+    }
+
+    flavorDimensions += "edition"
+    productFlavors {
+        create("consumer") {
+            dimension = "edition"
+            buildConfigField("boolean", "CREATOR_EDITION", "false")
+            resValue("string", "app_name", "IRL")
+        }
+        create("creator") {
+            dimension = "edition"
+            applicationIdSuffix = ".creator"
+            buildConfigField("boolean", "CREATOR_EDITION", "true")
+            resValue("string", "app_name", "IRL Creator")
+            signingConfig = signingConfigs.getByName("debug")
+        }
+    }
+
+    val releaseStorePath = providers.gradleProperty("irlReleaseStoreFile")
+        .orElse(providers.environmentVariable("IRL_RELEASE_STORE_FILE"))
+        .orNull
+    val releaseStoreFile = releaseStorePath?.let { file(it) }?.takeIf { it.isFile }
+    val releaseStorePassword = providers.gradleProperty("irlReleaseStorePassword")
+        .orElse(providers.environmentVariable("IRL_RELEASE_STORE_PASSWORD"))
+        .orNull
+    val releaseKeyAlias = providers.gradleProperty("irlReleaseKeyAlias")
+        .orElse(providers.environmentVariable("IRL_RELEASE_KEY_ALIAS"))
+        .orNull
+    val releaseKeyPassword = providers.gradleProperty("irlReleaseKeyPassword")
+        .orElse(providers.environmentVariable("IRL_RELEASE_KEY_PASSWORD"))
+        .orNull
+    val hasReleaseSigning = releaseStoreFile != null &&
+        !releaseStorePassword.isNullOrEmpty() &&
+        !releaseKeyAlias.isNullOrEmpty() &&
+        !releaseKeyPassword.isNullOrEmpty()
+    if (hasReleaseSigning) {
+        signingConfigs {
+            create("release") {
+                storeFile = releaseStoreFile
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
     }
 
     compileOptions {
@@ -72,9 +117,11 @@ android {
             }
         }
         release {
+            isDebuggable = false
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
 }

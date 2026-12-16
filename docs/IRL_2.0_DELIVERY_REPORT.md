@@ -2,8 +2,8 @@
 
 ## 1. Delivery Metadata (Pending Physical Verification & Creator Acceptance)
 
-- **APK filename:** `artifacts/IRL-2.0-Creator.apk` (`5,968,058` bytes / `5.69 MB`, built with `-PirlOptimizedCreator=true`, R8-minified + resource-shrunk, debug-signed for in-place upgrade over previous Creator APKs)
-- **Full SHA-256:** `4D97AD295C22C0E5ADF98DB18FBD8F35950E4651D42BC0969C104FFA8A3F642E`
+- **APK filename:** `artifacts/IRL-2.0-Creator.apk` (`5,984,514` bytes / `5.71 MB`, built with `-PirlOptimizedCreator=true`, R8-minified + resource-shrunk, debug-signed for in-place upgrade over previous Creator APKs)
+- **Full SHA-256:** `AAEA0609A69CAF9220FA19A4F99AAD633824B2BF909ED4003D7C3BE1EBFBBA31`
 - **Source checkpoint & rollback path:**
   - `.scratch/premium-recovery-git` latest commit + prior baseline `be561a7` (plus earlier checkpoints `d7282f6`, `0e64767`, `f8eea9b`).
   - Rollback APK preserved: `artifacts/IRL-2.0-Mascot-Creator.apk`.
@@ -46,8 +46,8 @@
 
 - `.\gradlew.bat :app:testDebugUnitTest :app:lintDebug "-Dlint.use.fir.uast=false" --init-script .scratch\premium-lint.init.gradle :app:connectedDebugAndroidTest`:
   - **Unit tests (`:app:testDebugUnitTest`):** `83` total, `0` failed, `0` skipped.
-  - **Android instrumentation (`:app:connectedDebugAndroidTest` on `IRL_API_34(AVD) - 14`):** `44` total, `0` failures, `0` errors, `0` skipped.
-  - **Lint (`:app:lintDebug`):** `0` issues.
+  - **Android instrumentation (`:app:connectedDebugAndroidTest` on `IRL_API_34(AVD) - 14`):** `45` total, `0` failures, `0` errors, `0` skipped.
+  - **Lint (`:app:lintDebug`):** `0` errors.
 - `.\gradlew.bat :app:assembleDebug -PirlOptimizedCreator=true :app:compileReleaseKotlin` -> **PASSED** (`BUILD SUCCESSFUL`).
 - `.scratch\verify-v2-polish.ps1` -> **PASSED**:
   - In-place upgrade: `KeepData survived upgrade: True; onboarding skipped preserved: True` ([upgrade-check.txt](file:///C:/Users/Teseract/OneDrive/Documents/IRL/artifacts/verification/irl-2.0-polish/upgrade-check.txt)).

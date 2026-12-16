@@ -165,7 +165,7 @@ internal fun SettingsScreen(
                                     }
                             }
                         }
-                        if (creatorSettings != null) item {
+                        if (BuildConfig.CREATOR_EDITION && creatorSettings != null) item {
                             GlassCard {
                                 SettingLink(SettingsPanel.Creator.title, null, SettingsPanel.Creator.icon) { panel = SettingsPanel.Creator }
                             }

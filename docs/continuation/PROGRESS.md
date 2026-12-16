@@ -32,9 +32,14 @@ Authority: User's `IRL 2.0 — Liquid Glass, Rio & Final Experience Refinement` 
 
 ## Phase 6 — Regression Verification & Delivery
 - [x] `.\gradlew.bat :app:testDebugUnitTest` (`83/83` passed, `0` skipped) and `:app:lintDebug "-Dlint.use.fir.uast=false" --init-script .scratch\premium-lint.init.gradle` (`0` issues).
-- [x] `.\gradlew.bat :app:connectedDebugAndroidTest` (`44/44` passed on `IRL_API_34(AVD) - 14`, `0` skipped, including `startupOverlayExitsWhenReadyArrivesAfterInitialComposition`).
-- [x] `.\gradlew.bat :app:assembleDebug -PirlOptimizedCreator=true :app:compileReleaseKotlin` passed; R8 Creator APK packaged at `artifacts/IRL-2.0-Creator.apk` (`SHA-256: 4D97AD295C22C0E5ADF98DB18FBD8F35950E4651D42BC0969C104FFA8A3F642E`).
-- [x] Reworked Gravity Forge V8 (`RankForge.kt`) recorded on `IRL_API_34` ([forge-bronze-silver.mp4](file:///C:/Users/Teseract/OneDrive/Documents/IRL/artifacts/verification/irl-2.0-polish/forge-bronze-silver.mp4)) and all 7 consecutive rank transitions (`Bronze→Silver`..`Immortal→IRL Legend`) verified cleanly with zero IRL logcat errors (`forge-7pairs.txt`, `forge-pair-2..7.png`), installed onto `TECNO_LH8n`.
+- [x] `.\gradlew.bat :app:connectedDebugAndroidTest` (`45/45` passed on `IRL_API_34(AVD) - 14`, `0` skipped, including `RankForgeTest.forgeShadersCompileOnApi33Plus` and `startupOverlayExitsWhenReadyArrivesAfterInitialComposition`).
+- [x] `.\gradlew.bat :app:assembleDebug -PirlOptimizedCreator=true :app:compileReleaseKotlin` passed; R8 Creator APK packaged at `artifacts/IRL-2.0-Creator.apk` (`5,984,514` bytes, `SHA-256: AAEA0609A69CAF9220FA19A4F99AAD633824B2BF909ED4003D7C3BE1EBFBBA31`, v2 signed).
+- [x] Corrected Gravity Forge V8 AGSL SDF constant indexing (`sdQuad4`), `1.10s`/`4.85s` phase continuity, `smoothstep` melt sag, bottom-up liquid reconstruction, camera-facing cap packing, zero-pop plating frontier, and parallel interruptible magnetic rest (`RankForge.kt`); recorded `forge-bronze-silver.mp4` + `forge-silver-gold.mp4` and verified all 7 adjacent rank transitions (`Bronze→Silver`..`Immortal→IRL Legend`) cleanly on `IRL_API_34` (`forge-7pairs.txt`, `forge-01`..`07`, `forge-pair-2..7.png`, zero IRL logcat errors).
 - [x] Emulator verification (`artifacts/verification/irl-2.0-polish/`) covering in-place upgrade preservation, dock drag transition, Lunar Silver glass, onboarding + interests, Share square preview, Testing tools, and `IRL · 2 widgets` picker.
 - [ ] Physical device verification (`P04` — pending creator authorization).
 - [ ] Creator explicit sign-off (`C01` — pending creator review).
+
+## Phase 7 — Consumer & Creator Editions + GitHub Release Prep
+- [x] Split `edition` product flavors (`consumer`: `com.irl.app`; `creator`: `com.irl.app.creator`) and isolated creator sources/tests into `src/creator`, `src/testCreator`, `src/androidTestCreator`.
+- [x] Passed `79/79` `:app:testConsumerDebugUnitTest`, `83/83` `:app:testCreatorDebugUnitTest`, `:app:lintConsumerDebug`, and `:app:lintCreatorDebug` (`0` errors).
+- [x] Built and signed `artifacts/IRL-2.0.apk` (`SHA-256: 0047F642EB6811B7F08F292867C6EE3FBD14A1331C3421D2CBCCC7CFD6CC90F0`) and `artifacts/IRL-2.0-Creator.apk` (`SHA-256: 1E827C8FE37BB1361010CEFB6D52D31A85592B19BD06848494DD763EBD73BCED`), verified R8 exclusion of creator classes in Consumer, verified dual-APK coexistence on `IRL_API_34`, and prepared `releases/v2.0/IRL-2.0-RELEASE-NOTES.md`.
