@@ -3,7 +3,7 @@
 ## 1. Delivery Metadata (Pending Physical Verification & Creator Acceptance)
 
 - **APK filename:** `artifacts/IRL-2.0-Creator.apk` (`5,968,058` bytes / `5.69 MB`, built with `-PirlOptimizedCreator=true`, R8-minified + resource-shrunk, debug-signed for in-place upgrade over previous Creator APKs)
-- **Full SHA-256:** `EAA2B7CD0187377C4634B3BBCE625AC3FE1594A8476E71F4F0FD8864CBF23AD5`
+- **Full SHA-256:** `DCBBB0BD14693ADC6C9C3AEB68B2F57BE26FCBC2E90ACBEBF3BCE10823A3C6D5`
 - **Source checkpoint & rollback path:**
   - `.scratch/premium-recovery-git` latest commit + prior baseline `be561a7` (plus earlier checkpoints `d7282f6`, `0e64767`, `f8eea9b`).
   - Rollback APK preserved: `artifacts/IRL-2.0-Mascot-Creator.apk`.
@@ -28,7 +28,7 @@
 5. **Metallic Paint Emblems, Ranked Centerpiece & Minimal Share (`RankEmblems.kt`, `RankForge.kt`, `RewardsScreen.kt`, `RankShareCard.kt`)**
    - Upgraded multi-stop metallic gradients across all 8 preserved silhouettes (`07-settings-testing.png`), preserved Gravity Forge V8 `8.60s` choreography (`RankForgeTest`), centered the Ranked emblem centerpiece without verbose card clutter or trailing `0`-point progress-bar dots (`05-ranked-hero-progress.png`), and simplified Share to `1080×1080` Square default + `1080×1920` Story without stat toggles (`06-share-square.png`).
 6. **Rio Identity, Anchored Speech Bubbles, Startup, 4 Movements & Tinted Interests (`RetroRobot.kt`, `MascotCompanion.kt`, `IrlTutorial.kt`)**
-   - Named mascot **Rio** using the original `RetroRobot` Canvas art (`01-onboarding-rio.png`), anchored pointed bubbles cleanly (`01`, `02`, `03`), added stationary `irl.` + Lunar Silver sweep reveal (`StartupRevealOverlay`), name-field focus gaze, 4 non-repeating onboarding movements (`SkySweep`, `OrbitalLoop`, `Peekaboo`, `HappyBounce`), and `"Make time for life."` 6 individually tinted transparent liquid glass tiles persisted locally (`02-onboarding-interests.png`).
+   - Named mascot **Rio** using the original `RetroRobot` Canvas art (`01-onboarding-rio.png`), anchored pointed bubbles cleanly (`01`, `02`, `03`), fixed cold-start `StartupRevealOverlay` readiness handoff (`snapshotFlow { currentReady }.first { it }` verified on `TECNO_LH8n` + `startupOverlayExitsWhenReadyArrivesAfterInitialComposition`), added name-field focus gaze, 4 non-repeating onboarding movements (`SkySweep`, `OrbitalLoop`, `Peekaboo`, `HappyBounce`), and `"Make time for life."` 6 individually tinted transparent liquid glass tiles persisted locally (`02-onboarding-interests.png`).
 7. **Widgets & `Settings → Testing` (`IrlWidgetContent.kt`, `IrlWidgets.kt`, `SettingsScreen.kt`, `CreatorTools.kt`)**
    - Interactive `Tasks` list widget (`+` launch -> `"new_task"` + per-task checkboxes), transparent Lunar Silver `Screen time today` widget (`WidgetContentTest` + `WidgetAndroidTest`), and hidden `Estimated time reclaimed` picker (`IRL · 2 widgets` in `08-widgets-picker.png`).
    - Replaced legacy Creator Tools with isolated `Settings → Testing` (`07-settings-testing.png`).
@@ -46,9 +46,9 @@
 
 - `.\gradlew.bat :app:testDebugUnitTest :app:lintDebug "-Dlint.use.fir.uast=false" --init-script .scratch\premium-lint.init.gradle :app:connectedDebugAndroidTest`:
   - **Unit tests (`:app:testDebugUnitTest`):** `83` total, `0` failed, `0` skipped.
-  - **Android instrumentation (`:app:connectedDebugAndroidTest` on `IRL_API_34(AVD) - 14`):** `43` total, `0` failures, `0` errors, `0` skipped.
+  - **Android instrumentation (`:app:connectedDebugAndroidTest` on `IRL_API_34(AVD) - 14`):** `44` total, `0` failures, `0` errors, `0` skipped.
   - **Lint (`:app:lintDebug`):** `0` issues.
-- `.\gradlew.bat :app:assembleDebug -PirlOptimizedCreator=true :app:compileReleaseKotlin` -> **PASSED** (`BUILD SUCCESSFUL in 4m 9s`).
+- `.\gradlew.bat :app:assembleDebug -PirlOptimizedCreator=true :app:compileReleaseKotlin` -> **PASSED** (`BUILD SUCCESSFUL`).
 - `.scratch\verify-v2-polish.ps1` -> **PASSED**:
   - In-place upgrade: `KeepData survived upgrade: True; onboarding skipped preserved: True` ([upgrade-check.txt](file:///C:/Users/Teseract/OneDrive/Documents/IRL/artifacts/verification/irl-2.0-polish/upgrade-check.txt)).
   - Screenshots: [01-onboarding-rio.png](file:///C:/Users/Teseract/OneDrive/Documents/IRL/artifacts/verification/irl-2.0-polish/01-onboarding-rio.png) through [08-widgets-picker.png](file:///C:/Users/Teseract/OneDrive/Documents/IRL/artifacts/verification/irl-2.0-polish/08-widgets-picker.png).

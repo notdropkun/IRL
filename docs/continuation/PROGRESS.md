@@ -32,8 +32,9 @@ Authority: User's `IRL 2.0 — Liquid Glass, Rio & Final Experience Refinement` 
 
 ## Phase 6 — Regression Verification & Delivery
 - [x] `.\gradlew.bat :app:testDebugUnitTest` (`83/83` passed, `0` skipped) and `:app:lintDebug "-Dlint.use.fir.uast=false" --init-script .scratch\premium-lint.init.gradle` (`0` issues).
-- [x] `.\gradlew.bat :app:connectedDebugAndroidTest` (`43/43` passed on `IRL_API_34(AVD) - 14`, `0` skipped).
-- [x] `.\gradlew.bat :app:assembleDebug -PirlOptimizedCreator=true :app:compileReleaseKotlin` passed; R8 Creator APK packaged at `artifacts/IRL-2.0-Creator.apk` (`SHA-256: EAA2B7CD0187377C4634B3BBCE625AC3FE1594A8476E71F4F0FD8864CBF23AD5`).
+- [x] `.\gradlew.bat :app:connectedDebugAndroidTest` (`44/44` passed on `IRL_API_34(AVD) - 14`, `0` skipped, including `startupOverlayExitsWhenReadyArrivesAfterInitialComposition`).
+- [x] `.\gradlew.bat :app:assembleDebug -PirlOptimizedCreator=true :app:compileReleaseKotlin` passed; R8 Creator APK packaged at `artifacts/IRL-2.0-Creator.apk` (`SHA-256: DCBBB0BD14693ADC6C9C3AEB68B2F57BE26FCBC2E90ACBEBF3BCE10823A3C6D5`).
+- [x] Cold-start transition past `StartupRevealOverlay` onto onboarding verified on `TECNO_LH8n` (`10.0.0.3:41615`).
 - [x] Emulator verification (`artifacts/verification/irl-2.0-polish/`) covering in-place upgrade preservation, dock drag transition, Lunar Silver glass, onboarding + interests, Share square preview, Testing tools, and `IRL · 2 widgets` picker.
 - [ ] Physical device verification (`P04` — pending creator authorization).
 - [ ] Creator explicit sign-off (`C01` — pending creator review).

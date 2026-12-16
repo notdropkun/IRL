@@ -2,14 +2,15 @@
 
 Measured on **2026-12-16** on the latest polish pass on top of commit `be561a7`.
 Emulator: `emulator-5554` (`IRL_API_34`, Android 14, `720x1600` density 2.0).
-Delivered APK: `artifacts/IRL-2.0-Creator.apk` (`5,968,058` bytes, `SHA-256: EAA2B7CD0187377C4634B3BBCE625AC3FE1594A8476E71F4F0FD8864CBF23AD5`, `-PirlOptimizedCreator=true`).
+Delivered APK: `artifacts/IRL-2.0-Creator.apk` (`5,968,058` bytes, `SHA-256: DCBBB0BD14693ADC6C9C3AEB68B2F57BE26FCBC2E90ACBEBF3BCE10823A3C6D5`, `-PirlOptimizedCreator=true`).
 
 ## Build & Automated Test Commands (Verified After Last Edit)
 - `.\gradlew.bat :app:testDebugUnitTest :app:lintDebug "-Dlint.use.fir.uast=false" --init-script .scratch\premium-lint.init.gradle :app:connectedDebugAndroidTest` -> **PASSED** (`BUILD SUCCESSFUL`).
   - JVM Unit tests (`app/build/test-results/testDebugUnitTest/TEST-*.xml`): **83 total, 0 failed, 0 skipped**.
-  - Connected Android instrumentation tests (`app/build/outputs/androidTest-results/connected/debug/TEST-IRL_API_34(AVD) - 14.xml` on `IRL_API_34(AVD) - 14`): **43 total, 0 failures, 0 errors, 0 skipped** (includes new `IrlNavigationTest.dockLensDragsContinuouslyToSwitchTabs`, `rankShareUsesMinimalSquareDefaultAndStoryOption`, `onboardingShowsSixTintedInterestsAfterNameStep`, and updated `WidgetAndroidTest`).
+  - Connected Android instrumentation tests (`app/build/outputs/androidTest-results/connected/debug/TEST-IRL_API_34(AVD) - 14.xml` on `IRL_API_34(AVD) - 14`): **44 total, 0 failures, 0 errors, 0 skipped** (includes `startupOverlayExitsWhenReadyArrivesAfterInitialComposition`, `dockLensDragsContinuouslyToSwitchTabs`, `rankShareUsesMinimalSquareDefaultAndStoryOption`, `onboardingShowsSixTintedInterestsAfterNameStep`, and updated `WidgetAndroidTest`).
   - Lint (`app/build/reports/lint-results-debug.xml`): **0 issues**.
-- `.\gradlew.bat :app:assembleDebug -PirlOptimizedCreator=true :app:compileReleaseKotlin` -> **PASSED** (`BUILD SUCCESSFUL in 4m 9s`, 0 warnings in project Kotlin sources).
+- `.\gradlew.bat :app:assembleDebug -PirlOptimizedCreator=true :app:compileReleaseKotlin` -> **PASSED** (`BUILD SUCCESSFUL`, 0 warnings in project Kotlin sources).
+- Installed on `TECNO_LH8n` (`10.0.0.3:41615`): cold start confirmed transitioning past `StartupRevealOverlay` onto `"What should I call you?"`.
 - `.scratch\verify-v2-polish.ps1` against the built R8 Creator APK -> **PASSED**:
   - In-place upgrade from prior Creator APK: `KeepData survived upgrade: True; onboarding skipped preserved: True` (`artifacts/verification/irl-2.0-polish/upgrade-check.txt`).
   - Logcat errors during verification sweep: **0 bytes / 0 errors** (`logcat-v2-errors.txt`).

@@ -463,6 +463,22 @@ class IrlNavigationTest {
         tab("Tasks").assertIsSelected()
     }
 
+    @Test fun startupOverlayExitsWhenReadyArrivesAfterInitialComposition() {
+        val state = mutableStateOf(IrlUiState(ready = false, settings = UiSettings(onboarded = true, reducedMotion = false)))
+        compose.setContent { IrlApp(state.value, {}) }
+        compose.runOnIdle { state.value = launched.copy(settings = launched.settings.copy(reducedMotion = false)) }
+        compose.waitUntil(timeoutMillis = 3_500L) {
+            runCatching {
+                compose.onNodeWithText("Screen time today").assertIsDisplayed()
+                true
+            }.getOrDefault(false) &&
+                runCatching {
+                    compose.onNodeWithText("More life. Less scrolling.").assertDoesNotExist()
+                    true
+                }.getOrDefault(false)
+        }
+    }
+
     private fun backAtTop() {
         compose.onNodeWithTag("irl-screen").performScrollToIndex(0)
         compose.onNodeWithContentDescription("Back").performClick()

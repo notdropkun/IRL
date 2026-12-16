@@ -68,6 +68,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -105,6 +106,7 @@ import androidx.navigation.compose.rememberNavController
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 private enum class Tab(val route: String, val title: String, val icon: IrlIcon) {
@@ -326,19 +328,17 @@ private fun MainNavigation(
 private fun StartupRevealOverlay(ready: Boolean, motion: Boolean, onDone: () -> Unit) {
     val sweep = remember { Animatable(-0.6f) }
     val taglineAlpha = remember { Animatable(0f) }
+    val currentReady by rememberUpdatedState(ready)
+    val currentOnDone by rememberUpdatedState(onDone)
     val colors = irlColors
     LaunchedEffect(motion) {
-        if (!motion) {
-            if (ready) onDone()
-            return@LaunchedEffect
+        if (motion) {
+            sweep.animateTo(1.6f, tween(920, easing = FastOutSlowInEasing))
+            taglineAlpha.animateTo(1f, tween(240, easing = FastOutSlowInEasing))
+            delay(160L)
         }
-        sweep.animateTo(1.6f, tween(920, easing = FastOutSlowInEasing))
-        taglineAlpha.animateTo(1f, tween(240, easing = FastOutSlowInEasing))
-        delay(160L)
-        if (ready) onDone()
-    }
-    LaunchedEffect(ready) {
-        if (ready && (!motion || taglineAlpha.value > 0.99f)) onDone()
+        snapshotFlow { currentReady }.first { it }
+        currentOnDone()
     }
     Box(
         Modifier.fillMaxSize().background(colors.background),
