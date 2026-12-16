@@ -2,7 +2,7 @@
 
 Measured on **2026-12-16** on the latest polish pass on top of commit `be561a7`.
 Emulator: `emulator-5554` (`IRL_API_34`, Android 14, `720x1600` density 2.0).
-Delivered APK: `artifacts/IRL-2.0-Creator.apk` (`5,968,058` bytes, `SHA-256: DCBBB0BD14693ADC6C9C3AEB68B2F57BE26FCBC2E90ACBEBF3BCE10823A3C6D5`, `-PirlOptimizedCreator=true`).
+Delivered APK: `artifacts/IRL-2.0-Creator.apk` (`5,968,058` bytes, `SHA-256: E0A99257F4708011C81C208ACC3153A44337598D2F807F722E2CDFF04780DE68`, `-PirlOptimizedCreator=true`).
 
 ## Build & Automated Test Commands (Verified After Last Edit)
 - `.\gradlew.bat :app:testDebugUnitTest :app:lintDebug "-Dlint.use.fir.uast=false" --init-script .scratch\premium-lint.init.gradle :app:connectedDebugAndroidTest` -> **PASSED** (`BUILD SUCCESSFUL`).

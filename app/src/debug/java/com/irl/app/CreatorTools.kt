@@ -35,6 +35,8 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.irl.app.data.RankRules
 import com.irl.app.platform.AndroidAccess
@@ -265,18 +267,23 @@ internal fun CreatorTools(app: IrlApplication, model: IrlViewModel) {
 
     val forgeReveal = activeForgeReveal
     if (forgeReveal != null) {
-        CompositionLocalProvider(
-            LocalForgeSettings provides ForgeSettings(
-                reducedMotion = uiState.settings.reducedMotion,
-                hapticsEnabled = uiState.settings.hapticsEnabled,
-            ),
+        Dialog(
+            onDismissRequest = { activeForgeReveal = null },
+            properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
         ) {
-            RankForge(
-                reveal = forgeReveal,
-                inspectionOnly = false,
-                onSeen = { activeForgeReveal = null },
-                onLater = { activeForgeReveal = null },
-            )
+            CompositionLocalProvider(
+                LocalForgeSettings provides ForgeSettings(
+                    reducedMotion = uiState.settings.reducedMotion,
+                    hapticsEnabled = uiState.settings.hapticsEnabled,
+                ),
+            ) {
+                RankForge(
+                    reveal = forgeReveal,
+                    inspectionOnly = false,
+                    onSeen = { activeForgeReveal = null },
+                    onLater = { activeForgeReveal = null },
+                )
+            }
         }
     }
 

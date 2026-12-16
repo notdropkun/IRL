@@ -3,7 +3,7 @@
 ## 1. Delivery Metadata (Pending Physical Verification & Creator Acceptance)
 
 - **APK filename:** `artifacts/IRL-2.0-Creator.apk` (`5,968,058` bytes / `5.69 MB`, built with `-PirlOptimizedCreator=true`, R8-minified + resource-shrunk, debug-signed for in-place upgrade over previous Creator APKs)
-- **Full SHA-256:** `DCBBB0BD14693ADC6C9C3AEB68B2F57BE26FCBC2E90ACBEBF3BCE10823A3C6D5`
+- **Full SHA-256:** `E0A99257F4708011C81C208ACC3153A44337598D2F807F722E2CDFF04780DE68`
 - **Source checkpoint & rollback path:**
   - `.scratch/premium-recovery-git` latest commit + prior baseline `be561a7` (plus earlier checkpoints `d7282f6`, `0e64767`, `f8eea9b`).
   - Rollback APK preserved: `artifacts/IRL-2.0-Mascot-Creator.apk`.

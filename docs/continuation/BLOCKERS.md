@@ -1,6 +1,6 @@
 # Blockers & External Dependencies
 
-1. **Physical phone testing (`P04`)**: `artifacts/IRL-2.0-Creator.apk` (`SHA-256: DCBBB0BD14693ADC6C9C3AEB68B2F57BE26FCBC2E90ACBEBF3BCE10823A3C6D5`) is installed on `TECNO_LH8n` and verified past startup; remaining hardware checks in creator hands:
+1. **Physical phone testing (`P04`)**: `artifacts/IRL-2.0-Creator.apk` (`SHA-256: E0A99257F4708011C81C208ACC3153A44337598D2F807F722E2CDFF04780DE68`) is installed on `TECNO_LH8n` and verified past startup; remaining hardware checks in creator hands:
    - Physical 60/120 Hz glass drag velocity, AGSL refraction shimmer, and zero touch-hold rectangular artifacts under finger hold.
    - Real home-screen widget placement visual readability for both `Screen time today` and interactive `Tasks` widgets.
    - Physical speaker SFX levels, gyroscope lighting, and haptic vibration feel.

@@ -119,8 +119,8 @@ internal fun Modifier.touchGlareAndElastic(
                                 pressAmount.animateTo(1f, spring(dampingRatio = 0.58f, stiffness = 480f))
                             }
                             launch {
-                                glareAlpha.snapTo(0.28f)
-                                glareAlpha.animateTo(0.14f, tween(220))
+                                glareAlpha.snapTo(0.14f)
+                                glareAlpha.animateTo(0.07f, tween(220))
                             }
                         }
                     } else if (pressAmount.targetValue != 0f) {

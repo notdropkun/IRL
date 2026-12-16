@@ -257,6 +257,19 @@ private fun MainNavigation(
             LocalFullScreenMoment provides { active -> fullScreenMoment = active },
         ) {
             Box(Modifier.fillMaxSize().then(backdrop?.takeIf { showTabs || destination?.route == SETTINGS_ROUTE }?.capture() ?: Modifier)) {
+                if (backdrop != null) {
+                    val colors = irlColors
+                    androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+                        drawRect(colors.background)
+                        drawRect(
+                            Brush.radialGradient(
+                                listOf(colors.ambient, colors.background),
+                                center = Offset(size.width * .86f, size.height * .05f),
+                                radius = size.maxDimension * .63f,
+                            ),
+                        )
+                    }
+                }
                 NavHost(
                     navController = nav,
                     startDestination = Tab.Home.route,

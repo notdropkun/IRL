@@ -70,26 +70,27 @@ internal fun rememberGlassRefraction(
     backdrop: GlassBackdrop?,
     selection: Boolean = false,
     cornerRadius: Dp = 28.dp,
-    frost: Float = if (selection) 0.18f else 0.35f,
-    magnification: Float = if (selection) 0.055f else 0.025f,
-    dispersion: Float = if (selection) 0.24f else 0.14f,
+    frost: Float = if (selection) 0.04f else 0.08f,
+    magnification: Float = if (selection) 0.08f else 0.045f,
+    dispersion: Float = if (selection) 0.28f else 0.16f,
     touchPos: Offset = Offset(-1f, -1f),
     touchStrength: Float = 0f,
 ): Modifier {
     if (Build.VERSION.SDK_INT < 33 || backdrop == null) return Modifier
-    return remember(backdrop, selection, cornerRadius, frost, dispersion) {
-        glassRefraction(backdrop, selection, cornerRadius, frost, magnification, dispersion)
+    val bgColor = irlColors.background
+    return remember(backdrop, selection, cornerRadius, frost, dispersion, bgColor) {
+        glassRefraction(backdrop, selection, cornerRadius, frost, magnification, dispersion, bgColor)
     }.then(
         if (touchStrength > 0.005f) Modifier.drawWithContent {
             drawContent()
             drawRect(
                 Brush.radialGradient(
-                    colors = listOf(Color.White.copy(alpha = 0.22f * touchStrength), Color.Transparent),
+                    colors = listOf(Color.White.copy(alpha = 0.12f * touchStrength), Color.Transparent),
                     center = Offset(
                         (touchPos.x.takeIf { it in 0f..1f } ?: 0.5f) * size.width,
                         (touchPos.y.takeIf { it in 0f..1f } ?: 0.5f) * size.height,
                     ),
-                    radius = size.maxDimension * 0.62f,
+                    radius = size.maxDimension * 0.55f,
                 ),
             )
         } else Modifier,
@@ -104,6 +105,7 @@ private fun glassRefraction(
     frost: Float,
     magnification: Float,
     dispersion: Float,
+    bgColor: Color,
 ): Modifier {
     val shader = runCatching { RuntimeShader(DOCK_GLASS_SHADER) }.getOrNull() ?: return Modifier
     var sampleOrigin by mutableStateOf(Offset.Unspecified)
@@ -119,10 +121,11 @@ private fun glassRefraction(
                 previousCorner = radiusPx
                 shader.setFloatUniform("extent", size.width, size.height)
                 shader.setFloatUniform("cornerRadius", radiusPx.coerceAtLeast(1f))
-                shader.setFloatUniform("bend", (if (selection) 10.5f else 6.5f) * density)
+                shader.setFloatUniform("bend", (if (selection) 12.0f else 8.0f) * density)
                 shader.setFloatUniform("frost", frost)
                 shader.setFloatUniform("magnify", magnification)
                 shader.setFloatUniform("dispersion", dispersion)
+                shader.setFloatUniform("bgColor", bgColor.red, bgColor.green, bgColor.blue)
                 effect = RenderEffect.createRuntimeShaderEffect(shader, "behind").asComposeRenderEffect()
             }
             renderEffect = effect
@@ -159,27 +162,21 @@ internal fun LiquidGlassContainer(
     val colors = irlColors
     val darkMode = colors.background.luminance() < 0.5f
     val tint = if (backdrop == null) {
-        colors.glass.copy(alpha = if (darkMode) 0.72f else 0.84f)
+        colors.glass.copy(alpha = if (darkMode) 0.56f else 0.72f)
     } else if (selection) {
-        if (darkMode) Color(0x28D2DCE6) else Color(0x4CFFFFFF)
+        if (darkMode) Color(0x109CB2C9) else Color(0x16FFFFFF)
     } else {
-        if (darkMode) Color(0x2A141C24) else Color(0x46F5F8FC)
+        if (darkMode) Color(0x12080C10) else Color(0x10FFFFFF)
     }
-    val edge = Brush.verticalGradient(
-        listOf(
-            colors.highlight.copy(alpha = if (selection) 0.76f else 0.58f),
-            colors.rim.copy(alpha = if (selection) 0.44f else 0.28f),
-            colors.highlight.copy(alpha = 0.24f),
-        ),
-    )
-    val specularFill = Brush.linearGradient(
+    val edge = liquidGlassEdge(colors, selection)
+    val specularFill = Brush.verticalGradient(
         colors = listOf(
-            colors.highlight.copy(alpha = if (darkMode) 0.12f else 0.26f),
             tint,
-            if (darkMode) Color(0x200B1016) else Color(0x20DCE4EE),
+            Color.Transparent,
+            if (darkMode) Color(0x1206090D) else Color(0x0C8FA3B8),
         ),
     )
-    Box(modifier.clip(shape).border(0.9.dp, edge, shape)) {
+    Box(modifier.clip(shape).border(0.75.dp, edge, shape)) {
         Box(
             Modifier.matchParentSize().then(
                 rememberGlassRefraction(
@@ -208,17 +205,17 @@ internal fun BoxScope.LiquidGlassBacking(
     val colors = irlColors
     val darkMode = colors.background.luminance() < 0.5f
     val tint = if (backdrop == null) {
-        colors.glass.copy(alpha = if (darkMode) 0.72f else 0.84f)
+        colors.glass.copy(alpha = if (darkMode) 0.56f else 0.72f)
     } else if (selection) {
-        if (darkMode) Color(0x28D2DCE6) else Color(0x4CFFFFFF)
+        if (darkMode) Color(0x109CB2C9) else Color(0x16FFFFFF)
     } else {
-        if (darkMode) Color(0x2A141C24) else Color(0x46F5F8FC)
+        if (darkMode) Color(0x12080C10) else Color(0x10FFFFFF)
     }
-    val specularFill = Brush.linearGradient(
+    val specularFill = Brush.verticalGradient(
         colors = listOf(
-            colors.highlight.copy(alpha = if (darkMode) 0.12f else 0.26f),
             tint,
-            if (darkMode) Color(0x200B1016) else Color(0x20DCE4EE),
+            Color.Transparent,
+            if (darkMode) Color(0x1206090D) else Color(0x0C8FA3B8),
         ),
     )
     Box(
@@ -237,9 +234,9 @@ internal fun BoxScope.LiquidGlassBacking(
 
 internal fun liquidGlassEdge(colors: IrlColors, selection: Boolean = false): Brush = Brush.verticalGradient(
     listOf(
-        colors.highlight.copy(alpha = if (selection) 0.76f else 0.58f),
-        colors.rim.copy(alpha = if (selection) 0.44f else 0.28f),
-        colors.highlight.copy(alpha = 0.24f),
+        colors.highlight.copy(alpha = if (selection) 0.42f else 0.26f),
+        colors.rim.copy(alpha = if (selection) 0.20f else 0.12f),
+        colors.highlight.copy(alpha = 0.08f),
     ),
 )
 
@@ -251,6 +248,7 @@ internal const val DOCK_GLASS_SHADER = """
     uniform float frost;
     uniform float magnify;
     uniform float dispersion;
+    uniform float3 bgColor;
 
     float sdRoundedRect(float2 p, float2 halfExtents, float r) {
         float2 q = abs(p) - halfExtents + r;
@@ -268,6 +266,11 @@ internal const val DOCK_GLASS_SHADER = """
         return len > 0.001 ? n / len : float2(0.0, 1.0);
     }
 
+    half3 compositeBehind(float2 uv, float2 edge) {
+        half4 s = behind.eval(clamp(uv, float2(0.5), edge));
+        return half3(bgColor) * (1.0 - s.a) + s.rgb;
+    }
+
     half4 main(float2 pixel) {
         float2 center = extent * 0.5;
         float2 p = pixel - center;
@@ -276,36 +279,34 @@ internal const val DOCK_GLASS_SHADER = """
         float inside = max(-dist, 0.0);
         float2 normal = sdfNormal(p, center, r);
 
-        float edgeBand = max(r * 0.60, 6.0);
+        float edgeBand = clamp(r * 0.24, 3.0, 12.0);
         float rim = 1.0 - smoothstep(0.0, edgeBand, inside);
         float2 magnified = center + p * (1.0 - magnify * (1.0 - rim));
         float2 sampleAt = magnified - normal * bend * (rim * rim * 0.85 + rim * 0.15);
 
         float2 edge = extent - 0.5;
-        float softness = max(bend * 0.35 * frost, 0.5);
+        float softness = max(bend * 0.24 * frost, 0.35);
         float2 radial = normal;
         float2 tangent = float2(-radial.y, radial.x);
         float2 d1 = (radial + tangent) * softness;
         float2 d2 = (radial - tangent) * softness;
 
-        half4 core = behind.eval(clamp(sampleAt, float2(0.5), edge));
-        half4 blurA = (behind.eval(clamp(sampleAt + d1, float2(0.5), edge)) +
-                       behind.eval(clamp(sampleAt + d2, float2(0.5), edge))) * 0.5;
-        half4 blurB = (behind.eval(clamp(sampleAt - d1, float2(0.5), edge)) +
-                       behind.eval(clamp(sampleAt - d2, float2(0.5), edge))) * 0.5;
-        half4 color = mix(core, core * 0.42 + (blurA + blurB) * 0.29, half(clamp(frost, 0.10, 0.65)));
+        half3 core = compositeBehind(sampleAt, edge);
+        half3 blurA = (compositeBehind(sampleAt + d1, edge) + compositeBehind(sampleAt + d2, edge)) * 0.5;
+        half3 blurB = (compositeBehind(sampleAt - d1, edge) + compositeBehind(sampleAt - d2, edge)) * 0.5;
+        half3 rgb = mix(core, core * 0.50 + (blurA + blurB) * 0.25, half(clamp(frost, 0.04, 0.28)));
 
         float2 chromOffset = normal * bend * dispersion * rim;
-        half4 rSample = behind.eval(clamp(sampleAt + chromOffset, float2(0.5), edge));
-        half4 bSample = behind.eval(clamp(sampleAt - chromOffset, float2(0.5), edge));
-        color.r = mix(color.r, rSample.r, half(0.28 * rim));
-        color.b = mix(color.b, bSample.b, half(0.28 * rim));
+        half3 rSample = compositeBehind(sampleAt + chromOffset, edge);
+        half3 bSample = compositeBehind(sampleAt - chromOffset, edge);
+        rgb.r = mix(rgb.r, rSample.r, half(0.32 * rim));
+        rgb.b = mix(rgb.b, bSample.b, half(0.32 * rim));
 
-        float fresnel = pow(rim, 1.85);
+        float fresnel = pow(rim, 3.4);
         float topLeft = clamp(dot(-normal, normalize(float2(0.62, 0.78))), 0.0, 1.0);
         float bottomRight = clamp(dot(normal, normalize(float2(0.55, 0.83))), 0.0, 1.0);
-        float sheen = (0.14 + 0.24 * topLeft + 0.10 * bottomRight) * fresnel;
-        color.rgb += half3(0.84, 0.89, 0.96) * half(sheen);
-        return color;
+        float sheen = (0.02 + 0.14 * topLeft + 0.05 * bottomRight) * fresnel;
+        rgb = clamp(rgb + half3(0.84, 0.89, 0.96) * half(sheen), half3(0.0), half3(1.0));
+        return half4(rgb, half(1.0));
     }
 """

@@ -112,7 +112,7 @@ internal val LocalIrlMotion = staticCompositionLocalOf { true }
 private val Light = IrlColors(
     background = Paper,
     ambient = Color(0xFFDCE4EE),
-    glass = Color(0xCCEEF3F8),
+    glass = Color(0x99F3F6FA),
     rim = Color(0xFFBDC9D7),
     highlight = Color.White,
     primaryText = Color(0xFF151C24),
@@ -132,8 +132,8 @@ private val Light = IrlColors(
 private val Dark = IrlColors(
     background = Ink,
     ambient = Color(0xFF283543),
-    glass = Color(0xA619222C),
-    rim = Color(0xFF4B5C6E),
+    glass = Color(0x6E121921),
+    rim = Color(0xFF3E4E5E),
     highlight = Color(0xFFE6EEF6),
     primaryText = Color(0xFFF3F6FA),
     secondaryText = Color(0xFFAAB6C4),
@@ -266,17 +266,17 @@ internal val GlassShape = RoundedCornerShape(24.dp)
 internal fun Modifier.glassSurface(
     colors: IrlColors, shape: Shape = GlassShape,
     elevation: Dp = 0.dp,
-    fill: Brush = Brush.verticalGradient(listOf(colors.glass, colors.glass.copy(alpha = (colors.glass.alpha * 0.90f).coerceAtLeast(0.45f)))),
+    fill: Brush = Brush.verticalGradient(listOf(colors.glass, colors.glass.copy(alpha = (colors.glass.alpha * 0.85f).coerceAtLeast(0.36f)))),
 ): Modifier = shadow(elevation, shape, clip = false)
     .clip(shape).background(fill)
     .drawWithCache {
         val reflection = Brush.radialGradient(
-            listOf(colors.highlight.copy(alpha = .16f), Color.Transparent),
-            center = Offset(size.width * .83f, 0f), radius = size.maxDimension.coerceAtLeast(1f) * .62f,
+            listOf(colors.highlight.copy(alpha = .05f), Color.Transparent),
+            center = Offset(size.width * .83f, 0f), radius = size.maxDimension.coerceAtLeast(1f) * .52f,
         )
         onDrawBehind { drawRect(reflection) }
     }
-    .border(0.9.dp, Brush.verticalGradient(listOf(colors.highlight.copy(alpha = .58f), colors.rim.copy(alpha = .45f))), shape)
+    .border(0.75.dp, Brush.verticalGradient(listOf(colors.highlight.copy(alpha = .28f), colors.rim.copy(alpha = .22f))), shape)
 
 @Composable
 internal fun GlassCard(

@@ -33,8 +33,8 @@ Authority: User's `IRL 2.0 — Liquid Glass, Rio & Final Experience Refinement` 
 ## Phase 6 — Regression Verification & Delivery
 - [x] `.\gradlew.bat :app:testDebugUnitTest` (`83/83` passed, `0` skipped) and `:app:lintDebug "-Dlint.use.fir.uast=false" --init-script .scratch\premium-lint.init.gradle` (`0` issues).
 - [x] `.\gradlew.bat :app:connectedDebugAndroidTest` (`44/44` passed on `IRL_API_34(AVD) - 14`, `0` skipped, including `startupOverlayExitsWhenReadyArrivesAfterInitialComposition`).
-- [x] `.\gradlew.bat :app:assembleDebug -PirlOptimizedCreator=true :app:compileReleaseKotlin` passed; R8 Creator APK packaged at `artifacts/IRL-2.0-Creator.apk` (`SHA-256: DCBBB0BD14693ADC6C9C3AEB68B2F57BE26FCBC2E90ACBEBF3BCE10823A3C6D5`).
-- [x] Cold-start transition past `StartupRevealOverlay` onto onboarding verified on `TECNO_LH8n` (`10.0.0.3:41615`).
+- [x] `.\gradlew.bat :app:assembleDebug -PirlOptimizedCreator=true :app:compileReleaseKotlin` passed; R8 Creator APK packaged at `artifacts/IRL-2.0-Creator.apk` (`SHA-256: E0A99257F4708011C81C208ACC3153A44337598D2F807F722E2CDFF04780DE68`).
+- [x] Premultiplied `bgColor` Liquid Glass optics (`03-home-glass-silver.png`, `05-ranked-hero-progress.png`) and full-screen Testing `RankForge` launch (`10-testing-forge-launch.png`) verified on `IRL_API_34`; cold-start & glass update installed and verified on `TECNO_LH8n` (`10.0.0.3:41615`).
 - [x] Emulator verification (`artifacts/verification/irl-2.0-polish/`) covering in-place upgrade preservation, dock drag transition, Lunar Silver glass, onboarding + interests, Share square preview, Testing tools, and `IRL · 2 widgets` picker.
 - [ ] Physical device verification (`P04` — pending creator authorization).
 - [ ] Creator explicit sign-off (`C01` — pending creator review).

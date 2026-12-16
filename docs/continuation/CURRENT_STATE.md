@@ -25,7 +25,7 @@ Last updated: 2026-12-16 (IRL 2.0 — Liquid Glass, Rio & Final Experience Refin
   - Replaced legacy `Creator Tools` with isolated `Settings → Testing` (`Glass`, `Gravity Forge & Rank Emblems`, `Rio — Movements & Expressions`, `Onboarding & Interests Glass`, `Sounds & Haptics`, `Notifications & Widgets`).
 - **Phase 6 — Verification & Delivery**:
   - Executed `83/83` JVM unit tests, `44/44` Android instrumentation tests on `IRL_API_34`, `:app:lintDebug` (`0` errors with documented FIR UAST flag), `:app:compileReleaseKotlin`, R8-minified Creator APK (`-PirlOptimizedCreator=true`), in-place upgrade preservation check (`KeepData` + onboarding skipped), cold-start transition past `StartupRevealOverlay` verified on physical `TECNO_LH8n` (`10.0.0.3:41615`), and emulator screenshot verification (`artifacts/verification/irl-2.0-polish/01..08.png`).
-  - Packaged `artifacts/IRL-2.0-Creator.apk` (`5,968,058` bytes, SHA-256 `DCBBB0BD14693ADC6C9C3AEB68B2F57BE26FCBC2E90ACBEBF3BCE10823A3C6D5`).
+  - Packaged `artifacts/IRL-2.0-Creator.apk` (`5,968,058` bytes, SHA-256 `E0A99257F4708011C81C208ACC3153A44337598D2F807F722E2CDFF04780DE68`), including premultiplied `bgColor` AGSL compositing for non-whiteish optical Liquid Glass and full-screen `Dialog` hosting for `RankForge` inside `Settings → Testing`.
 
 ## Remaining Open Gates (External to Agent)
 - Physical phone verification session (`P04`: explicit creator consent required before connecting/installing on personal device `10.0.0.3:42895` / physical phone).
