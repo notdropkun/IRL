@@ -51,9 +51,9 @@ Kotlin and Jetpack Compose, one module, Material 3. Room for the database, DataS
 
 Build, test, lint and release steps are in [docs/BUILDING.md](docs/BUILDING.md).
 
-## contributors
+## built with
 
-The implementation was written with Codex, which authored 27 of the 40 commits in this history. The product, design and release decisions are the author's.
+Written with Codex as a coding assistant. The product, design and release decisions are mine.
 
 ## license
 
