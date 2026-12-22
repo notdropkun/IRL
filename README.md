@@ -73,11 +73,11 @@
 
 ```mermaid
 flowchart LR
-    OS["Android OS<br/>UsageStats &amp; Alarms"] --> Platform["Platform Layer<br/>Reconciliation &amp; Policy"]
-    Platform --> Data["Local Data<br/>Room &amp; DataStore"]
-    Data --> UI["Compose + AGSL UI<br/>Home, Tasks, Ranked"]
-    Data --> Widgets["Home Widgets<br/>Tasks &amp; Screen Time"]
-    Platform --> Notif["Notifications<br/>5-min cards &amp; RemoteInput"]
+    OS["Android OS: UsageStats and Alarms"] --> Platform["Platform Layer: Reconciliation and Policy"]
+    Platform --> Data["Local Data: Room and DataStore"]
+    Data --> UI["Compose + AGSL UI: Home, Tasks, Ranked"]
+    Data --> Widgets["Home Widgets: Tasks and Screen Time"]
+    Platform --> Notif["Notifications: 5-min cards and RemoteInput"]
 ```
 
 <div align="center">
