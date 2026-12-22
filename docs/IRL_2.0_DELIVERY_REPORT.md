@@ -2,12 +2,12 @@
 
 ## 1. Delivery Metadata (Pending Physical Verification & Creator Acceptance)
 
-- **APK filename:** `artifacts/IRL-2.0-Creator.apk` (`5,984,514` bytes / `5.71 MB`, built with `-PirlOptimizedCreator=true`, R8-minified + resource-shrunk, debug-signed for in-place upgrade over previous Creator APKs)
+- **APK filename:** `releases/IRL-2.0-Creator.apk` (`5,984,514` bytes / `5.71 MB`, built with `-PirlOptimizedCreator=true`, R8-minified + resource-shrunk, debug-signed for in-place upgrade over previous Creator APKs)
 - **Full SHA-256:** `AAEA0609A69CAF9220FA19A4F99AAD633824B2BF909ED4003D7C3BE1EBFBBA31`
 - **Source checkpoint & rollback path:**
-  - `.scratch/premium-recovery-git` latest commit + prior baseline `be561a7` (plus earlier checkpoints `d7282f6`, `0e64767`, `f8eea9b`).
-  - Rollback APK preserved: `artifacts/IRL-2.0-Mascot-Creator.apk`.
-  - Git bundle backup refreshed: `artifacts/IRL-premium-checkpoints.bundle`.
+  - `master` latest commit + prior baseline `be561a7` (plus earlier checkpoints `d7282f6`, `0e64767`, `f8eea9b`).
+  - Rollback APK preserved: `artifacts/historical/apks/IRL-2.0-Mascot-Creator.apk`.
+  - Git bundle backup refreshed: `artifacts/historical/git-bundles/IRL-premium-checkpoints.bundle`.
 - **Verification environment:** Android 14 emulator `IRL_API_34` (`emulator-5554`, `720×1600`, density 2.0). Physical phone (`P04`) NOT tested yet.
 - **Creator decision:** **Pending** (never marked approved on behalf of the creator).
 
@@ -44,14 +44,14 @@
 
 ## 3. Automated & Emulator Verification Results (Latest Run)
 
-- `.\gradlew.bat :app:testDebugUnitTest :app:lintDebug "-Dlint.use.fir.uast=false" --init-script .scratch\premium-lint.init.gradle :app:connectedDebugAndroidTest`:
+- `.\gradlew.bat :app:testDebugUnitTest :app:lintDebug "-Dlint.use.fir.uast=false" --init-script tools\gradle\premium-lint.init.gradle :app:connectedDebugAndroidTest`:
   - **Unit tests (`:app:testDebugUnitTest`):** `83` total, `0` failed, `0` skipped.
   - **Android instrumentation (`:app:connectedDebugAndroidTest` on `IRL_API_34(AVD) - 14`):** `45` total, `0` failures, `0` errors, `0` skipped.
   - **Lint (`:app:lintDebug`):** `0` errors.
 - `.\gradlew.bat :app:assembleDebug -PirlOptimizedCreator=true :app:compileReleaseKotlin` -> **PASSED** (`BUILD SUCCESSFUL`).
-- `.scratch\verify-v2-polish.ps1` -> **PASSED**:
-  - In-place upgrade: `KeepData survived upgrade: True; onboarding skipped preserved: True` ([upgrade-check.txt](file:///C:/Users/Teseract/OneDrive/Documents/IRL/artifacts/verification/irl-2.0-polish/upgrade-check.txt)).
-  - Screenshots: [01-onboarding-rio.png](file:///C:/Users/Teseract/OneDrive/Documents/IRL/artifacts/verification/irl-2.0-polish/01-onboarding-rio.png) through [08-widgets-picker.png](file:///C:/Users/Teseract/OneDrive/Documents/IRL/artifacts/verification/irl-2.0-polish/08-widgets-picker.png).
+- `tools\verification\verify-v2-polish.ps1` -> **PASSED**:
+  - In-place upgrade: `KeepData survived upgrade: True; onboarding skipped preserved: True` (`artifacts/verification/irl-2.0-polish/upgrade-check.txt`, local-only).
+  - Screenshots: `artifacts/verification/irl-2.0-polish/01-onboarding-rio.png` through `08-widgets-picker.png` (local-only).
   - Profiling: `TOTAL PSS: 55,400 KB`, `50th GPU: 10ms`, `0` logcat errors.
 
 ---

@@ -1,0 +1,22 @@
+IRL — In Real Life
+Version 1 for Android
+
+IRL helps you notice how you spend time on your phone and make more room for what you want to do. It gives you a nudge and leaves the choice to you. You can keep using any app whenever you want.
+
+Notice your screen time
+Give IRL Usage Access to see how long you actually use your phone. IRL counts active, unlocked screen time. Set a daily goal, see your progress, and choose essential apps to leave out of that goal.
+
+Set the reminders you want
+The overall screen-time card stays in your notification shade and returns after a swipe while overall awareness is on. It updates at five-minute active-use milestones. A brief pop-up can also appear at those milestones, depending on your Android notification settings. A separate app-specific card can appear after five active minutes in an app. If you dismiss that card, it stays hidden until that app reaches its next eligible milestone. You can control both cards in Settings or pause tracking entirely.
+
+Make time for a task
+Add a task from the app or from the overall screen-time notification. The notification offers 5, 15, and 30-minute timers. In the app you can choose your own duration. A running timer can return after you swipe it away and keeps counting from the same deadline. At zero the notification becomes dismissible. You decide when to mark the task done or cancel it. Optional follow-ups can remind you about unfinished tasks.
+
+Make it yours
+Choose a notification voice such as Casual, Minimal, or Chaotic. Chaotic reacts to screen time, visits IRL observed, and real task progress. Turn notification images off at any time. IRL has light and dark appearance options, and you can earn XP, badges, and cosmetic rewards such as themes, an alternate icon, and extra memes. Weekly rewards use comparable weeks of recorded data.
+
+Your information stays on your phone
+IRL stores screen-time records, tasks, preferences, and rewards on your device. It does not read your messages or the contents of other apps. There are no accounts, ads, or analytics. You can export your data or delete it in Settings. Core features work offline.
+
+Install updates
+Open Settings, then About IRL and Check for updates. When a new version is available, download its APK from the GitHub release page and confirm the update in Android. The app can keep your local data when you install a new release over the current one.

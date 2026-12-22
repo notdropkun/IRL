@@ -1,6 +1,6 @@
 # Blockers & External Dependencies
 
-1. **Physical phone testing (`P04`)**: `artifacts/IRL-2.0-Creator.apk` (`SHA-256: AAEA0609A69CAF9220FA19A4F99AAD633824B2BF909ED4003D7C3BE1EBFBBA31`) is built and emulator-verified; remaining hardware checks in creator hands:
+1. **Physical phone testing (`P04`)**: `releases/IRL-2.0-Creator.apk` (`SHA-256: 1E827C8FE37BB1361010CEFB6D52D31A85592B19BD06848494DD763EBD73BCED`) is built and emulator-verified; remaining hardware checks are unverified until run on a physical device. (The earlier R8 Creator verification build `AAEA0609…` is superseded by this delivered APK.)
    - Physical 60/120 Hz glass drag velocity, AGSL refraction shimmer, and zero touch-hold rectangular artifacts under finger hold.
    - Real home-screen widget placement visual readability for both `Screen time today` and interactive `Tasks` widgets.
    - Physical speaker SFX levels, gyroscope lighting, and haptic vibration feel.

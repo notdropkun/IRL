@@ -13,20 +13,22 @@ This is a status record, not a new implementation request.
 
 | Item | Value |
 | --- | --- |
-| Outer checkout | `C:\Users\Teseract\OneDrive\Documents\IRL` (no `.git` at root) |
-| Git directory | `.scratch/premium-recovery-git` |
+| Outer checkout | Project root (standard `.git` at root since 2026-12-16; the repo was bare at `.scratch/premium-recovery-git` before that) |
+| Git directory | `.git` |
 | HEAD | `b7709668bb6556c75e0e7b7dc82ed88da3d10b4d` — *Compare Creator frame pacing at two emulator CPU counts* |
 | Tracked working-tree changes | none (`git status --short --untracked-files=no` is empty) |
-| Untracked (non-ignored) | `.~lock.README.md#`, `IRL_Brand_Assets.zip`, `artifacts/`, `backup-irl.ps1`, `error.log`, `graphify-out/`, `releases/` |
+| Untracked (non-ignored) | `.~lock.README.md#`, `IRL_Brand_Assets.zip`, `artifacts/`, `backup-irl.ps1`, `error.log`, `graphify-out/`, `releases/` (checkpoint-time inventory; see layout note) |
 | Last source commit | `89c67e65b5d85e051425d58b76c4a0a91429323c` — *Give the Home mascot caption its own animated space* |
 | Commits after last source change | `7e7e408`, `d531a1b`, `50c1d76`, `b770966` (verification + docs only; `git diff 89c67e6..HEAD -- app` is empty) |
 | Last successful build | `:app:assembleDebug -PirlOptimizedCreator=true`, 13 Dec 06:28 |
-| Delivered APK | `artifacts/IRL-2.0-Mascot-Creator.apk`, 4.54 MB, SHA-256 `59B3432C306DBAEFF61467E75E63F7D023B1308353B2E671C280028836696F1C` |
+| Delivered APK | `artifacts/historical/apks/IRL-2.0-Mascot-Creator.apk`, 4.54 MB, SHA-256 `59B3432C306DBAEFF61467E75E63F7D023B1308353B2E671C280028836696F1C` |
 | Byte-identical build output | `app/build/outputs/apk/debug/app-debug.apk` (same SHA-256) |
 | APK vs source | **APK post-dates the newest source edit (06:28 vs 06:18) and matches the documented hash for `89c67e6`.** No stale-APK risk. |
 | Signature | local Android debug key (installs/upgrades over the rejected Creator build) |
 | Package / version | `com.irl.app`, versionName `1`, versionCode `9`, minSdk 29, compile/target SDK 37 |
-| Recoverable checkpoint | `artifacts/IRL-premium-checkpoints.bundle` (06:54) plus `.scratch/*.bundle` |
+| Recoverable checkpoint | `artifacts/historical/git-bundles/IRL-premium-checkpoints.bundle` (06:54) plus `artifacts/historical/git-bundles/*.bundle` |
+
+> **Layout note (2026-12-16):** the repository was standardized from the bare `.scratch/premium-recovery-git` to a normal `.git` at the project root, and project files were reorganized into `docs/`, `tools/`, `assets/` and `artifacts/{releases,verification,historical}`. Rows above record the state at checkpoint time; paths reflect the current locations.
 
 ---
 
@@ -34,7 +36,7 @@ This is a status record, not a new implementation request.
 
 Recovered verbatim from the referenced pasted-text attachment:
 
-`C:\Users\Teseract\.codex\attachments\5f4888d6-b46e-4ade-a55a-9c66c7d394bb\pasted-text-1.txt`
+`%USERPROFILE%\.codex\attachments\5f4888d6-b46e-4ade-a55a-9c66c7d394bb\pasted-text-1.txt` (original build PC attachment; not in repo)
 
 Title: **IRL — Premium Quality Recovery and Smart Foundation**.
 Premise: *the delivered IRL 2.0 Creator APK has been rejected*; this is a
@@ -148,7 +150,7 @@ the session was cut by the weekly allowance, not by a decision to finish.
 ## 6. Next safe actions (in order)
 
 1. **Finish the in-flight widget check.** The AVD was already booted at 06:55.
-   Install `artifacts/IRL-2.0-Mascot-Creator.apk`, place the widget, grant usage
+   Install `artifacts/historical/apks/IRL-2.0-Mascot-Creator.apk`, place the widget, grant usage
    access, and capture the populated state plus the insufficient-data state.
    Record it in `PREMIUM_RECOVERY.md` and commit.
 2. **Re-run the baseline gate** on the current HEAD
@@ -169,5 +171,4 @@ the session was cut by the weekly allowance, not by a decision to finish.
 - Do not mark the goal complete while physical pacing, audio comfort, widget
   content, voice, or creator acceptance remain open.
 - Do not re-run voice auditions or incur paid services.
-- Keep `.scratch/premium-recovery-git` as the Git directory; the root has no
-  `.git`, so plain `git status` will fail there by design.
+- `.git` at the project root is the Git directory. Plain `git status`, `git log` and `git diff` work from the root. (Before 2026-12-16 the repository was bare at `.scratch/premium-recovery-git` and every command needed `--git-dir`.)

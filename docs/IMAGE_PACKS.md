@@ -26,7 +26,7 @@ The JPGs are sized for the existing notification presentation. Each transformed 
 | 14 | You, Specifically | Extended | Joseph Ducreux. [Public domain](https://creativecommons.org/publicdomain/mark/1.0/). [Exact source file](https://commons.wikimedia.org/wiki/File:Joseph_Ducreux_-_Self-portrait_of_the_artist_as_a_mocker.jpg) | Cropped and resized to 560 × 280 pixels. |
 | 15 | Surfboard Otter | Extended | U.S. Fish and Wildlife Service, Pacific Southwest Region. [Public domain](https://creativecommons.org/publicdomain/mark/1.0/). [Exact source file](https://commons.wikimedia.org/wiki/File:Sea_Otter_841.jpg) | Cropped and resized to 560 × 280 pixels. |
 
-The source index documents where a candidate uses a published variant or an alternate photo of the actual viral subject. [Approval sheets and provenance](../artifacts/meme-preview/SOURCES.md)
+The source index documents where a candidate uses a published variant or an alternate photo of the actual viral subject. [Approval sheets and provenance](../artifacts/historical/meme-preview/SOURCES.md)
 
 ## Professional Image Pack
 

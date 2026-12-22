@@ -1,12 +1,33 @@
+# Gradle and Android Studio build outputs
 /.gradle/
 /.idea/
 /.kotlin/
 /**/build/
 /local.properties
 *.iml
+*.log
+
+# Signing keys and secrets (never commit)
 *.jks
 *.keystore
 *.p12
+*.pfx
+*.dpapi
+*.env
+
+# Local tool workspaces and generated graphs
+/.scratch/
+/graphify-out/
 /tools/mascot/audio-inbox/*.wav
 /tools/mascot/processed/
-/.scratch/
+
+# Heavy local artifacts and compiled APKs (upload APKs via GitHub Releases)
+/artifacts/historical/
+/artifacts/verification/
+/releases/*.apk
+/releases/**/*.apk
+
+# OS metadata
+Thumbs.db
+Desktop.ini
+.DS_Store

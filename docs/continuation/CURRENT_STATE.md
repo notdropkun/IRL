@@ -1,6 +1,6 @@
 # Current State
 
-Last updated: 2026-12-16 (IRL 2.0 — Consumer Release & Creator Edition Variants Built and Verified)
+Last updated: 2026-12-16 (post-organization context sync — filesystem, docs, build config verified)
 
 ## Completed Phases (IRL 2.0 Polish Pass over `be561a7`)
 - **Phase 1 — Optical Liquid Glass, Lunar Silver & Shape-Exact Clipping (`GlassLens.kt`, `IrlMotion.kt`, `IrlDesign.kt`, `values*/styles.xml`, `values/colors.xml`, `irl_launcher_*.xml`)**:
@@ -25,16 +25,39 @@ Last updated: 2026-12-16 (IRL 2.0 — Consumer Release & Creator Edition Variant
   - Replaced legacy `Creator Tools` with isolated `Settings → Testing` (`Glass`, `Gravity Forge & Rank Emblems`, `Rio — Movements & Expressions`, `Onboarding & Interests Glass`, `Sounds & Haptics`, `Notifications & Widgets`).
 - **Phase 6 — Verification & Delivery**:
   - Executed `83/83` JVM unit tests, `45/45` Android instrumentation tests on `IRL_API_34` (including `RankForgeTest.forgeShadersCompileOnApi33Plus`), `:app:lintDebug` (`0` errors with documented FIR UAST flag), `:app:compileReleaseKotlin`, R8-minified Creator APK (`-PirlOptimizedCreator=true`), in-place upgrade preservation check (`KeepData` + onboarding skipped), cold-start transition past `StartupRevealOverlay` verified on physical `TECNO_LH8n` (`10.0.0.3:41615`), and emulator screenshot/video verification (`artifacts/verification/irl-2.0-polish/`).
-  - Packaged `artifacts/IRL-2.0-Creator.apk` (`5,984,514` bytes, SHA-256 `AAEA0609A69CAF9220FA19A4F99AAD633824B2BF909ED4003D7C3BE1EBFBBA31`), including premultiplied `bgColor` AGSL compositing for non-whiteish optical Liquid Glass, full-screen `Dialog` hosting for `RankForge` inside `Settings → Testing`, and completed Gravity Forge V8 corrections (`METALLIC_PAINT_FACE_SHADER` + `METALLIC_LIQUID_FORGE_SHADER` with constant-indexed `sdQuad4` AGSL SDFs verified to compile on API 33+, seamless `1.10s` levitation-to-melt and `4.85s` reconstruction-to-hold transitions, C¹-smooth `smoothstep` molten gravity drain offscreen, bottom-up liquid reconstruction in source material with cinematic edge softness, camera-facing cap uniform alignment, zero-pop edge-first plating, parallel touch-interruptible 4-axis magnetic rest, and BlurText destination reveal verified across `forge-bronze-silver.mp4`, `forge-silver-gold.mp4`, `forge-01`..`07`, and all 7 transitions).
+  - Packaged `releases/IRL-2.0-Creator.apk` (`5,984,514` bytes, SHA-256 `AAEA0609A69CAF9220FA19A4F99AAD633824B2BF909ED4003D7C3BE1EBFBBA31`), including premultiplied `bgColor` AGSL compositing for non-whiteish optical Liquid Glass, full-screen `Dialog` hosting for `RankForge` inside `Settings → Testing`, and completed Gravity Forge V8 corrections (`METALLIC_PAINT_FACE_SHADER` + `METALLIC_LIQUID_FORGE_SHADER` with constant-indexed `sdQuad4` AGSL SDFs verified to compile on API 33+, seamless `1.10s` levitation-to-melt and `4.85s` reconstruction-to-hold transitions, C¹-smooth `smoothstep` molten gravity drain offscreen, bottom-up liquid reconstruction in source material with cinematic edge softness, camera-facing cap uniform alignment, zero-pop edge-first plating, parallel touch-interruptible 4-axis magnetic rest, and BlurText destination reveal verified across `forge-bronze-silver.mp4`, `forge-silver-gold.mp4`, `forge-01`..`07`, and all 7 transitions).
 
 ## Phase 7 — Dual-Edition Product Flavors & GitHub Release Preparation (`consumer` & `creator`)
 - **Gradle Product Flavors (`app/build.gradle.kts`, `AndroidManifest.xml`, `SettingsScreen.kt`)**:
   - Added `edition` flavor dimension with `consumer` (`com.irl.app`, `CREATOR_EDITION=false`, `app_name="IRL"`) and `creator` (`com.irl.app.creator`, `CREATOR_EDITION=true`, `app_name="IRL Creator"`, debug-key signed) so both editions coexist on the same device from a single shared codebase.
   - Moved all creator/testing implementations (`app/src/creator/`) and creator-only tests (`app/src/testCreator/`, `app/src/androidTestCreator/`) out of shared `debug`/`testDebug` source sets so `consumer` builds completely exclude `CreatorTools`, `CreatorSimulation`, `CosmeticOverrides`, `CreatorMemePack`, `CreatorPreviews`, and `irl_creator_testing`.
   - Verified `0` creator-class entries in `app/build/outputs/mapping/consumerRelease/mapping.txt`, `isDebuggable=false` (`application-debuggable` absent), `79/79` Consumer unit tests, `83/83` Creator unit tests, `0` Lint errors on both flavors, and side-by-side install + Consumer `Settings` / Gravity Forge inspection on `IRL_API_34`.
-  - Delivered `artifacts/IRL-2.0.apk` (`5,950,867` bytes, `SHA-256: 0047F642EB6811B7F08F292867C6EE3FBD14A1331C3421D2CBCCC7CFD6CC90F0`) and `artifacts/IRL-2.0-Creator.apk` (`5,983,727` bytes, `SHA-256: 1E827C8FE37BB1361010CEFB6D52D31A85592B19BD06848494DD763EBD73BCED`), plus GitHub release documentation at `releases/v2.0/IRL-2.0-RELEASE-NOTES.md`.
+  - Delivered `releases/IRL-2.0.apk` (`5,950,867` bytes, `SHA-256: 0047F642EB6811B7F08F292867C6EE3FBD14A1331C3421D2CBCCC7CFD6CC90F0`) and `releases/IRL-2.0-Creator.apk` (`5,983,727` bytes, `SHA-256: 1E827C8FE37BB1361010CEFB6D52D31A85592B19BD06848494DD763EBD73BCED`), plus GitHub release documentation at `releases/v2.0/IRL-2.0-RELEASE-NOTES.md`.
 
 ## Remaining Open Gates (External to Agent)
 - Physical phone verification session (`P04`: explicit creator consent required before connecting/installing on personal device `10.0.0.3:42895` / physical phone).
 - Licensed mascot voice recordings & replacement meme rights (pending creator supply).
 - Creator explicit acceptance sign-off (`C01`: remains **Pending**).
+
+## Post-Organization Context Sync (`2026-12-16`)
+The project directory was reorganized outside this session. Current layout: standard `.git` at the root, documentation in `docs/` (handoff package in `docs/handoff/`), scripts in `tools/{backup,verification,gradle}`, brand/font/audio sources in `assets/`, and deliverables in `artifacts/{releases,verification,historical}`. No application source, resource, Gradle configuration or delivered APK changed during the reorganization.
+
+Verified after the move:
+- Git: `.git` at the root, branch `master`, `HEAD` `130067c`, no remotes; plain `git status` / `git log` work.
+- Handoff package: `docs/handoff/` matches all 12 entries in `SHA256SUMS.txt` (unmodified, checksum-clean).
+- Delivered APKs unchanged: `releases/IRL-2.0.apk` (`5,950,867` bytes, `0047F642…`) and `releases/IRL-2.0-Creator.apk` (`5,983,727` bytes, `1E827C8F…`); public `releases/v1/IRL-v1.apk` present.
+- Tests: `:app:testConsumerDebugUnitTest` **79/79** and `:app:testCreatorDebugUnitTest` **83/83**, zero failures/errors/skips (fresh runs, `--rerun`).
+- Packaging: `:app:assembleConsumerDebug :app:assembleCreatorDebug` pass; outputs now `app/build/outputs/apk/{consumer,creator}/debug/`.
+- Release/R8: `:app:assembleConsumerRelease` **BUILD SUCCESSFUL**; `app/build/outputs/mapping/consumerRelease/mapping.txt` contains `0` matches for `CreatorTools`, `CreatorSimulation`, `CosmeticOverrides`, `CreatorMemePack`, `CreatorPreviews`, `CreatorAwarenessDiagnostics`.
+- Toolchain: Android SDK Platform 37 / Build Tools 36.0.0 via `local.properties`, AVD `IRL_API_34` present, debug keystore present; release keystore still absent from this machine (expected).
+- Mascot pipeline intact: `tools/mascot/dialogue.json` is still the build input packaged into assets.
+
+Corrections made during the sync:
+- `tools/backup/backup-irl.ps1` resolved the project root as its own folder after the move; it now resolves two levels up, so archives cover the project again.
+- Build/lint commands and flavor/package descriptions updated in `AGENTS.md`, `README.md` and `docs/BACKUP_AND_RESTORE.md`.
+- Credits reference `docs/irl_reaction_photo_credits.txt` corrected to the real file `app/src/main/assets/irl_reaction_photo_credits.txt` (release notes and `docs/THIRD_PARTY_NOTICES.md`).
+- `docs/continuation/BLOCKERS.md` now cites the delivered Creator APK hash (`1E827C8F…`) instead of the superseded R8 verification build (`AAEA0609…`).
+- `docs/SKILLS.md` records the `watch` skill (14 project skills); `AGENTS.md` no longer points at skills that are not installed.
+- `app/src/main/java/com/irl/app/ui/RankEmblems.kt` comment now cites `docs/handoff/rank_geometry.json`.
+
+Known, intentional leftovers: historical records keep their original paths (`docs/handoff/RECOVERY.md`, older `artifacts/verification/**` logs, `docs/TEST_REPORT.md` evidence links). `.gitignore` keeps `/.scratch/` because the `play-policy-insights` skill still uses that workspace directory.

@@ -1,0 +1,11 @@
+allprojects { project ->
+    project.plugins.withId("com.android.application") {
+        project.extensions.getByName("androidComponents").finalizeDsl { android ->
+            def creator = android.buildTypes.getByName("debug")
+            creator.debuggable = false
+            creator.minifyEnabled = true
+            creator.shrinkResources = true
+            creator.proguardFiles(android.getDefaultProguardFile("proguard-android-optimize.txt"))
+        }
+    }
+}

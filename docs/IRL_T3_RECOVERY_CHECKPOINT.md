@@ -9,16 +9,16 @@ Last updated: 2026-12-15 (T3 Code session).
 
 | Item | Value |
 |---|---|
-| Working directory | `C:\Users\Teseract\OneDrive\Documents\IRL` |
-| Git directory | `.scratch\premium-recovery-git` (no `.git` at the root) |
+| Working directory | Project root (`IRL/`) |
+| Git directory | `.git` at the project root (was `.scratch\premium-recovery-git` at checkpoint time) |
 | Branch | `master` |
 | HEAD at session start | `b7709668bb6556c75e0e7b7dc82ed88da3d10b4d` |
 | Checkpoint commit this session | `0859fca` — "Adopt master checkpoint and T3 handoff package as recovery baseline" |
 | Tracked tree | clean after that commit; only untracked artifacts, brand assets, `graphql-out/`, `releases/` remain |
 | Last source commit | `89c67e65b5d85e051425d58b76c4a0a91429323c` |
-| APK | `artifacts/IRL-2.0-Mascot-Creator.apk`, SHA-256 `59B3432C306DBAEFF61467E75E63F7D023B1308353B2E671C280028836696F1C`, built 2026-12-13 06:28:34 |
+| APK | `artifacts/historical/apks/IRL-2.0-Mascot-Creator.apk`, SHA-256 `59B3432C306DBAEFF61467E75E63F7D023B1308353B2E671C280028836696F1C`, built 2026-12-13 06:28:34 |
 | APK provenance | byte-identical to `app/build/outputs/apk/debug/app-debug.apk` at that time |
-| Handoff package | `IRL_2_0_T3_Handoff\`, all 12 SHA-256 sums verified |
+| Handoff package | `docs/handoff\`, all 12 SHA-256 sums verified |
 | Emulator | `emulator-5556`, AVD `IRL_API_34`, Android 14 (SDK 34), 720×1560, app installed versionCode 9 at 06:55:25 |
 
 `docs/IRL_MASTER_CHECKPOINT_2026-12-13.md` in the repo is byte-identical to the attachment the
@@ -26,8 +26,8 @@ creator supplied (SHA-256 `0BAC778566C8B128A9F4FA4A6B909DC5DDF235D04B77B025865CA
 
 ## 2. Authority order used in this session
 
-1. `IRL_2_0_T3_Handoff\MASTER_PROMPT.md` — instruction for this continuation.
-2. `IRL_2_0_T3_Handoff\DESIGN_LOCK.md`, `GRAVITY_FORGE.md`, `rank_geometry.json`,
+1. `docs/handoff\MASTER_PROMPT.md` — instruction for this continuation.
+2. `docs/handoff\DESIGN_LOCK.md`, `GRAVITY_FORGE.md`, `rank_geometry.json`,
    `sound_manifest.json`, `ASSETS.md`, `ACCEPTANCE_TESTS.md` — creator-approved requirements.
 3. `docs/IRL_MASTER_CHECKPOINT_2026-12-13.md` — product identity, design preferences, horizons.
 4. Code, tests and `docs/PREMIUM_RECOVERY.md` — implementation status.

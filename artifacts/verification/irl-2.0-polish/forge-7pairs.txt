@@ -1,7 +1,0 @@
-﻿Pair 1 [Launch Bronze -> Silver]: Continue=True
-Pair 2 [Launch Silver]: Continue=True
-Pair 3 [Launch Gold]: Continue=True
-Pair 4 [Launch Platinum]: Continue=True
-Pair 5 [Launch Diamond]: Continue=True
-Pair 6 [Launch Ascendant]: Continue=True
-Pair 7 [Launch Immortal]: Continue=True

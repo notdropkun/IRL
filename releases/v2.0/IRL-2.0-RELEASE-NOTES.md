@@ -63,6 +63,6 @@ IRL requests only the permissions required for on-device screen-time awareness, 
 - **Space Grotesk** (`irl_space_grotesk.ttf`) — Copyright 2020 The Space Grotesk Project Authors, licensed under the **SIL Open Font License, Version 1.1**.
 - **Manrope** (`irl_manrope.ttf`) — Copyright 2018 The Manrope Project Authors, licensed under the **SIL Open Font License, Version 1.1**.
 - **Sound Lab UI Audio (`app/src/main/res/raw/irl_*.wav`):** Exported from React Bits Sound Lab (`Copyright (c) 2026 David Haz`), licensed under **MIT + Commons Clause License Condition v1.0** (bundled for in-app playback; standalone redistribution of exports is prohibited).
-- **Bundled Visual Assets:** Original IRL artwork and documented photo credits in `docs/IMAGE_PACKS.md` and `docs/irl_reaction_photo_credits.txt`.
+- **Bundled Visual Assets:** Original IRL artwork and documented photo credits in `docs/IMAGE_PACKS.md` and `app/src/main/assets/irl_reaction_photo_credits.txt`.
 
 Full license text and hashes are available in `docs/THIRD_PARTY_NOTICES.md`.

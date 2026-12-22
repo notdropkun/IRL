@@ -27,7 +27,7 @@ import kotlin.math.sin
 
 /**
  * The eight distinct rank silhouettes transcribed from the creator-approved gallery
- * (IRL_2_0_T3_Handoff/rank_geometry.json). Coordinates are design units with y up;
+ * (docs/handoff/rank_geometry.json). Coordinates are design units with y up;
  * the core hole is subtracted from the first polygon only.
  */
 internal class RankShape(
