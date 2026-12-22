@@ -4,7 +4,7 @@
 
 IRL is a screen time app for Android. It shows you where the hours actually go, then helps you put the phone down: one daily goal, short focus tasks with timers, and a rank that only moves when your weeks improve.
 
-<!-- Screenshot row goes here: three or four app screens (home, tasks, ranked, a widget) once they are captured. -->
+![Three screens of the app: a running task, the rank screen and the home screen](docs/media/readme-hero.png)
 
 The app has no `INTERNET` permission. No accounts, no ads, no analytics, no server. What it measures stays on the phone.
 
@@ -23,6 +23,8 @@ The app has no `INTERNET` permission. No accounts, no ads, no analytics, no serv
 **Onboarding.** Rio, the app's robot, tours the four tabs and explains each Android permission before it is asked for. Skippable, and replayable from Settings.
 
 **Your data.** Export everything as JSON to a folder you choose, or delete all of it from Settings.
+
+![Settings: screen time, notifications, home preferences, appearance, ranks and unlocks, plus privacy and data controls](docs/media/readme-settings.png)
 
 ## install
 
@@ -60,3 +62,4 @@ Written with Codex as a coding assistant. The product, design and release decisi
 The source is MIT licensed. Bundled fonts, notification images and UI audio keep their own licenses, so read [Third-Party Notices](docs/THIRD_PARTY_NOTICES.md) before redistributing.
 
 More: [Architecture](docs/ARCHITECTURE.md) · [Privacy](docs/PRIVACY.md) · [Third-Party Notices](docs/THIRD_PARTY_NOTICES.md) · [Test Report](docs/TEST_REPORT.md)
+
