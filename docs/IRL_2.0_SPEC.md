@@ -6,9 +6,9 @@ Source of record: the supplied IRL update brief and the finalized requirements i
 
 Phase 1 tracking is complete. The design review is approved, including the Retro Robot appearance, logo concepts, rank progression, share card, widget and motion direction. Use Midnight Glass as the default and offer Soft Glass as a free alternative. The blueprint provides visual inspiration for a native Android application. Its text, screen layout and controls are illustrative. Final mascot voice selection and individual meme rights are separate approvals.
 
-Review the eight screen states, visual identity options, share card, widget, motion and meme slots together. [Design review](../artifacts/verification/irl-2.0/design-review.html)
+Review the eight screen states, visual identity options, share card, widget, motion and meme slots together.
 
-The premium recovery adds a live sampled dock and selection lens on supported hardware, a fixed Home robot control beside Settings, an optional local name prompt, and individually previewable UI cues. Use the [recovery notes](PREMIUM_RECOVERY.md) for the checkpoint, runtime evidence and open acceptance checks. The [smart features guide](IRL_SMART_FEATURES_GUIDE.md) lists controls and implementation status. Adaptive Awareness and Self-Improving Reminders remain deferred while the premium foundation is being verified.
+The premium recovery adds a live sampled dock and selection lens on supported hardware, a fixed Home robot control beside Settings, an optional local name prompt, and individually previewable UI cues. The [smart features guide](IRL_SMART_FEATURES_GUIDE.md) lists controls and implementation status. Adaptive Awareness and Self-Improving Reminders remain deferred while the premium foundation is being verified.
 
 Use externally produced, approved Retro Robot recordings. The production library defines the spoken copy and cue direction. Review and import the WAVs locally, then normalize, compress and generate lip-sync data in one batch. Verify commercial offline redistribution rights for the exact source recordings before staging a public build. [Dialogue library](MASCOT_DIALOGUE.md) · [Manifest](../tools/mascot/dialogue.json) · [Recording workflow](../tools/mascot/audio-inbox/README.md)
 
@@ -21,20 +21,18 @@ Use externally produced, approved Retro Robot recordings. The production library
 - Vary returning-user greetings by local time, avoid repeats, and keep them quiet when users mute voice. The future removal of notification tone choices does not alter the approved mascot voice.
 - Keep running task notifications persistent with the original timer deadline. Elapsed notifications dismiss normally. Keep the +5 minutes action removed.
 
-## Agent routing and verification
+## Engineering standards and verification
 
-The project roles live in .codex/agents. Confirm model and reasoning-level availability before a phase starts. GPT-6 Luna High owns bounded routine work and emulator runs. GPT-6.2 Sol Medium leads. GPT-6.2 Sol High investigates critical bugs and reviews final evidence. Astra requires explicit approval. Keep at most two concurrent delegates, use one owner per file or device and forbid recursive delegation. Use the Codex subscription workflow. Separately billed services require approval.
+Keep the native Compose stack, the test device boundary and the explicit approval gates. One owner per file or device, and no recursive delegation.
 
-Use agentic-engineering to define acceptance checks, agent-sort to select phase-specific skills, ai-regression-testing to run before and after fixtures, and irl-android-engineer for production constraints. Use diagnosing-bugs and systematic-debugging when investigating tracking, Kotlin skills only where the code changes, and android-emulator-lab and android-cli for device checks. Load design, performance, accessibility and Play skills only for their relevant phases. Record actual model, skill and test evidence per phase.
-
-The always-loaded project guidance belongs in [AGENTS.md](../AGENTS.md). The skill catalogue below stays available by phase. Preserve the native Compose stack, the test device boundary and the explicit approval gates. [Codex agent configuration](https://learn.chatgpt.com/docs/agent-configuration/subagents)
+Define acceptance checks before each phase, run the relevant fixtures before and after a change, and record the test evidence per phase. Investigate tracking bugs at the root cause rather than patching symptoms. Load design, performance, accessibility and Play guidance only for the phases where it applies.
 ## Product direction
 
 Evolve the existing IRL application into a polished, humorous, privacy-conscious and Play Store-ready digital wellbeing application.
 
 Retain the name IRL and tagline "More life. Less scrolling."
 
-Use the existing codebase, installed skills and project documentation. Delegate independent engineering, design, testing and policy-review tasks to subagents where available and genuinely useful. Avoid duplicate work and unnecessary token consumption.
+Use the existing codebase and project documentation. Keep changes focused and avoid duplicate work.
 
 ## Phase 1 — Critical tracking fixes
 
@@ -212,7 +210,7 @@ Keep the application offline-first, ad-free and free of unnecessary accounts, an
 
 Record actual compliance findings and unresolved policy risks. Do not claim guaranteed Play Store approval.
 
-Update AGENTS.md and the existing project documentation to preserve these requirements for all future development.
+Update the project documentation to preserve these requirements for future development.
 
 ## Execution and approval
 
@@ -235,7 +233,7 @@ Present these for my approval before committing to the full visual redesign, fin
 
 Keep unrelated working functionality intact.
 
-Use relevant existing skills and avoid unnecessary dependency changes, extensive refactoring or indiscriminate subagent use.
+Avoid unnecessary dependency changes, extensive refactoring or broad rewrites.
 
 After approved implementation, run targeted regression, performance and UI tests, update README, project specifications, progress, privacy and test documentation, and produce the updated Creator APK.
 
@@ -243,132 +241,9 @@ Clearly distinguish completed work, actual test evidence, unverified behaviour a
 
 The goal is not to build the largest wellbeing app. The goal is to build a genuinely enjoyable, polished and reliable one.
 
+## Emulator testing
 
-# Mandatory Skill Usage and Autonomous Android Testing
-
-## 20. Skill utilization
-
-I have already installed an extensive collection of development, design, animation, debugging and testing skills. Do not ignore them.
-
-Before implementing each phase, explicitly discover and read the relevant SKILL.md files.
-
-Use the following task-specific skill selection:
-
-**Core engineering and bug fixing**
-
-- irl-android-engineer
-    
-- systematic-debugging
-    
-- diagnosing-bugs
-    
-- kotlin-patterns
-    
-- kotlin-coroutines-flows
-    
-- android-clean-architecture
-    
-
-**Premium liquid-glass UI**
-
-- impeccable
-    
-- ui-ux-pro-max
-    
-- design-system
-    
-- liquid-glass-design
-    
-- make-interfaces-feel-better
-    
-- adaptive
-    
-- edge-to-edge
-    
-
-**Animations and navigation**
-
-- compose-animations
-    
-- compose-state-and-effects
-    
-- jetpack-compose-performance
-    
-- navigation-3
-    
-
-**Mascot, branding and personality**
-
-- imagegen
-    
-- brand
-    
-- brand-voice
-    
-- humanizer
-    
-
-Use image generation for original mascot concepts, never for replacement internet memes.
-
-**Android testing and debugging**
-
-- android-emulator-lab
-    
-- android-cli
-    
-- testing-setup
-    
-- kotlin-testing
-    
-- tdd
-    
-- verification-before-completion
-    
-
-**Performance**
-
-- android-profiler
-    
-- anr-audit-and-fix
-    
-- jetpack-compose-performance
-    
-
-**Security, accessibility and Play Store readiness**
-
-- accessibility
-    
-- play-policy-insights
-    
-- android-permissions-security
-    
-- android-intent-security
-    
-- r8-analyzer
-    
-
-**Project documentation**
-
-- writing-for-agents
-    
-
-Prefer project-specific skills over general-purpose alternatives. Use platform-specific implementation guidance appropriate for native Kotlin and Jetpack Compose. Adapt web and iOS design techniques without introducing incompatible frameworks.
-
-If a skill is not automatically discovered, locate its installed SKILL.md and review it directly. Verify that cached skills are usable before relying on them.
-
-Do not load every skill simultaneously. Select the smallest relevant combination for each task to conserve context and credits.
-
-Record these skill-routing instructions permanently in AGENTS.md so future Codex, OpenCode and T3 Code sessions follow them.
-
-Each phase's completion report must briefly identify the skills actually used and how they contributed.
-
-## 21. Autonomous Android 15 emulator testing
-
-I have already installed an Android 15 emulator (API 35) on my computer.
-
-Use this existing emulator as the primary development, debugging and testing environment. Do not depend on my physical phone for routine testing.
-
-Use android-emulator-lab and android-cli.
+Use an Android 15 (API 35) emulator as the primary development, debugging and testing environment. Do not depend on a physical phone for routine testing.
 
 Automatically:
 

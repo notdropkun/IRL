@@ -6,20 +6,20 @@
 - Connected foreground mascot greetings, explicit taps, permission outcomes, task changes and rank reactions. The 100-line source catalogue supplies subtitles and fallback poses. Voice imports remain pending. Navigation clicks and completion chimes use original offline sounds with a separate Settings control.
 - Extended the dialogue wiring to verified reminder publications, notification and widget actions, settings, tutorial exits and private rank sharing. Background-originated events carry just a dialogue ID and a short lifetime. The visible app can turn them into a silent caption.
 - Added local muted and social app filters, a single public notification style, durable qualification points, private-by-default rank card sharing, and one reclaimed-time widget in the Android home-screen category. Legacy XP and earlier unlocks remain recorded.
-- Ranked presents newly earned tiers and achievements on the next Ranked visit. Each reveal is acknowledged locally and respects Weekly celebrations and reduced motion. The progress bar measures earned points against the full span of the current tier. [Recovery verification](PREMIUM_RECOVERY.md)
-- The shared Android dialog now fades and scales on entry and exit. Reduce motion disables the app’s dialog animation. The verified task and rank-share flows retain native dismissal and safe input behavior. [Recovery verification](PREMIUM_RECOVERY.md)
-- Verified Android gesture navigation, three-button clearance, tab scroll restoration and keyboard use after rotation on an Android 14 AVD with software navigation. Skipping onboarding now points directly to where the tour can be replayed. [Recovery verification](PREMIUM_RECOVERY.md)
-- Softened the backdrop text that showed through the dock while keeping the moving lens and live refraction. Matched emulator captures verify the effect in Midnight Glass and Light Soft Glass. [Recovery verification](PREMIUM_RECOVERY.md)
-- Home mascot captions now expand below the toolbar beside the compact robot control. The Today heading stays visible at standard and larger Android text sizes. [Recovery verification](PREMIUM_RECOVERY.md)
-- Verified that the signed Creator APK's navigation sounds pause during vibrate and both tested Do Not Disturb modes, then return with the normal ringer on the Android 14 AVD. [Audio verification](PREMIUM_RECOVERY.md#android-ringer-and-do-not-disturb)
-- Verified a running task, its exact deadline and appearance preferences across a direct upgrade from the rejected Creator APK. Android shade swipes restored the running card and permanently dismissed the elapsed card. [Upgrade verification](PREMIUM_RECOVERY.md#in-place-upgrade-with-a-running-notification)
+- Ranked presents newly earned tiers and achievements on the next Ranked visit. Each reveal is acknowledged locally and respects Weekly celebrations and reduced motion. The progress bar measures earned points against the full span of the current tier.
+- The shared Android dialog now fades and scales on entry and exit. Reduce motion disables the app’s dialog animation. The verified task and rank-share flows retain native dismissal and safe input behavior.
+- Verified Android gesture navigation, three-button clearance, tab scroll restoration and keyboard use after rotation on an Android 14 AVD with software navigation. Skipping onboarding now points directly to where the tour can be replayed.
+- Softened the backdrop text that showed through the dock while keeping the moving lens and live refraction. Matched emulator captures verify the effect in Midnight Glass and Light Soft Glass.
+- Home mascot captions now expand below the toolbar beside the compact robot control. The Today heading stays visible at standard and larger Android text sizes.
+- Verified that the signed Creator APK's navigation sounds pause during vibrate and both tested Do Not Disturb modes, then return with the normal ringer on the Android 14 AVD.
+- Verified a running task, its exact deadline and appearance preferences across a direct upgrade from the rejected Creator APK. Android shade swipes restored the running card and permanently dismissed the elapsed card.
 - The [Play policy review](PLAY_POLICY_REVIEW.md) records source findings and open submission checks. See [test evidence](TEST_REPORT.md) for the current verification scope.
 
 ## IRL 2.0 tracking and review
 
 - Captured a failing test that showed 60 units of unlocked display time charged for 10 units of foreground activity. Reconciliation now requires foreground app evidence and excludes Android's resolved home activities, screen-off and locked intervals.
 - Rollover clears the visible stale card before saving the new local scope. Reconciliation can silently recover a missing same-day card. An observed startup beyond midnight prevents uncertain pre-reboot time from being marked complete. Task deadlines and earned records stay independent of the usage scope.
-- Created role-specific Codex configurations and consolidated the master specification. The visual and audio concepts are ready for review. [Specification](IRL_2.0_SPEC.md) · [Design review](../artifacts/verification/irl-2.0/design-review.html)
+- Consolidated the 2.0 master specification. The visual and audio concepts are ready for review. [Specification](IRL_2.0_SPEC.md)
 
 ## Glass and onboarding update
 
@@ -102,7 +102,7 @@
 
 - Gradle 9.6.0 ran using Android Studio's bundled JDK 25.0.4.1.
 - Android SDK Platform 37.0 and Build Tools 36.0.0 are installed.
-- Emulator acceleration reported a missing hypervisor driver, and software boots were unsuccessful. Device checks progressed on a connected TECNO LH8n running Android 14.
+- Emulator acceleration reported a missing hypervisor driver, and software boots were unsuccessful. Device checks progressed on a connected Android 14 phone.
 
 ## Verified checks
 

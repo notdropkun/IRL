@@ -2,7 +2,7 @@
 
 IRL 1.4.0 bundles 15 approved memes for Chaotic Mode and five professional illustrations. Starter includes slots 01–08. Extended includes slots 09–15 and uses the existing reward unlock.
 
-The IRL 2.0 replacement pack is awaiting the supplied files and distribution evidence for each file. The [approved design review](../artifacts/verification/irl-2.0/design-review.html) lists its 16 numbered situation slots. Creator Tools can preview privately imported ZIP files and folders in five reaction groups. For delivery, record each exact file, slot, source, attribution and permission to redistribute before proposing it for public packaging.
+The IRL 2.0 replacement pack is awaiting the supplied files and distribution evidence for each file. It defines 16 numbered situation slots. Creator Tools can preview privately imported ZIP files and folders in five reaction groups. For delivery, record each exact file, slot, source, attribution and permission to redistribute before proposing it for public packaging.
 
 ## Bundled Chaotic memes
 
@@ -26,7 +26,7 @@ The JPGs are sized for the existing notification presentation. Each transformed 
 | 14 | You, Specifically | Extended | Joseph Ducreux. [Public domain](https://creativecommons.org/publicdomain/mark/1.0/). [Exact source file](https://commons.wikimedia.org/wiki/File:Joseph_Ducreux_-_Self-portrait_of_the_artist_as_a_mocker.jpg) | Cropped and resized to 560 × 280 pixels. |
 | 15 | Surfboard Otter | Extended | U.S. Fish and Wildlife Service, Pacific Southwest Region. [Public domain](https://creativecommons.org/publicdomain/mark/1.0/). [Exact source file](https://commons.wikimedia.org/wiki/File:Sea_Otter_841.jpg) | Cropped and resized to 560 × 280 pixels. |
 
-The source index documents where a candidate uses a published variant or an alternate photo of the actual viral subject. [Approval sheets and provenance](../artifacts/historical/meme-preview/SOURCES.md)
+The source index documents where a candidate uses a published variant or an alternate photo of the actual viral subject.
 
 ## Professional Image Pack
 

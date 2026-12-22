@@ -1920,7 +1920,7 @@ Do not report unexecuted tests as passed.
 
 ## 22. Final delivery
 
-Use the existing installed Android development skills and irl-android-engineer skill where available.
+Follow the existing Android conventions in this project.
 
 Implement these changes directly in the existing codebase.
 
@@ -2307,7 +2307,7 @@ This update is complete when:
 - Available automated tests pass.
 - The updated APK builds successfully.
 
-Use the installed Android development and IRL-specific skills.
+Follow the existing Android conventions in this project.
 
 Update PROJECT_SPEC.md, PROGRESS.md and TEST_REPORT.md.
 

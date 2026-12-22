@@ -14,6 +14,12 @@
 - Copyright 2018 The Manrope Project Authors (https://github.com/googlefonts/manrope)
 - License: SIL Open Font License, Version 1.1
 
+### Inter (`app/src/main/res/font/irl_inter.ttf`)
+- Upstream: https://github.com/rsms/inter
+- SHA-256: `29160A80FF49DDCAB2C97711247E08B1FAB27A484A329CE8B813D820DC559031`
+- Copyright 2020 The Inter Project Authors (https://github.com/rsms/inter)
+- License: SIL Open Font License, Version 1.1 (full text at `app/src/main/assets/licenses/Inter-OFL.txt`)
+
 ```text
 SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
 
