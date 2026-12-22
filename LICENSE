@@ -25,8 +25,8 @@ SOFTWARE.
 Third-party assets note:
 This MIT license applies to IRL's original source code. Bundled third-party
 assets remain under their own licenses and are NOT relicensed under MIT:
-- Space Grotesk & Manrope fonts (`app/src/main/res/font/`): SIL Open Font
-  License 1.1.
+- Space Grotesk, Manrope & Inter fonts (`app/src/main/res/font/`): SIL Open
+  Font License 1.1.
 - Sound Lab UI audio (`app/src/main/res/raw/irl_*.wav`): MIT + Commons Clause
   License Condition v1.0 (bundled for in-app playback only; standalone
   redistribution of the exported audio files is prohibited).

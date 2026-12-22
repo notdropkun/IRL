@@ -1,97 +1,62 @@
-# IRL
+# irl.
 
-**More life. Less scrolling.** IRL is an offline-first native Android app for noticing screen time, setting personal goals, and making time for things you want to do.
+**Put the phone down. Go live your life.**
 
-No accounts, no ads, no analytics, and no `INTERNET` permission.
+IRL is a screen time app for Android. It shows you where the hours actually go, then helps you put the phone down: one daily goal, short focus tasks with timers, and a rank that only moves when your weeks improve.
 
-## Project layout
+<!-- Screenshot row goes here: three or four app screens (home, tasks, ranked, a widget) once they are captured. -->
 
-| Path | Contents |
-| --- | --- |
-| [app/](app/) | Android source, product flavors (`consumer`, `creator`), unit & UI tests, and Room schemas |
-| [gradle/](gradle/) | Gradle wrapper (`gradlew`, `gradlew.bat`) |
-| [assets/](assets/) | Brand assets, licensed font sources, and Sound Lab exports |
-| [tools/](tools/) | Mascot dialogue manifest (`tools/mascot/dialogue.json`, used at build time), audio/backup/verification scripts, and Gradle init scripts |
-| [releases/](releases/) | Release notes (`v1/`, `v2.0/`) and locally built ready-to-install APKs (APKs are git-ignored; upload via GitHub Releases) |
-| [docs/](docs/) | Specs, architecture, privacy, third-party notices, sound/image inventories, and handoff docs |
-| [.agents/](.agents/), [.codex/](.codex/) | Project agent skills and role configs |
+The app has no `INTERNET` permission. No accounts, no ads, no analytics, no server. What it measures stays on the phone.
 
-Build outputs (`app/build/`, `.gradle/`, `.kotlin/`), local config (`local.properties`), and heavy local artifacts (`artifacts/historical/`, `artifacts/verification/`) are excluded via [.gitignore](.gitignore).
+## what it does
 
-## Requirements
+**Home.** Today's screen time against a goal you set yourself, and the last seven days as a chart. Days the app could not measure show as missing rather than as a zero, and a day that is still filling is marked as partial. Two optional cards add a recap of yesterday and one offline activity prompt.
 
-- **JDK 17** or newer (Android Studio's bundled JDK works)
-- **Android SDK Platform 37**, **Build Tools 36.0.0**, and Android Studio (or command-line tools)
-- **Android 10 (API 29)** or later to run the app
-- Python 3.10+ only if using scripts in `tools/mascot/` or `tools/audio/`
+**Tasks.** A task is a name and a timer: 5, 15 or 30 minutes, or any length up to a day. Timers are stored as deadlines, so a task keeps running through a reboot. Pause, extend, mark done or cancel.
 
-## Product flavors
+**Ranked.** Eight tiers, from Bronze to IRL Legend. A complete week where you held your goal earns a point, and so does a week that beat a comparable week by 5% or more. Points never go down. Tap the emblem for the full-screen liquid metal rank reveal, or share a rank card as a square or a story image. The card carries no usage history.
 
-One codebase builds two side-by-side editions:
+**Widgets.** Screen time today as a progress ring, and a task list you can tick off from the home screen. Native RemoteViews, refreshed when the app reconciles usage or a task changes.
 
-| Flavor | Package ID | App name | Details |
-| --- | --- | --- | --- |
-| `consumer` | `com.irl.app` | `IRL` | Public build (`CREATOR_EDITION=false`). Excludes `app/src/creator/` (Creator Mode and **Settings → Testing**) from the binary. |
-| `creator` | `com.irl.app.creator` | `IRL Creator` | Development build (`CREATOR_EDITION=true`). Includes Creator tools, preview settings, and diagnostics. |
+**Notifications.** One quiet card for overall screen time that updates every five minutes of active use, a separate card for the app you are in, task timers with their actions, weekly recaps, and a heads-up channel for milestones. Swipe a card away and it comes back once, silently.
 
-Both flavors currently report `versionCode = 9` and `versionName = "1"`.
+**Onboarding.** Rio, the app's robot, tours the four tabs and explains each Android permission before it is asked for. Skippable, and replayable from Settings.
 
-## Build and test
+**Your data.** Export everything as JSON to a folder you choose, or delete all of it from Settings.
 
-Run from the project root in PowerShell (with `JAVA_HOME` and `ANDROID_HOME` set, or `local.properties` pointing to your Android SDK):
+## install
 
-```powershell
-# Build debug APKs for both flavors
-.\gradlew.bat :app:assembleConsumerDebug :app:assembleCreatorDebug
+IRL runs on Android 10 and up.
 
-# Run JVM unit tests for both flavors
-.\gradlew.bat :app:testConsumerDebugUnitTest :app:testCreatorDebugUnitTest
+There is no APK in this repository and no published release yet, so for now the way to get it is to build it: [docs/BUILDING.md](docs/BUILDING.md) has the commands. A build produces two editions from the same code.
 
-# Run Android Lint for both flavors (AGP 9.5.3 requires FIR UAST disabled)
-.\gradlew.bat :app:lintConsumerDebug :app:lintCreatorDebug "-Dlint.use.fir.uast=false" --init-script tools\gradle\premium-lint.init.gradle
+| Edition | Package | What it is |
+| --- | --- | --- |
+| `consumer` | `com.irl.app` | The public app. |
+| `creator` | `com.irl.app.creator` | Debug build with the in-app testing panel. |
 
-# Build R8-minified release APKs
-.\gradlew.bat :app:assembleConsumerRelease :app:assembleCreatorRelease
-```
+## privacy
 
-Debug APK outputs:
-- Consumer: `app/build/outputs/apk/consumer/debug/app-consumer-debug.apk`
-- Creator: `app/build/outputs/apk/creator/debug/app-creator-debug.apk`
+IRL asks for Usage Access, the Android permission that reports which app is in the foreground. That is how it measures time. It does not read app content, messages, browsing history or credentials.
 
-Release APK outputs:
-- Consumer: `app/build/outputs/apk/consumer/release/app-consumer-release.apk`
-- Creator: `app/build/outputs/apk/creator/release/app-creator-release.apk`
+- Sent off the device: nothing. The app cannot open a connection, because `INTERNET` is removed in the manifest.
+- Kept on the device: daily totals, task history, your settings and the rank ledger.
+- Shared only when you choose: a JSON export written to the folder you pick, or a rank card you share yourself.
 
-Release builds fall back to the local debug signing key unless you supply the release keystore via Gradle properties (`irlReleaseStoreFile`, `irlReleaseStorePassword`, `irlReleaseKeyAlias`, `irlReleaseKeyPassword`) or matching `IRL_RELEASE_*` environment variables. Never commit keystores or passwords.
+Backup and device transfer are switched off for the app's files. More detail in [docs/PRIVACY.md](docs/PRIVACY.md).
 
-## Install and run
+## how it is built
 
-Install from Android Studio or with `adb`:
+Kotlin and Jetpack Compose, one module, Material 3. Room for the database, DataStore for settings, WorkManager for maintenance. There is no networking library in the app at all.
 
-```powershell
-adb install -r app/build/outputs/apk/consumer/debug/app-consumer-debug.apk
-adb install -r app/build/outputs/apk/creator/debug/app-creator-debug.apk
-```
+Build, test, lint and release steps are in [docs/BUILDING.md](docs/BUILDING.md).
 
-On first launch, follow **Rio**'s walkthrough or tap **Skip tutorial** (replay any time from **Settings → Replay tutorial**). Grant **Usage Access** to measure foreground screen time, and **Notifications** for reminders and task timers. Both are under **Settings → Android access**.
+## contributors
 
-Set `irlGithubRepository` to `owner/repo` in `gradle.properties` (or `-PirlGithubRepository=owner/repo`) so **Settings → About IRL → Check for updates** opens your repository's latest GitHub release page.
+The implementation was written with Codex, which authored 27 of the 40 commits in this history. The product, design and release decisions are the author's.
 
-## Verification status
+## license
 
-- **Emulator (`IRL_API_34`, Android 14 API 34):** Debug builds, unit tests, lint, dual-flavor installation, and targeted instrumentation tests pass.
-- **Physical device:** Checks on real hardware are **unverified** for the current codebase until tested on a physical phone.
+The source is MIT licensed. Bundled fonts, notification images and UI audio keep their own licenses, so read [Third-Party Notices](docs/THIRD_PARTY_NOTICES.md) before redistributing.
 
-## Documentation
-
-- [Project Specification](docs/PROJECT_SPEC.md) · [IRL 2.0 Spec](docs/IRL_2.0_SPEC.md)
-- [Architecture](docs/ARCHITECTURE.md) · [Privacy](docs/PRIVACY.md)
-- [Progress](docs/PROGRESS.md) · [Test Report](docs/TEST_REPORT.md)
-- [Image Packs](docs/IMAGE_PACKS.md) · [Sound Assets](docs/SOUND_ASSETS.md) · [Mascot Dialogue](docs/MASCOT_DIALOGUE.md)
-- [Third-Party Notices](docs/THIRD_PARTY_NOTICES.md) · [Play Policy Review](docs/PLAY_POLICY_REVIEW.md)
-- [Backup and Restore](docs/BACKUP_AND_RESTORE.md) · [PC Restore Handoff](docs/IRL_PC_RESTORE_HANDOFF.md)
-- [Release Notes (v2.0)](releases/v2.0/IRL-2.0-RELEASE-NOTES.md) · [Release Notes (v1)](<releases/v1/IRL - About the App.txt>)
-
-## License
-
-Original source code is licensed under the [MIT License](LICENSE). Bundled third-party fonts, audio, and images keep their own licenses; see [Third-Party Notices](docs/THIRD_PARTY_NOTICES.md) before redistributing.
+More: [Architecture](docs/ARCHITECTURE.md) · [Privacy](docs/PRIVACY.md) · [Third-Party Notices](docs/THIRD_PARTY_NOTICES.md) · [Test Report](docs/TEST_REPORT.md)
