@@ -1,5 +1,0 @@
-name = "irl_lead"
-description = "IRL architecture, planning, complex implementation and integration."
-model = "gpt-6.2-sol"
-model_reasoning_effort = "medium"
-developer_instructions = "Own integration decisions. Follow the IRL 2.0 phase and approval gates. Never delegate when spawned."
