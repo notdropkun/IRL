@@ -15,7 +15,7 @@ IRL is a screen time app for Android. It measures where the hours actually go, g
 
 ![A running task, the rank screen and today's screen time](docs/media/readme-hero.png)
 
-The manifest has no `INTERNET` permission. No accounts, no ads, no analytics, no server, nothing to sign up for. What it measures stays on the phone.
+There is no `INTERNET` permission in the app. No accounts, no ads, no analytics, no server, nothing to sign up for. What it measures stays on the phone.
 
 ## What it does
 
@@ -23,11 +23,11 @@ The manifest has no `INTERNET` permission. No accounts, no ads, no analytics, no
 
 **Tasks.** A task is a name and a timer: 5, 15 or 30 minutes, or any length up to a day. Timers are stored as deadlines, so a running task survives a reboot. Pause it, extend it, mark it done or cancel it.
 
-**Ranked.** Eight tiers, Bronze to IRL Legend. A complete week where you held your goal earns a point, and so does a week that beat a comparable week by 5% or more. Points never go down. Tap the emblem for the full-screen rank reveal, or share the rank card as a square or a story; the card carries no usage history.
+**Ranked.** Eight tiers, Bronze to IRL Legend. A complete week where you held your goal earns a point, and so does a week that beat a comparable week by 5% or more. Points never go down. Tap the emblem for the full-screen rank reveal, or share the rank card as a square or a story. The card carries no usage history.
 
 **Widgets.** Screen time today as a progress ring, and a task list you can tick off from the home screen. Native RemoteViews, refreshed when the app reconciles usage or a task changes.
 
-**Notifications.** One quiet card for overall screen time that updates every five minutes of active use, a separate card for the app you are in, task timers with their actions, follow-ups on unfinished tasks, weekly recaps, and a heads-up channel for milestones. Swipe a card away and it comes back once, silently.
+**Notifications.** One quiet card for overall screen time that updates every five minutes of active use, and a separate card for the app you are in. Task timers carry their actions, unfinished tasks get a follow-up, weekly recaps arrive on their own channel, and milestones get a heads-up. Swipe a card away and it comes back once, silently.
 
 **Onboarding.** Rio, the app's robot, walks through Home, Tasks, Ranked and Settings, and explains each Android permission before it is asked for. You can skip it, and replay it from Settings.
 
