@@ -1,0 +1,53 @@
+name: Bug report
+description: Report a bug or unexpected behavior in IRL.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug! For **security vulnerabilities**, please use the private Security Advisories tab instead of opening a public issue.
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Short description of the problem and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open ...
+        2. Tap ...
+        3. See error
+    validations:
+      required: true
+  - type: dropdown
+    id: flavor
+    attributes:
+      label: Build flavor
+      options:
+        - Consumer (com.irl.app)
+        - Creator (com.irl.app.creator)
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      placeholder: "e.g. 1.0.0 (versionCode 1)"
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Android version & device
+      placeholder: "e.g. Android 14 (API 34), Pixel 7"
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or screenshots
+      description: Remove any personal data before attaching.

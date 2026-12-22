@@ -1,0 +1,35 @@
+# Normalize line endings for cross-platform diffs
+* text=auto eol=lf
+
+# Shell scripts and Unix wrappers
+*.sh text eol=lf
+gradlew text eol=lf
+
+# Windows scripts
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# Binary files (do not diff or rewrite line endings)
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.ico binary
+*.mp4 binary
+*.webm binary
+*.wav binary
+*.flac binary
+*.ttf binary
+*.otf binary
+*.zip binary
+*.rar binary
+*.bundle binary
+*.apk binary
+*.aab binary
+*.jar binary
+*.p12 binary
+*.jks binary
+*.keystore binary
+*.idsig binary
+*.pdf binary

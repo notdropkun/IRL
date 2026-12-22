@@ -46,8 +46,8 @@ android {
         applicationId = "com.irl.app"
         minSdk = 29
         targetSdk = 37
-        versionCode = 9
-        versionName = "1"
+        versionCode = 1
+        versionName = "1.0.0"
         buildConfigField("String", "GITHUB_RELEASE_URL", "\"$githubReleaseUrl\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

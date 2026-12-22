@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" width="1280" height="640">
+  <defs>
+    <radialGradient id="spGlow" cx="50%" cy="38%" r="58%">
+      <stop offset="0%" stop-color="#24384E" stop-opacity="0.78"/>
+      <stop offset="55%" stop-color="#101822" stop-opacity="0.38"/>
+      <stop offset="100%" stop-color="#0A0F14" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="spWarm" cx="82%" cy="76%" r="36%">
+      <stop offset="0%" stop-color="#C8A27A" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#0A0F14" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="spGrid" width="44" height="44" patternUnits="userSpaceOnUse">
+      <path d="M 44 0 L 0 0 0 44" fill="none" stroke="#D2DCE6" stroke-opacity="0.04" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <rect width="1280" height="640" fill="#0A0F14"/>
+  <rect width="1280" height="640" fill="url(#spGrid)"/>
+  <rect width="1280" height="640" fill="url(#spGlow)"/>
+  <rect width="1280" height="640" fill="url(#spWarm)"/>
+  <rect x="20" y="20" width="1240" height="600" rx="28" fill="none" stroke="#D2DCE6" stroke-opacity="0.14"/>
+
+  <!-- Pill -->
+  <rect x="488" y="88" width="304" height="38" rx="19" fill="#131C26" stroke="#D2DCE6" stroke-opacity="0.2"/>
+  <circle cx="514" cy="107" r="4.5" fill="#6EE7B7"/>
+  <text x="652" y="112" text-anchor="middle" font-family="Manrope, Inter, Segoe UI, sans-serif" font-size="13.5" font-weight="600" letter-spacing="1.6" fill="#D2DCE6">ANDROID 10+ · OFFLINE-FIRST</text>
+
+  <!-- Brand title -->
+  <text x="640" y="274" text-anchor="middle" font-family="Space Grotesk, Manrope, Segoe UI, sans-serif" font-size="164" font-weight="700" letter-spacing="-6" fill="#F1F4F8">irl<tspan fill="#C8A27A">.</tspan></text>
+
+  <!-- Pitch -->
+  <text x="640" y="346" text-anchor="middle" font-family="Manrope, Inter, Segoe UI, sans-serif" font-size="30" font-weight="500" fill="#B6C4D3">More life. Less scrolling.</text>
+  <text x="640" y="388" text-anchor="middle" font-family="Manrope, Inter, Segoe UI, sans-serif" font-size="20" font-weight="400" fill="#8293A7">No accounts · No ads · No analytics · No INTERNET permission</text>
+
+  <!-- Three compact pillars -->
+  <g transform="translate(190, 456)" font-family="Manrope, Inter, Segoe UI, sans-serif">
+    <rect x="0" y="0" width="276" height="96" rx="18" fill="#111922" stroke="#D2DCE6" stroke-opacity="0.18"/>
+    <text x="138" y="42" text-anchor="middle" font-size="18" font-weight="700" fill="#F1F4F8">Liquid Glass UI</text>
+    <text x="138" y="68" text-anchor="middle" font-size="14" fill="#8A9AAF">Compose + AGSL shaders</text>
+
+    <rect x="312" y="0" width="276" height="96" rx="18" fill="#111922" stroke="#D2DCE6" stroke-opacity="0.18"/>
+    <text x="450" y="42" text-anchor="middle" font-size="18" font-weight="700" fill="#F1F4F8">100% On-Device</text>
+    <text x="450" y="68" text-anchor="middle" font-size="14" fill="#8A9AAF">Room, DataStore &amp; WorkManager</text>
+
+    <rect x="624" y="0" width="276" height="96" rx="18" fill="#161412" stroke="#C8A27A" stroke-opacity="0.45"/>
+    <text x="762" y="42" text-anchor="middle" font-size="18" font-weight="700" fill="#F1F4F8">Honest Progress</text>
+    <text x="762" y="68" text-anchor="middle" font-size="14" fill="#C8A27A">8 metallic rank emblems</text>
+  </g>
+</svg>

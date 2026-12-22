@@ -1,0 +1,27 @@
+name: Feature request
+description: Suggest an offline-first improvement for IRL.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or motivation
+      description: What real problem does this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed idea
+      description: Keep in mind IRL stays 100% offline with no accounts, ads, or analytics.
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Scope check
+      options:
+        - label: Works fully offline without network permissions
+          required: true
+        - label: Fits IRL's calm, privacy-first design
+          required: true

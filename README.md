@@ -1,79 +1,255 @@
 <div align="center">
+  <img src="docs/assets/banner.png" alt="IRL — More life. Less scrolling." width="100%" />
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/media/readme-logo.png">
-  <img src="docs/media/readme-logo-charcoal.png" alt="IRL" width="240">
-</picture>
+  <p><strong>An offline-first Android app for people who want less phone time — no accounts, no cloud, no tracking.</strong></p>
 
-<p><strong>Put the phone down. Go live your life.</strong></p>
+  <p>
+    <a href="https://github.com/notdropkun/IRL/releases/latest">
+      <img src="https://img.shields.io/badge/Download-v1.0.0_APK-C8A27A?style=for-the-badge&labelColor=111820&logo=android&logoColor=D2DCE6" alt="Download v1.0.0 APK" />
+    </a>
+    <img src="https://img.shields.io/badge/Android-10%2B_(API_29)-D2DCE6?style=for-the-badge&labelColor=111820" alt="Android 10+" />
+    <img src="https://img.shields.io/badge/Kotlin-2.3.20-D2DCE6?style=for-the-badge&labelColor=111820&logo=kotlin&logoColor=D2DCE6" alt="Kotlin 2.3.20" />
+    <img src="https://img.shields.io/badge/Network-None_(Offline)-6EE7B7?style=for-the-badge&labelColor=111820" alt="100% Offline" />
+    <a href="LICENSE">
+      <img src="https://img.shields.io/badge/License-MIT-D2DCE6?style=for-the-badge&labelColor=111820" alt="MIT License" />
+    </a>
+  </p>
 
-<p><sub>Android 10 and up&nbsp; ·&nbsp; MIT licensed&nbsp; ·&nbsp; No internet permission</sub></p>
-
+  <p>
+    <a href="#visual-tour">Visual tour</a> ·
+    <a href="#how-it-works">How it works</a> ·
+    <a href="#quick-start">Quick start</a> ·
+    <a href="#features">Features</a> ·
+    <a href="#build-from-source">Build</a> ·
+    <a href="#security-and-privacy">Security</a>
+  </p>
 </div>
 
-IRL is a screen time app for Android. It measures where the hours actually go, gives you one goal to hold and a few short tasks to keep, then gets out of the way.
+---
 
-![A running task, the rank screen and today's screen time](docs/media/readme-hero.png)
+## Why this project
 
-There is no `INTERNET` permission in the app. No accounts, no ads, no analytics, no server, nothing to sign up for. What it measures stays on the phone.
+- **Honest measurement:** IRL separates measured foreground time, estimated gaps, and missing history instead of inventing charts or trophies.
+- **Built for action, not guilt:** Turn any screen-time reminder directly into a timed 5, 15, or 30-minute real-world task from the notification shade.
+- **Private by architecture:** The manifest removes `INTERNET` and `FOREGROUND_SERVICE`. Your data never leaves your phone.
+- **Crafted native UI:** Built with Jetpack Compose and AGSL shaders (`Liquid Glass` and `Gravity Forge V8`) with zero cross-platform bloat.
 
-## What it does
+---
 
-**Home.** Today's screen time against a goal you set yourself, and the last seven days as a chart. A day the app could not measure stays missing instead of turning into a zero, and today is marked partial while it fills. Two optional cards add a recap of yesterday and one IRL Moments idea for something to do instead.
-
-**Tasks.** A task is a name and a timer: 5, 15 or 30 minutes, or any length up to a day. Timers are stored as deadlines, so a running task survives a reboot. Pause it, extend it, mark it done or cancel it.
-
-**Ranked.** Eight tiers, Bronze to IRL Legend. A complete week where you held your goal earns a point, and so does a week that beat a comparable week by 5% or more. Points never go down. Tap the emblem for the full-screen rank reveal, or share the rank card as a square or a story. The card carries no usage history.
-
-**Widgets.** Screen time today as a progress ring, and a task list you can tick off from the home screen. Native RemoteViews, refreshed when the app reconciles usage or a task changes.
-
-**Notifications.** One quiet card for overall screen time that updates every five minutes of active use, and a separate card for the app you are in. Task timers carry their actions, unfinished tasks get a follow-up, weekly recaps arrive on their own channel, and milestones get a heads-up. Swipe a card away and it comes back once, silently.
-
-**Onboarding.** Rio, the app's robot, walks through Home, Tasks, Ranked and Settings, and explains each Android permission before it is asked for. You can skip it, and replay it from Settings.
-
-**Your data.** Export everything as JSON to a folder you choose, or delete all of it from Settings.
+## Visual tour
 
 <div align="center">
-  <img src="docs/media/readme-settings.png" alt="Settings: screen time, notifications, home preferences, appearance, ranks and unlocks, replay tutorial, Android access, privacy and data, about IRL" width="360">
+  <img src="docs/assets/mockups/hero.png" alt="IRL floating device preview" width="88%" />
 </div>
 
-## Install
+<br />
 
-There is no Play Store listing and no APK in this repository yet, so you build IRL from source.
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/assets/mockups/dashboard.png" alt="Today Dashboard" width="92%" /><br />
+      <sub><strong>Today Dashboard</strong> — Daily screen time, goal ring, and 7-day history that marks missing records honestly.</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/assets/mockups/tasks.png" alt="Tasks and Timers" width="92%" /><br />
+      <sub><strong>Tasks &amp; Timers</strong> — Focused countdown sessions with pause, resume, extend, and reboot-safe recovery.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/assets/mockups/ranked.png" alt="Gravity Forge 3D Rank Emblem" width="92%" /><br />
+      <sub><strong>Gravity Forge V8</strong> — Eight 3D metallic rank emblems rendered with AGSL shaders and interactive tilt inspection.</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/assets/mockups/rio.png" alt="Rio Companion and Onboarding" width="92%" /><br />
+      <sub><strong>Rio &amp; Onboarding</strong> — Skippable 8-step tour, tinted local interest tiles, and a 100-line offline subtitle library.</sub>
+    </td>
+  </tr>
+</table>
 
-```bash
-git clone https://github.com/notdropkun/IRL.git
-cd IRL
-./gradlew :app:assembleConsumerDebug
+---
+
+## How it works
+
+```mermaid
+flowchart LR
+    OS["Android OS<br/>UsageStats &amp; Alarms"] --> Platform["Platform Layer<br/>Reconciliation &amp; Policy"]
+    Platform --> Data["Local Data<br/>Room &amp; DataStore"]
+    Data --> UI["Compose + AGSL UI<br/>Home, Tasks, Ranked"]
+    Data --> Widgets["Home Widgets<br/>Tasks &amp; Screen Time"]
+    Platform --> Notif["Notifications<br/>5-min cards &amp; RemoteInput"]
 ```
 
-You need JDK 17, Android SDK Platform 37, and a phone on Android 10 (API 29) or newer. [docs/BUILDING.md](docs/BUILDING.md) covers the rest: tests, lint, release signing and the Windows commands. One source tree builds two editions.
+<div align="center">
+  <img src="docs/assets/architecture-map.png" alt="IRL on-device architecture map" width="100%" />
+</div>
 
-| Edition | Package | What it is |
-| --- | --- | --- |
-| `consumer` | `com.irl.app` | The public app. |
-| `creator` | `com.irl.app.creator` | Debug build with the in-app testing panel. |
+| Edition / Layer | Source folder | Build output | Storage / transport | Purpose |
+| --- | --- | --- | --- | --- |
+| `consumer` (`com.irl.app`) | `app/src/main/`, `app/src/consumer/` | `app-consumer-release.apk` | Room + DataStore (offline) | Public release; R8 removes all creator/testing classes |
+| `creator` (`com.irl.app.creator`) | `app/src/main/`, `app/src/creator/` | `app-creator-debug.apk` | Room + DataStore (offline) | Dev build with **Settings → Testing**, diagnostics & previews |
+| Mascot catalogue | `tools/mascot/dialogue.json` | Packaged into app assets at build | Local JSON | 100 stable subtitle IDs and fallback lines |
+| Widgets | `app/src/main/java/com/irl/app/widget/` | Included in both flavors | Room queries | Interactive **Tasks** list and **Screen time today** widgets |
 
-## Privacy
+---
 
-IRL asks for Usage Access, the Android permission that reports which app is in the foreground. That is how it measures time, and it is the only thing it reads. It does not read app content, messages, browsing history or credentials.
+## Quick start
 
-- **Off the device:** nothing. `INTERNET` is removed in the manifest, so the app cannot open a connection.
-- **On the device:** daily totals, task history, your settings and the rank ledger.
-- **Only when you choose:** a JSON export written to the folder you pick, or a rank card you share yourself.
+**Latest release:** [Download signed `IRL-1.0.0.apk` from Releases](https://github.com/notdropkun/IRL/releases/latest) *(Android 10 / API 29 or newer).*
 
-Backup and device transfer are switched off for the app's files. [docs/PRIVACY.md](docs/PRIVACY.md) has the full detail.
+### What is in the repo
 
-## How it is built
+| Item | Included | Notes |
+| --- | :---: | --- |
+| Full Android source, flavors & Room schemas | ✓ | `app/` |
+| Unit & instrumentation test suites | ✓ | `app/src/test*`, `app/src/androidTest*` |
+| Docs, specs & architecture diagrams | ✓ | `docs/` |
+| Signed release APKs | ✗ | Git-ignored; download from [Releases](https://github.com/notdropkun/IRL/releases/latest) |
+| Release signing keystore (`irl-release.p12`) | ✗ | Kept offline outside the repo for security |
+| Build caches & local SDK path | ✗ | Regenerated by Gradle and Android Studio |
 
-Kotlin and Jetpack Compose, one module, Material 3. Room holds the database, DataStore the settings, WorkManager the maintenance work. There is no networking library in the app at all.
+### Install via ADB
 
-[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains how the pieces fit.
+```powershell
+# Verify checksum against SHA256SUMS.txt from the release page
+Get-FileHash .\IRL-1.0.0.apk -Algorithm SHA256
 
-## Built with
+# Install on a connected Android 10+ device or emulator
+adb install -r .\IRL-1.0.0.apk
+```
 
-Written with Codex as a coding assistant. The product, design and release decisions are mine.
+On first launch, follow **Rio**'s walkthrough or tap **Skip tutorial** (replay any time under **Settings → Replay tutorial**). Grant **Usage Access** and **Notifications** under **Settings → Android access** to enable measured screen time and milestone reminders.
+
+---
+
+## Features
+
+### Screen time & dashboard
+- **Measured vs. missing:** Excludes lock screens, screen-off intervals, and resolved home launchers so totals reflect active use.
+- **7-day history chart:** Draws distinct markers for unavailable days, measured `0m`, and proportional daily bars scaled to your goal.
+- **Milestone notifications:** Silent overall card restores after swipe and updates every five active minutes; optional app-awareness cards wait for the next milestone after dismissal.
+
+### Tasks & focus timers
+- **RemoteInput task creation:** Start a task straight from a screen-time notification with 5, 15, or 30-minute presets.
+- **Persistent timers:** Running timers survive process death and device reboots with their original deadline preserved.
+- **Interactive controls:** Complete, pause, resume, extend, edit, or cancel tasks inside the app or from the **Tasks** widget.
+
+### Ranked & Gravity Forge
+- **Comparable weekly rewards:** Only complete, comparable weeks earn qualification points — no invented trophies.
+- **Eight metallic emblems:** `Bronze` through `IRL Legend`, each with custom multi-stop metallic shading and AGSL molten-metal reveal.
+- **Private-by-default sharing:** Export clean `1080×1080` (1:1) or `1080×1920` (9:16) rank cards with no personal usage history attached.
+
+### Companion, audio & polish
+- **Rio mascot:** Compact Retro Robot with anchored speech bubbles, four non-repeating movements, and foreground-only subtitle fallback.
+- **Offline Sound Lab audio:** Nine subtle UI cues at 20% default gain plus task-expiry haptic pulses that respect silent mode and Do Not Disturb.
+- **Dual home-screen widgets:** **Screen time today** ring widget and interactive **Tasks** completion widget.
+
+---
+
+## Build from source
+
+### Requirements
+- **JDK 17** or newer
+- **Android SDK Platform 37** and **Build Tools 36.0.0**
+- **Android 10 (API 29)** or newer for running/testing
+
+### Commands
+
+```powershell
+# Debug APKs for both flavors
+.\gradlew.bat :app:assembleConsumerDebug :app:assembleCreatorDebug
+
+# JVM unit tests (Consumer: 79, Creator: 83)
+.\gradlew.bat :app:testConsumerDebugUnitTest :app:testCreatorDebugUnitTest
+
+# Android Lint (AGP 9.5.3 requires FIR UAST disabled)
+.\gradlew.bat :app:lintConsumerDebug :app:lintCreatorDebug "-Dlint.use.fir.uast=false" --init-script tools\gradle\premium-lint.init.gradle
+
+# Minified Consumer release APK
+.\gradlew.bat :app:assembleConsumerRelease
+```
+
+Release signing reads `IRL_RELEASE_STORE_FILE`, `IRL_RELEASE_STORE_PASSWORD`, `IRL_RELEASE_KEY_ALIAS`, and `IRL_RELEASE_KEY_PASSWORD` from environment variables (or matching `irlRelease*` Gradle properties). Set `irlGithubRepository=owner/repo` in `gradle.properties` to configure **Settings → About IRL → Check for updates**.
+
+---
+
+## Security and privacy
+
+- **Zero network access:** `INTERNET` and `FOREGROUND_SERVICE` are explicitly removed in [AndroidManifest.xml](app/src/main/AndroidManifest.xml).
+- **Local storage only:** Screen-time records, tasks, ranks, and settings live in Room and DataStore with `android:allowBackup="false"`.
+- **Consumer binary isolation:** `creator` tools stay in `app/src/creator/` and are excluded from `consumer` releases (verified in CI against `mapping.txt`).
+- **User data control:** Export a local JSON backup or erase all data anytime from **Settings → Privacy and data**.
+- **Verify downloads:** Check release APKs against `SHA256SUMS.txt` and certificate SHA-256 `9ca6323e4a57d7b052c3a1a425f4024f9fe155682d34ad9940a41f06c3ceae66`.
+- **Report vulnerabilities:** See [SECURITY.md](SECURITY.md) for private reporting details.
+
+---
+
+## Project structure
+
+```text
+IRL/
+├── .github/                  # CI, CodeQL, Dependabot, issue templates, social preview
+├── app/
+│   ├── schemas/              # Room database schema history
+│   └── src/
+│       ├── main/             # Shared Kotlin, Compose, AGSL, Room, widgets & assets
+│       ├── consumer/         # Public edition stubs (no creator code)
+│       ├── creator/          # Dev/testing tools (excluded from consumer)
+│       ├── test/             # Shared JVM unit tests
+│       ├── testCreator/      # Creator-only JVM unit tests
+│       ├── androidTest/      # Shared instrumentation tests
+│       └── androidTestCreator/
+├── assets/                   # Brand SVGs, licensed font sources & Sound Lab exports
+├── docs/                     # Specs, architecture, privacy, notices & visual assets
+├── gradle/                   # Gradle wrapper (9.6.0)
+├── releases/                 # Release notes (APKs stay local / in GitHub Releases)
+├── tools/                    # Mascot dialogue manifest, Gradle init & helper scripts
+├── CHANGELOG.md
+├── CONTRIBUTING.md
+├── LICENSE
+├── SECURITY.md
+└── README.md
+```
+
+---
+
+## Documentation
+
+| Document | Purpose |
+| --- | --- |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | App layers, data ownership, and package boundaries |
+| [docs/PROJECT_SPEC.md](docs/PROJECT_SPEC.md) · [docs/IRL_2.0_SPEC.md](docs/IRL_2.0_SPEC.md) | Product requirements and IRL 2.0 specification |
+| [docs/PRIVACY.md](docs/PRIVACY.md) · [docs/PLAY_POLICY_REVIEW.md](docs/PLAY_POLICY_REVIEW.md) | Privacy model and Play policy review notes |
+| [docs/THIRD_PARTY_NOTICES.md](docs/THIRD_PARTY_NOTICES.md) | Full licenses for bundled fonts, audio, and artwork |
+| [docs/IMAGE_PACKS.md](docs/IMAGE_PACKS.md) · [docs/SOUND_ASSETS.md](docs/SOUND_ASSETS.md) | Media credits, audio hashes, and provenance |
+| [docs/MASCOT_DIALOGUE.md](docs/MASCOT_DIALOGUE.md) | 100-line Rio subtitle library and import guide |
+| [docs/TEST_REPORT.md](docs/TEST_REPORT.md) · [docs/PROGRESS.md](docs/PROGRESS.md) | Verification history and milestone log |
+| [docs/BUILDING.md](docs/BUILDING.md) · [docs/BACKUP_AND_RESTORE.md](docs/BACKUP_AND_RESTORE.md) | Build, signing, lint, and backup/restore guides |
+| [CHANGELOG.md](CHANGELOG.md) | Release history |
+
+---
+
+## Troubleshooting
+
+| Problem | Fix |
+| --- | --- |
+| Screen time shows `—` instead of a number | Grant **Usage Access** under **Settings → Android access**, then return to Home. |
+| Notifications do not appear | Enable notifications for IRL in Android Settings and check battery optimization. |
+| Gradle lint fails with FIR UAST error on AGP 9.5.3 | Pass `"-Dlint.use.fir.uast=false" --init-script tools\gradle\premium-lint.init.gradle`. |
+| Android 15 emulator captures look black | Use the Android 14 (API 34) emulator (`IRL_API_34`) for visual verification. |
+| Update fails with "App not installed" | Match the package (`com.irl.app`) and signing certificate of the installed version. |
+
+---
+
+## Contributing
+
+Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) and check open issues labeled `good first issue`.
+
+## Verification status
+
+- **Emulator (`IRL_API_34` / `IRL_Pixel7_API_34`, Android 14 API 34):** Unit tests (79 Consumer / 83 Creator), debug/release builds, R8 creator exclusion, and visual captures verified.
+- **Physical device:** Checks on real hardware are **unverified** for the `1.0.0` release build until tested on a physical phone.
 
 ## License
 
-The source is MIT licensed. Bundled fonts, notification images and UI audio keep their own licenses, so read [Third-Party Notices](docs/THIRD_PARTY_NOTICES.md) before redistributing.
+Original source code is licensed under the [MIT License](LICENSE). Bundled third-party fonts (`Space Grotesk`, `Manrope` under SIL OFL 1.1), Sound Lab audio (MIT + Commons Clause v1.0, in-app use only), and reaction images retain their own licenses. See [docs/THIRD_PARTY_NOTICES.md](docs/THIRD_PARTY_NOTICES.md) before redistributing.
