@@ -1,0 +1,149 @@
+{
+  "caption": "That task is still waiting. It has excellent patience for a list item.",
+  "cues": [
+    {
+      "ms": 0,
+      "mouth": "closed",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 90,
+      "mouth": "round",
+      "eyes": "smile",
+      "gesture": "tilt"
+    },
+    {
+      "ms": 180,
+      "mouth": "closed",
+      "eyes": "smile",
+      "gesture": "tilt"
+    },
+    {
+      "ms": 360,
+      "mouth": "teeth",
+      "eyes": "smile",
+      "gesture": "tilt"
+    },
+    {
+      "ms": 630,
+      "mouth": "closed",
+      "eyes": "smile",
+      "gesture": "tilt"
+    },
+    {
+      "ms": 720,
+      "mouth": "teeth",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 900,
+      "mouth": "closed",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 990,
+      "mouth": "teeth",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 1350,
+      "mouth": "closed",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 1980,
+      "mouth": "teeth",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 2250,
+      "mouth": "closed",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 2340,
+      "mouth": "teeth",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 2430,
+      "mouth": "closed",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 2610,
+      "mouth": "teeth",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 2790,
+      "mouth": "closed",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 2880,
+      "mouth": "teeth",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 3060,
+      "mouth": "closed",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 3150,
+      "mouth": "teeth",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 3240,
+      "mouth": "closed",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 3420,
+      "mouth": "teeth",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 3780,
+      "mouth": "closed",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 3870,
+      "mouth": "teeth",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 4050,
+      "mouth": "closed",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 4802,
+      "mouth": "closed",
+      "eyes": "neutral",
+      "gesture": "none"
+    }
+  ]
+}

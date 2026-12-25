@@ -1,0 +1,131 @@
+{
+  "caption": "Settings is where you tune reminders, change the look, or mute me. I\u2019ll try not to take it personally.",
+  "cues": [
+    {
+      "ms": 0,
+      "mouth": "closed",
+      "eyes": "squint",
+      "gesture": "none"
+    },
+    {
+      "ms": 90,
+      "mouth": "teeth",
+      "eyes": "squint",
+      "gesture": "point"
+    },
+    {
+      "ms": 720,
+      "mouth": "teeth",
+      "eyes": "squint",
+      "gesture": "none"
+    },
+    {
+      "ms": 990,
+      "mouth": "closed",
+      "eyes": "squint",
+      "gesture": "none"
+    },
+    {
+      "ms": 1080,
+      "mouth": "teeth",
+      "eyes": "squint",
+      "gesture": "none"
+    },
+    {
+      "ms": 1800,
+      "mouth": "closed",
+      "eyes": "squint",
+      "gesture": "none"
+    },
+    {
+      "ms": 1980,
+      "mouth": "teeth",
+      "eyes": "squint",
+      "gesture": "none"
+    },
+    {
+      "ms": 2070,
+      "mouth": "closed",
+      "eyes": "squint",
+      "gesture": "none"
+    },
+    {
+      "ms": 2340,
+      "mouth": "teeth",
+      "eyes": "squint",
+      "gesture": "none"
+    },
+    {
+      "ms": 2970,
+      "mouth": "closed",
+      "eyes": "squint",
+      "gesture": "none"
+    },
+    {
+      "ms": 3330,
+      "mouth": "teeth",
+      "eyes": "squint",
+      "gesture": "none"
+    },
+    {
+      "ms": 3600,
+      "mouth": "closed",
+      "eyes": "squint",
+      "gesture": "none"
+    },
+    {
+      "ms": 4410,
+      "mouth": "teeth",
+      "eyes": "squint",
+      "gesture": "none"
+    },
+    {
+      "ms": 4500,
+      "mouth": "closed",
+      "eyes": "squint",
+      "gesture": "none"
+    },
+    {
+      "ms": 4590,
+      "mouth": "teeth",
+      "eyes": "squint",
+      "gesture": "none"
+    },
+    {
+      "ms": 4950,
+      "mouth": "closed",
+      "eyes": "squint",
+      "gesture": "none"
+    },
+    {
+      "ms": 5130,
+      "mouth": "teeth",
+      "eyes": "squint",
+      "gesture": "none"
+    },
+    {
+      "ms": 5310,
+      "mouth": "closed",
+      "eyes": "squint",
+      "gesture": "none"
+    },
+    {
+      "ms": 5490,
+      "mouth": "teeth",
+      "eyes": "squint",
+      "gesture": "none"
+    },
+    {
+      "ms": 5760,
+      "mouth": "closed",
+      "eyes": "squint",
+      "gesture": "none"
+    },
+    {
+      "ms": 6445,
+      "mouth": "closed",
+      "eyes": "neutral",
+      "gesture": "none"
+    }
+  ]
+}

@@ -1,0 +1,149 @@
+{
+  "caption": "No tasks yet. Add one here, or make one from a screen-time reminder. Your choice.",
+  "cues": [
+    {
+      "ms": 0,
+      "mouth": "closed",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 90,
+      "mouth": "teeth",
+      "eyes": "smile",
+      "gesture": "point"
+    },
+    {
+      "ms": 630,
+      "mouth": "closed",
+      "eyes": "smile",
+      "gesture": "point"
+    },
+    {
+      "ms": 720,
+      "mouth": "teeth",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 990,
+      "mouth": "closed",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 1350,
+      "mouth": "teeth",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 1440,
+      "mouth": "open",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 1530,
+      "mouth": "teeth",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 2070,
+      "mouth": "closed",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 2250,
+      "mouth": "teeth",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 2430,
+      "mouth": "closed",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 2610,
+      "mouth": "teeth",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 2790,
+      "mouth": "closed",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 2880,
+      "mouth": "teeth",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 3060,
+      "mouth": "closed",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 3150,
+      "mouth": "teeth",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 3330,
+      "mouth": "closed",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 3420,
+      "mouth": "teeth",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 4140,
+      "mouth": "closed",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 4770,
+      "mouth": "teeth",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 4860,
+      "mouth": "closed",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 4950,
+      "mouth": "teeth",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 5220,
+      "mouth": "closed",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 5890,
+      "mouth": "closed",
+      "eyes": "neutral",
+      "gesture": "none"
+    }
+  ]
+}

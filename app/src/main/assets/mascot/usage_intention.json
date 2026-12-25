@@ -1,0 +1,83 @@
+{
+  "caption": "You left yourself a note. Still the plan?",
+  "cues": [
+    {
+      "ms": 0,
+      "mouth": "closed",
+      "eyes": "neutral",
+      "gesture": "none"
+    },
+    {
+      "ms": 90,
+      "mouth": "teeth",
+      "eyes": "neutral",
+      "gesture": "point"
+    },
+    {
+      "ms": 180,
+      "mouth": "open",
+      "eyes": "neutral",
+      "gesture": "point"
+    },
+    {
+      "ms": 270,
+      "mouth": "teeth",
+      "eyes": "neutral",
+      "gesture": "point"
+    },
+    {
+      "ms": 360,
+      "mouth": "closed",
+      "eyes": "neutral",
+      "gesture": "point"
+    },
+    {
+      "ms": 450,
+      "mouth": "teeth",
+      "eyes": "neutral",
+      "gesture": "point"
+    },
+    {
+      "ms": 720,
+      "mouth": "teeth",
+      "eyes": "neutral",
+      "gesture": "none"
+    },
+    {
+      "ms": 1080,
+      "mouth": "closed",
+      "eyes": "neutral",
+      "gesture": "none"
+    },
+    {
+      "ms": 1440,
+      "mouth": "teeth",
+      "eyes": "neutral",
+      "gesture": "none"
+    },
+    {
+      "ms": 1890,
+      "mouth": "closed",
+      "eyes": "neutral",
+      "gesture": "none"
+    },
+    {
+      "ms": 1980,
+      "mouth": "teeth",
+      "eyes": "neutral",
+      "gesture": "none"
+    },
+    {
+      "ms": 2250,
+      "mouth": "closed",
+      "eyes": "neutral",
+      "gesture": "none"
+    },
+    {
+      "ms": 2861,
+      "mouth": "closed",
+      "eyes": "neutral",
+      "gesture": "none"
+    }
+  ]
+}

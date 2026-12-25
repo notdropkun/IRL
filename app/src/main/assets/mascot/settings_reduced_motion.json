@@ -1,0 +1,197 @@
+{
+  "caption": "Reduced motion is on. I\u2019ll skip the glide and arrive directly. Efficient entrance.",
+  "cues": [
+    {
+      "ms": 0,
+      "mouth": "closed",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 90,
+      "mouth": "round",
+      "eyes": "smile",
+      "gesture": "nod"
+    },
+    {
+      "ms": 180,
+      "mouth": "teeth",
+      "eyes": "smile",
+      "gesture": "nod"
+    },
+    {
+      "ms": 270,
+      "mouth": "round",
+      "eyes": "smile",
+      "gesture": "nod"
+    },
+    {
+      "ms": 360,
+      "mouth": "teeth",
+      "eyes": "smile",
+      "gesture": "nod"
+    },
+    {
+      "ms": 540,
+      "mouth": "open",
+      "eyes": "smile",
+      "gesture": "nod"
+    },
+    {
+      "ms": 630,
+      "mouth": "teeth",
+      "eyes": "smile",
+      "gesture": "nod"
+    },
+    {
+      "ms": 720,
+      "mouth": "teeth",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 1350,
+      "mouth": "closed",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 1710,
+      "mouth": "round",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 1800,
+      "mouth": "teeth",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 1890,
+      "mouth": "round",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 1980,
+      "mouth": "open",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 2070,
+      "mouth": "closed",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 2160,
+      "mouth": "teeth",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 2340,
+      "mouth": "open",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 2430,
+      "mouth": "round",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 2520,
+      "mouth": "teeth",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 3600,
+      "mouth": "closed",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 3690,
+      "mouth": "teeth",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 3870,
+      "mouth": "closed",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 4230,
+      "mouth": "teeth",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 4320,
+      "mouth": "open",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 4410,
+      "mouth": "teeth",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 4590,
+      "mouth": "closed",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 4680,
+      "mouth": "teeth",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 4860,
+      "mouth": "closed",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 4950,
+      "mouth": "teeth",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 5040,
+      "mouth": "closed",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 5130,
+      "mouth": "teeth",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 5310,
+      "mouth": "closed",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 5720,
+      "mouth": "closed",
+      "eyes": "neutral",
+      "gesture": "none"
+    }
+  ]
+}

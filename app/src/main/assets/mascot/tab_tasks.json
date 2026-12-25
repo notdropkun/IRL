@@ -1,0 +1,155 @@
+{
+  "caption": "Tasks keeps a name and a timer together. Turns out a plan is easier to find when it has a label.",
+  "cues": [
+    {
+      "ms": 0,
+      "mouth": "closed",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 90,
+      "mouth": "teeth",
+      "eyes": "smile",
+      "gesture": "point"
+    },
+    {
+      "ms": 360,
+      "mouth": "closed",
+      "eyes": "smile",
+      "gesture": "point"
+    },
+    {
+      "ms": 450,
+      "mouth": "teeth",
+      "eyes": "smile",
+      "gesture": "point"
+    },
+    {
+      "ms": 540,
+      "mouth": "closed",
+      "eyes": "smile",
+      "gesture": "point"
+    },
+    {
+      "ms": 630,
+      "mouth": "teeth",
+      "eyes": "smile",
+      "gesture": "point"
+    },
+    {
+      "ms": 720,
+      "mouth": "teeth",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 1260,
+      "mouth": "closed",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 1530,
+      "mouth": "teeth",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 1710,
+      "mouth": "closed",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 1890,
+      "mouth": "teeth",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 2070,
+      "mouth": "closed",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 2340,
+      "mouth": "teeth",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 2430,
+      "mouth": "closed",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 3060,
+      "mouth": "teeth",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 3420,
+      "mouth": "closed",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 3600,
+      "mouth": "teeth",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 3960,
+      "mouth": "closed",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 4140,
+      "mouth": "teeth",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 4410,
+      "mouth": "closed",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 4590,
+      "mouth": "teeth",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 4860,
+      "mouth": "closed",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 5220,
+      "mouth": "teeth",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 5490,
+      "mouth": "closed",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 6146,
+      "mouth": "closed",
+      "eyes": "neutral",
+      "gesture": "none"
+    }
+  ]
+}

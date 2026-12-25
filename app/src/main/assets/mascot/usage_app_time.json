@@ -1,0 +1,137 @@
+{
+  "caption": "This app has had a decent turn. Still looking for something, or did you find it?",
+  "cues": [
+    {
+      "ms": 0,
+      "mouth": "closed",
+      "eyes": "neutral",
+      "gesture": "none"
+    },
+    {
+      "ms": 90,
+      "mouth": "teeth",
+      "eyes": "neutral",
+      "gesture": "point"
+    },
+    {
+      "ms": 450,
+      "mouth": "closed",
+      "eyes": "neutral",
+      "gesture": "point"
+    },
+    {
+      "ms": 540,
+      "mouth": "teeth",
+      "eyes": "neutral",
+      "gesture": "point"
+    },
+    {
+      "ms": 630,
+      "mouth": "closed",
+      "eyes": "neutral",
+      "gesture": "point"
+    },
+    {
+      "ms": 720,
+      "mouth": "teeth",
+      "eyes": "neutral",
+      "gesture": "none"
+    },
+    {
+      "ms": 900,
+      "mouth": "closed",
+      "eyes": "neutral",
+      "gesture": "none"
+    },
+    {
+      "ms": 990,
+      "mouth": "teeth",
+      "eyes": "neutral",
+      "gesture": "none"
+    },
+    {
+      "ms": 1260,
+      "mouth": "closed",
+      "eyes": "neutral",
+      "gesture": "none"
+    },
+    {
+      "ms": 1440,
+      "mouth": "teeth",
+      "eyes": "neutral",
+      "gesture": "none"
+    },
+    {
+      "ms": 1620,
+      "mouth": "closed",
+      "eyes": "neutral",
+      "gesture": "none"
+    },
+    {
+      "ms": 2250,
+      "mouth": "teeth",
+      "eyes": "neutral",
+      "gesture": "none"
+    },
+    {
+      "ms": 2610,
+      "mouth": "closed",
+      "eyes": "neutral",
+      "gesture": "none"
+    },
+    {
+      "ms": 2700,
+      "mouth": "teeth",
+      "eyes": "neutral",
+      "gesture": "none"
+    },
+    {
+      "ms": 2790,
+      "mouth": "closed",
+      "eyes": "neutral",
+      "gesture": "none"
+    },
+    {
+      "ms": 2880,
+      "mouth": "teeth",
+      "eyes": "neutral",
+      "gesture": "none"
+    },
+    {
+      "ms": 3060,
+      "mouth": "closed",
+      "eyes": "neutral",
+      "gesture": "none"
+    },
+    {
+      "ms": 3600,
+      "mouth": "teeth",
+      "eyes": "neutral",
+      "gesture": "none"
+    },
+    {
+      "ms": 3690,
+      "mouth": "closed",
+      "eyes": "neutral",
+      "gesture": "none"
+    },
+    {
+      "ms": 4050,
+      "mouth": "teeth",
+      "eyes": "neutral",
+      "gesture": "none"
+    },
+    {
+      "ms": 4320,
+      "mouth": "closed",
+      "eyes": "neutral",
+      "gesture": "none"
+    },
+    {
+      "ms": 5016,
+      "mouth": "closed",
+      "eyes": "neutral",
+      "gesture": "none"
+    }
+  ]
+}

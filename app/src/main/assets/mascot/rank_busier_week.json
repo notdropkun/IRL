@@ -1,0 +1,143 @@
+{
+  "caption": "This week was busier. That happens. Your rank is not a character review.",
+  "cues": [
+    {
+      "ms": 0,
+      "mouth": "closed",
+      "eyes": "neutral",
+      "gesture": "none"
+    },
+    {
+      "ms": 90,
+      "mouth": "round",
+      "eyes": "neutral",
+      "gesture": "shrug"
+    },
+    {
+      "ms": 180,
+      "mouth": "teeth",
+      "eyes": "neutral",
+      "gesture": "shrug"
+    },
+    {
+      "ms": 450,
+      "mouth": "closed",
+      "eyes": "neutral",
+      "gesture": "shrug"
+    },
+    {
+      "ms": 540,
+      "mouth": "teeth",
+      "eyes": "neutral",
+      "gesture": "shrug"
+    },
+    {
+      "ms": 720,
+      "mouth": "closed",
+      "eyes": "neutral",
+      "gesture": "none"
+    },
+    {
+      "ms": 810,
+      "mouth": "teeth",
+      "eyes": "neutral",
+      "gesture": "none"
+    },
+    {
+      "ms": 1170,
+      "mouth": "closed",
+      "eyes": "neutral",
+      "gesture": "none"
+    },
+    {
+      "ms": 1440,
+      "mouth": "teeth",
+      "eyes": "neutral",
+      "gesture": "none"
+    },
+    {
+      "ms": 1980,
+      "mouth": "closed",
+      "eyes": "neutral",
+      "gesture": "none"
+    },
+    {
+      "ms": 2070,
+      "mouth": "teeth",
+      "eyes": "neutral",
+      "gesture": "none"
+    },
+    {
+      "ms": 2160,
+      "mouth": "closed",
+      "eyes": "neutral",
+      "gesture": "none"
+    },
+    {
+      "ms": 2520,
+      "mouth": "teeth",
+      "eyes": "neutral",
+      "gesture": "none"
+    },
+    {
+      "ms": 2970,
+      "mouth": "closed",
+      "eyes": "neutral",
+      "gesture": "none"
+    },
+    {
+      "ms": 3060,
+      "mouth": "teeth",
+      "eyes": "neutral",
+      "gesture": "none"
+    },
+    {
+      "ms": 3330,
+      "mouth": "closed",
+      "eyes": "neutral",
+      "gesture": "none"
+    },
+    {
+      "ms": 3510,
+      "mouth": "teeth",
+      "eyes": "neutral",
+      "gesture": "none"
+    },
+    {
+      "ms": 3690,
+      "mouth": "closed",
+      "eyes": "neutral",
+      "gesture": "none"
+    },
+    {
+      "ms": 3870,
+      "mouth": "teeth",
+      "eyes": "neutral",
+      "gesture": "none"
+    },
+    {
+      "ms": 4050,
+      "mouth": "closed",
+      "eyes": "neutral",
+      "gesture": "none"
+    },
+    {
+      "ms": 4140,
+      "mouth": "teeth",
+      "eyes": "neutral",
+      "gesture": "none"
+    },
+    {
+      "ms": 4230,
+      "mouth": "closed",
+      "eyes": "neutral",
+      "gesture": "none"
+    },
+    {
+      "ms": 4802,
+      "mouth": "closed",
+      "eyes": "neutral",
+      "gesture": "none"
+    }
+  ]
+}

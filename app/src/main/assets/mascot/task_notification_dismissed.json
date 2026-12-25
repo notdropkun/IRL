@@ -1,0 +1,137 @@
+{
+  "caption": "Reminder dismissed. The timer state stays saved, and I\u2019ll respect the quiet.",
+  "cues": [
+    {
+      "ms": 0,
+      "mouth": "closed",
+      "eyes": "neutral",
+      "gesture": "none"
+    },
+    {
+      "ms": 90,
+      "mouth": "round",
+      "eyes": "neutral",
+      "gesture": "nod"
+    },
+    {
+      "ms": 180,
+      "mouth": "open",
+      "eyes": "neutral",
+      "gesture": "nod"
+    },
+    {
+      "ms": 270,
+      "mouth": "round",
+      "eyes": "neutral",
+      "gesture": "nod"
+    },
+    {
+      "ms": 360,
+      "mouth": "open",
+      "eyes": "neutral",
+      "gesture": "nod"
+    },
+    {
+      "ms": 450,
+      "mouth": "teeth",
+      "eyes": "neutral",
+      "gesture": "nod"
+    },
+    {
+      "ms": 720,
+      "mouth": "teeth",
+      "eyes": "neutral",
+      "gesture": "none"
+    },
+    {
+      "ms": 1080,
+      "mouth": "closed",
+      "eyes": "neutral",
+      "gesture": "none"
+    },
+    {
+      "ms": 1620,
+      "mouth": "teeth",
+      "eyes": "neutral",
+      "gesture": "none"
+    },
+    {
+      "ms": 1800,
+      "mouth": "open",
+      "eyes": "neutral",
+      "gesture": "none"
+    },
+    {
+      "ms": 1890,
+      "mouth": "round",
+      "eyes": "neutral",
+      "gesture": "none"
+    },
+    {
+      "ms": 1980,
+      "mouth": "teeth",
+      "eyes": "neutral",
+      "gesture": "none"
+    },
+    {
+      "ms": 2430,
+      "mouth": "closed",
+      "eyes": "neutral",
+      "gesture": "none"
+    },
+    {
+      "ms": 2520,
+      "mouth": "teeth",
+      "eyes": "neutral",
+      "gesture": "none"
+    },
+    {
+      "ms": 3060,
+      "mouth": "closed",
+      "eyes": "neutral",
+      "gesture": "none"
+    },
+    {
+      "ms": 3420,
+      "mouth": "teeth",
+      "eyes": "neutral",
+      "gesture": "none"
+    },
+    {
+      "ms": 3780,
+      "mouth": "closed",
+      "eyes": "neutral",
+      "gesture": "none"
+    },
+    {
+      "ms": 3870,
+      "mouth": "teeth",
+      "eyes": "neutral",
+      "gesture": "none"
+    },
+    {
+      "ms": 3960,
+      "mouth": "closed",
+      "eyes": "neutral",
+      "gesture": "none"
+    },
+    {
+      "ms": 4230,
+      "mouth": "teeth",
+      "eyes": "neutral",
+      "gesture": "none"
+    },
+    {
+      "ms": 4500,
+      "mouth": "closed",
+      "eyes": "neutral",
+      "gesture": "none"
+    },
+    {
+      "ms": 5080,
+      "mouth": "closed",
+      "eyes": "neutral",
+      "gesture": "none"
+    }
+  ]
+}

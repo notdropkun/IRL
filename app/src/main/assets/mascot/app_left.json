@@ -1,0 +1,137 @@
+{
+  "caption": "You\u2019re out of that app. I\u2019ll keep the time straight while you do something else.",
+  "cues": [
+    {
+      "ms": 0,
+      "mouth": "closed",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 90,
+      "mouth": "teeth",
+      "eyes": "smile",
+      "gesture": "tilt"
+    },
+    {
+      "ms": 180,
+      "mouth": "open",
+      "eyes": "smile",
+      "gesture": "tilt"
+    },
+    {
+      "ms": 270,
+      "mouth": "round",
+      "eyes": "smile",
+      "gesture": "tilt"
+    },
+    {
+      "ms": 360,
+      "mouth": "teeth",
+      "eyes": "smile",
+      "gesture": "tilt"
+    },
+    {
+      "ms": 450,
+      "mouth": "closed",
+      "eyes": "smile",
+      "gesture": "tilt"
+    },
+    {
+      "ms": 540,
+      "mouth": "teeth",
+      "eyes": "smile",
+      "gesture": "tilt"
+    },
+    {
+      "ms": 720,
+      "mouth": "teeth",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 900,
+      "mouth": "closed",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 1350,
+      "mouth": "teeth",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 1440,
+      "mouth": "closed",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 1530,
+      "mouth": "teeth",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 1620,
+      "mouth": "closed",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 1710,
+      "mouth": "teeth",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 2250,
+      "mouth": "closed",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 2340,
+      "mouth": "teeth",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 2520,
+      "mouth": "closed",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 2610,
+      "mouth": "teeth",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 3150,
+      "mouth": "closed",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 3240,
+      "mouth": "teeth",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 3510,
+      "mouth": "closed",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 4248,
+      "mouth": "closed",
+      "eyes": "neutral",
+      "gesture": "none"
+    }
+  ]
+}

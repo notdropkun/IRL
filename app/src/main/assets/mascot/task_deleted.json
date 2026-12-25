@@ -1,0 +1,65 @@
+{
+  "caption": "Off the list. Clean exit.",
+  "cues": [
+    {
+      "ms": 0,
+      "mouth": "closed",
+      "eyes": "neutral",
+      "gesture": "none"
+    },
+    {
+      "ms": 90,
+      "mouth": "round",
+      "eyes": "neutral",
+      "gesture": "nod"
+    },
+    {
+      "ms": 180,
+      "mouth": "closed",
+      "eyes": "neutral",
+      "gesture": "nod"
+    },
+    {
+      "ms": 270,
+      "mouth": "teeth",
+      "eyes": "neutral",
+      "gesture": "nod"
+    },
+    {
+      "ms": 720,
+      "mouth": "closed",
+      "eyes": "neutral",
+      "gesture": "none"
+    },
+    {
+      "ms": 990,
+      "mouth": "teeth",
+      "eyes": "neutral",
+      "gesture": "none"
+    },
+    {
+      "ms": 1260,
+      "mouth": "closed",
+      "eyes": "neutral",
+      "gesture": "none"
+    },
+    {
+      "ms": 1350,
+      "mouth": "teeth",
+      "eyes": "neutral",
+      "gesture": "none"
+    },
+    {
+      "ms": 1620,
+      "mouth": "closed",
+      "eyes": "neutral",
+      "gesture": "none"
+    },
+    {
+      "ms": 2328,
+      "mouth": "closed",
+      "eyes": "neutral",
+      "gesture": "none"
+    }
+  ]
+}

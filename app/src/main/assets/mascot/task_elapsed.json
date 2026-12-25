@@ -1,0 +1,101 @@
+{
+  "caption": "Time\u2019s up. I\u2019ll leave the next move to you.",
+  "cues": [
+    {
+      "ms": 0,
+      "mouth": "closed",
+      "eyes": "neutral",
+      "gesture": "none"
+    },
+    {
+      "ms": 90,
+      "mouth": "teeth",
+      "eyes": "neutral",
+      "gesture": "nod"
+    },
+    {
+      "ms": 180,
+      "mouth": "open",
+      "eyes": "neutral",
+      "gesture": "nod"
+    },
+    {
+      "ms": 270,
+      "mouth": "round",
+      "eyes": "neutral",
+      "gesture": "nod"
+    },
+    {
+      "ms": 360,
+      "mouth": "open",
+      "eyes": "neutral",
+      "gesture": "nod"
+    },
+    {
+      "ms": 450,
+      "mouth": "round",
+      "eyes": "neutral",
+      "gesture": "nod"
+    },
+    {
+      "ms": 540,
+      "mouth": "open",
+      "eyes": "neutral",
+      "gesture": "nod"
+    },
+    {
+      "ms": 630,
+      "mouth": "closed",
+      "eyes": "neutral",
+      "gesture": "nod"
+    },
+    {
+      "ms": 720,
+      "mouth": "closed",
+      "eyes": "neutral",
+      "gesture": "none"
+    },
+    {
+      "ms": 900,
+      "mouth": "teeth",
+      "eyes": "neutral",
+      "gesture": "none"
+    },
+    {
+      "ms": 1530,
+      "mouth": "closed",
+      "eyes": "neutral",
+      "gesture": "none"
+    },
+    {
+      "ms": 1620,
+      "mouth": "teeth",
+      "eyes": "neutral",
+      "gesture": "none"
+    },
+    {
+      "ms": 1980,
+      "mouth": "closed",
+      "eyes": "neutral",
+      "gesture": "none"
+    },
+    {
+      "ms": 2070,
+      "mouth": "teeth",
+      "eyes": "neutral",
+      "gesture": "none"
+    },
+    {
+      "ms": 2340,
+      "mouth": "closed",
+      "eyes": "neutral",
+      "gesture": "none"
+    },
+    {
+      "ms": 2904,
+      "mouth": "closed",
+      "eyes": "neutral",
+      "gesture": "none"
+    }
+  ]
+}

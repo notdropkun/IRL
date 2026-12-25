@@ -1,0 +1,137 @@
+{
+  "caption": "Your weekly comparison is ready. The numbers are yours to inspect; the feed has no comment.",
+  "cues": [
+    {
+      "ms": 0,
+      "mouth": "closed",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 90,
+      "mouth": "teeth",
+      "eyes": "smile",
+      "gesture": "point"
+    },
+    {
+      "ms": 360,
+      "mouth": "closed",
+      "eyes": "smile",
+      "gesture": "point"
+    },
+    {
+      "ms": 450,
+      "mouth": "teeth",
+      "eyes": "smile",
+      "gesture": "point"
+    },
+    {
+      "ms": 540,
+      "mouth": "closed",
+      "eyes": "smile",
+      "gesture": "point"
+    },
+    {
+      "ms": 630,
+      "mouth": "teeth",
+      "eyes": "smile",
+      "gesture": "point"
+    },
+    {
+      "ms": 720,
+      "mouth": "teeth",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 1260,
+      "mouth": "closed",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 1440,
+      "mouth": "teeth",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 1620,
+      "mouth": "closed",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 2160,
+      "mouth": "teeth",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 2250,
+      "mouth": "round",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 2340,
+      "mouth": "open",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 2430,
+      "mouth": "teeth",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 3690,
+      "mouth": "closed",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 4320,
+      "mouth": "teeth",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 4500,
+      "mouth": "closed",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 4590,
+      "mouth": "teeth",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 4950,
+      "mouth": "closed",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 5040,
+      "mouth": "teeth",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 5220,
+      "mouth": "closed",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 5869,
+      "mouth": "closed",
+      "eyes": "neutral",
+      "gesture": "none"
+    }
+  ]
+}

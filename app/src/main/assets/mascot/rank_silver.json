@@ -1,0 +1,113 @@
+{
+  "caption": "Silver. A little consistency looks good on you.",
+  "cues": [
+    {
+      "ms": 0,
+      "mouth": "closed",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 90,
+      "mouth": "teeth",
+      "eyes": "smile",
+      "gesture": "nod"
+    },
+    {
+      "ms": 180,
+      "mouth": "open",
+      "eyes": "smile",
+      "gesture": "nod"
+    },
+    {
+      "ms": 270,
+      "mouth": "round",
+      "eyes": "smile",
+      "gesture": "nod"
+    },
+    {
+      "ms": 360,
+      "mouth": "open",
+      "eyes": "smile",
+      "gesture": "nod"
+    },
+    {
+      "ms": 450,
+      "mouth": "teeth",
+      "eyes": "smile",
+      "gesture": "nod"
+    },
+    {
+      "ms": 540,
+      "mouth": "closed",
+      "eyes": "smile",
+      "gesture": "nod"
+    },
+    {
+      "ms": 630,
+      "mouth": "teeth",
+      "eyes": "smile",
+      "gesture": "nod"
+    },
+    {
+      "ms": 720,
+      "mouth": "open",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 810,
+      "mouth": "teeth",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 990,
+      "mouth": "closed",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 1080,
+      "mouth": "teeth",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 1620,
+      "mouth": "closed",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 1710,
+      "mouth": "teeth",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 2070,
+      "mouth": "closed",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 2160,
+      "mouth": "teeth",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 2700,
+      "mouth": "closed",
+      "eyes": "smile",
+      "gesture": "none"
+    },
+    {
+      "ms": 3266,
+      "mouth": "closed",
+      "eyes": "neutral",
+      "gesture": "none"
+    }
+  ]
+}

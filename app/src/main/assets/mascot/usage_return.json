@@ -1,0 +1,71 @@
+{
+  "caption": "Back here already. The scenery looks familiar.",
+  "cues": [
+    {
+      "ms": 0,
+      "mouth": "closed",
+      "eyes": "squint",
+      "gesture": "none"
+    },
+    {
+      "ms": 90,
+      "mouth": "round",
+      "eyes": "squint",
+      "gesture": "tilt"
+    },
+    {
+      "ms": 180,
+      "mouth": "closed",
+      "eyes": "squint",
+      "gesture": "tilt"
+    },
+    {
+      "ms": 360,
+      "mouth": "teeth",
+      "eyes": "squint",
+      "gesture": "tilt"
+    },
+    {
+      "ms": 720,
+      "mouth": "teeth",
+      "eyes": "squint",
+      "gesture": "none"
+    },
+    {
+      "ms": 900,
+      "mouth": "closed",
+      "eyes": "squint",
+      "gesture": "none"
+    },
+    {
+      "ms": 1350,
+      "mouth": "teeth",
+      "eyes": "squint",
+      "gesture": "none"
+    },
+    {
+      "ms": 1800,
+      "mouth": "closed",
+      "eyes": "squint",
+      "gesture": "none"
+    },
+    {
+      "ms": 2250,
+      "mouth": "teeth",
+      "eyes": "squint",
+      "gesture": "none"
+    },
+    {
+      "ms": 2430,
+      "mouth": "closed",
+      "eyes": "squint",
+      "gesture": "none"
+    },
+    {
+      "ms": 3202,
+      "mouth": "closed",
+      "eyes": "neutral",
+      "gesture": "none"
+    }
+  ]
+}

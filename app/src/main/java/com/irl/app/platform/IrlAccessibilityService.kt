@@ -472,28 +472,15 @@ class IrlAccessibilityService : AccessibilityService() {
         val target = ReelsApp.fromPackage(foregroundPackage)
         var islandReelsApp: ReelsApp? = null
         var islandReelsState: ReelsDailyState? = null
-        var islandReelsLimit: Int? = null
+        removeOverlay(blockerView)
+        blockerView = null
+        blockerKey = ""
+        val dailyReelsState = if (current.reelsCounterEnabled) reelsStore.read(now) else null
         if (target != null && current.reelsCounterEnabled && !ownActivityOpen &&
             target.packageName in current.reelsAppPackages
         ) {
-            val state = reelsStore.read(now)
-            val limit = state.effectiveLimit(current.reelsDailyLimit)
-            if (limit != null && reelsActive && state.isAtLimit(current.reelsDailyLimit)) {
-                if (::island.isInitialized) island.detach()
-                showBlocker(target, state, limit, current.reducedMotion)
-                return
-            } else {
-                removeOverlay(blockerView)
-                blockerView = null
-                blockerKey = ""
-                islandReelsApp = target
-                islandReelsState = state
-                islandReelsLimit = limit
-            }
-        } else {
-            removeOverlay(blockerView)
-            blockerView = null
-            blockerKey = ""
+            islandReelsApp = target
+            islandReelsState = dailyReelsState
         }
 
         if (::island.isInitialized) {
@@ -503,7 +490,8 @@ class IrlAccessibilityService : AccessibilityService() {
                     gateRemainingMillis = activeGate?.let { PhoneGateRules.remainingMillis(it, now) } ?: 0L,
                     reelsApp = islandReelsApp,
                     reelsState = islandReelsState,
-                    reelsLimit = islandReelsLimit,
+                    reelsLimit = null,
+                    todayReelsCount = dailyReelsState?.count ?: 0,
                     blurEnabled = blurEnabled,
                     reducedMotion = current.reducedMotion,
                     hapticsEnabled = current.hapticsEnabled,

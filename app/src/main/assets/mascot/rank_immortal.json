@@ -1,0 +1,113 @@
+{
+  "caption": "Immortal. The rank, obviously. I\u2019m a robot, not a doctor.",
+  "cues": [
+    {
+      "ms": 0,
+      "mouth": "closed",
+      "eyes": "squint",
+      "gesture": "none"
+    },
+    {
+      "ms": 90,
+      "mouth": "teeth",
+      "eyes": "squint",
+      "gesture": "tilt"
+    },
+    {
+      "ms": 540,
+      "mouth": "closed",
+      "eyes": "squint",
+      "gesture": "tilt"
+    },
+    {
+      "ms": 720,
+      "mouth": "teeth",
+      "eyes": "squint",
+      "gesture": "none"
+    },
+    {
+      "ms": 990,
+      "mouth": "closed",
+      "eyes": "squint",
+      "gesture": "none"
+    },
+    {
+      "ms": 1260,
+      "mouth": "teeth",
+      "eyes": "squint",
+      "gesture": "none"
+    },
+    {
+      "ms": 1350,
+      "mouth": "closed",
+      "eyes": "squint",
+      "gesture": "none"
+    },
+    {
+      "ms": 1440,
+      "mouth": "teeth",
+      "eyes": "squint",
+      "gesture": "none"
+    },
+    {
+      "ms": 1710,
+      "mouth": "closed",
+      "eyes": "squint",
+      "gesture": "none"
+    },
+    {
+      "ms": 2250,
+      "mouth": "teeth",
+      "eyes": "squint",
+      "gesture": "none"
+    },
+    {
+      "ms": 2700,
+      "mouth": "closed",
+      "eyes": "squint",
+      "gesture": "none"
+    },
+    {
+      "ms": 2790,
+      "mouth": "teeth",
+      "eyes": "squint",
+      "gesture": "none"
+    },
+    {
+      "ms": 2880,
+      "mouth": "closed",
+      "eyes": "squint",
+      "gesture": "none"
+    },
+    {
+      "ms": 3060,
+      "mouth": "teeth",
+      "eyes": "squint",
+      "gesture": "none"
+    },
+    {
+      "ms": 3150,
+      "mouth": "closed",
+      "eyes": "squint",
+      "gesture": "none"
+    },
+    {
+      "ms": 3330,
+      "mouth": "teeth",
+      "eyes": "squint",
+      "gesture": "none"
+    },
+    {
+      "ms": 3420,
+      "mouth": "closed",
+      "eyes": "squint",
+      "gesture": "none"
+    },
+    {
+      "ms": 4205,
+      "mouth": "closed",
+      "eyes": "neutral",
+      "gesture": "none"
+    }
+  ]
+}

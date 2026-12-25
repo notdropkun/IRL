@@ -1,0 +1,119 @@
+{
+  "caption": "Follow-ups are off. I\u2019ll let the task keep its own counsel.",
+  "cues": [
+    {
+      "ms": 0,
+      "mouth": "closed",
+      "eyes": "squint",
+      "gesture": "none"
+    },
+    {
+      "ms": 90,
+      "mouth": "teeth",
+      "eyes": "squint",
+      "gesture": "shrug"
+    },
+    {
+      "ms": 180,
+      "mouth": "open",
+      "eyes": "squint",
+      "gesture": "shrug"
+    },
+    {
+      "ms": 270,
+      "mouth": "round",
+      "eyes": "squint",
+      "gesture": "shrug"
+    },
+    {
+      "ms": 360,
+      "mouth": "open",
+      "eyes": "squint",
+      "gesture": "shrug"
+    },
+    {
+      "ms": 450,
+      "mouth": "teeth",
+      "eyes": "squint",
+      "gesture": "shrug"
+    },
+    {
+      "ms": 720,
+      "mouth": "teeth",
+      "eyes": "squint",
+      "gesture": "none"
+    },
+    {
+      "ms": 900,
+      "mouth": "closed",
+      "eyes": "squint",
+      "gesture": "none"
+    },
+    {
+      "ms": 1350,
+      "mouth": "teeth",
+      "eyes": "squint",
+      "gesture": "none"
+    },
+    {
+      "ms": 1440,
+      "mouth": "open",
+      "eyes": "squint",
+      "gesture": "none"
+    },
+    {
+      "ms": 1530,
+      "mouth": "teeth",
+      "eyes": "squint",
+      "gesture": "none"
+    },
+    {
+      "ms": 2070,
+      "mouth": "closed",
+      "eyes": "squint",
+      "gesture": "none"
+    },
+    {
+      "ms": 2250,
+      "mouth": "teeth",
+      "eyes": "squint",
+      "gesture": "none"
+    },
+    {
+      "ms": 2430,
+      "mouth": "closed",
+      "eyes": "squint",
+      "gesture": "none"
+    },
+    {
+      "ms": 2520,
+      "mouth": "teeth",
+      "eyes": "squint",
+      "gesture": "none"
+    },
+    {
+      "ms": 2790,
+      "mouth": "closed",
+      "eyes": "squint",
+      "gesture": "none"
+    },
+    {
+      "ms": 2880,
+      "mouth": "teeth",
+      "eyes": "squint",
+      "gesture": "none"
+    },
+    {
+      "ms": 3240,
+      "mouth": "closed",
+      "eyes": "squint",
+      "gesture": "none"
+    },
+    {
+      "ms": 3864,
+      "mouth": "closed",
+      "eyes": "neutral",
+      "gesture": "none"
+    }
+  ]
+}

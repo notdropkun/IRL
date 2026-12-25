@@ -50,6 +50,11 @@
         </provider>
         <activity android:name=".MainActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity
+            android:name=".IrlErrorActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true" />
+        <activity
             android:name=".PhoneGateActivity"
             android:excludeFromRecents="true"
             android:exported="false"

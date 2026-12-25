@@ -1,0 +1,137 @@
+{
+  "caption": "The card can show your rank and the progress you choose. App history stays here.",
+  "cues": [
+    {
+      "ms": 0,
+      "mouth": "closed",
+      "eyes": "squint",
+      "gesture": "none"
+    },
+    {
+      "ms": 90,
+      "mouth": "teeth",
+      "eyes": "squint",
+      "gesture": "nod"
+    },
+    {
+      "ms": 450,
+      "mouth": "closed",
+      "eyes": "squint",
+      "gesture": "nod"
+    },
+    {
+      "ms": 540,
+      "mouth": "teeth",
+      "eyes": "squint",
+      "gesture": "nod"
+    },
+    {
+      "ms": 720,
+      "mouth": "closed",
+      "eyes": "squint",
+      "gesture": "none"
+    },
+    {
+      "ms": 810,
+      "mouth": "teeth",
+      "eyes": "squint",
+      "gesture": "none"
+    },
+    {
+      "ms": 1080,
+      "mouth": "closed",
+      "eyes": "squint",
+      "gesture": "none"
+    },
+    {
+      "ms": 1170,
+      "mouth": "teeth",
+      "eyes": "squint",
+      "gesture": "none"
+    },
+    {
+      "ms": 1350,
+      "mouth": "closed",
+      "eyes": "squint",
+      "gesture": "none"
+    },
+    {
+      "ms": 1710,
+      "mouth": "teeth",
+      "eyes": "squint",
+      "gesture": "none"
+    },
+    {
+      "ms": 1800,
+      "mouth": "closed",
+      "eyes": "squint",
+      "gesture": "none"
+    },
+    {
+      "ms": 1980,
+      "mouth": "teeth",
+      "eyes": "squint",
+      "gesture": "none"
+    },
+    {
+      "ms": 2070,
+      "mouth": "closed",
+      "eyes": "squint",
+      "gesture": "none"
+    },
+    {
+      "ms": 2160,
+      "mouth": "teeth",
+      "eyes": "squint",
+      "gesture": "none"
+    },
+    {
+      "ms": 2250,
+      "mouth": "closed",
+      "eyes": "squint",
+      "gesture": "none"
+    },
+    {
+      "ms": 2610,
+      "mouth": "teeth",
+      "eyes": "squint",
+      "gesture": "none"
+    },
+    {
+      "ms": 2700,
+      "mouth": "closed",
+      "eyes": "squint",
+      "gesture": "none"
+    },
+    {
+      "ms": 3330,
+      "mouth": "teeth",
+      "eyes": "squint",
+      "gesture": "none"
+    },
+    {
+      "ms": 3510,
+      "mouth": "closed",
+      "eyes": "squint",
+      "gesture": "none"
+    },
+    {
+      "ms": 3600,
+      "mouth": "teeth",
+      "eyes": "squint",
+      "gesture": "none"
+    },
+    {
+      "ms": 3780,
+      "mouth": "closed",
+      "eyes": "squint",
+      "gesture": "none"
+    },
+    {
+      "ms": 5144,
+      "mouth": "closed",
+      "eyes": "neutral",
+      "gesture": "none"
+    }
+  ]
+}

@@ -31,6 +31,8 @@ import android.view.animation.PathInterpolator
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.content.res.ResourcesCompat
+import com.irl.app.R
 import kotlin.math.abs
 
 /**
@@ -43,6 +45,7 @@ internal data class IslandSnapshot(
     val reelsApp: ReelsApp? = null,
     val reelsState: ReelsDailyState? = null,
     val reelsLimit: Int? = null,
+    val todayReelsCount: Int = 0,
     val blurEnabled: Boolean = false,
     val reducedMotion: Boolean = false,
     val hapticsEnabled: Boolean = true,
@@ -219,6 +222,146 @@ private class ProgressDotView(context: Context, private val sizePx: Int) : View(
 }
 
 /**
+ * Compact Rio mascot rendered inside the floating Dynamic Island pill. As today's reels count
+ * climbs, Rio progressively shows fatigue: bright mint smile (0-4) -> amber half-lidded (5-14)
+ * -> orange under-eye rings and frown (15-29) -> coral X eyes, static lines, and wilted antenna (30+).
+ */
+private class IslandMascotView(context: Context, private val sizePx: Int) : View(context) {
+    private val framePaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val visorPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF10191D.toInt() }
+    private val featurePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        strokeCap = Paint.Cap.ROUND
+        strokeJoin = Paint.Join.ROUND
+    }
+    private val bagPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+    private val scratchPath = Path()
+    private val bodyRect = RectF()
+    private val visorRect = RectF()
+
+    var reelsCount: Int = 0
+        set(value) {
+            val safe = value.coerceAtLeast(0)
+            if (field != safe) {
+                field = safe
+                invalidate()
+            }
+        }
+
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        setMeasuredDimension(sizePx, sizePx)
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        val w = width.toFloat().coerceAtLeast(1f)
+        val h = height.toFloat().coerceAtLeast(1f)
+        val tier = when {
+            reelsCount >= 30 -> 3
+            reelsCount >= 15 -> 2
+            reelsCount >= 5 -> 1
+            else -> 0
+        }
+        val glow = when (tier) {
+            0 -> 0xFFDBFFF8.toInt()
+            1 -> 0xFFF59E0B.toInt()
+            2 -> 0xFFFB923C.toInt()
+            else -> 0xFFF87171.toInt()
+        }
+        val shell = when (tier) {
+            0 -> 0xFFF2ECEB.toInt()
+            1 -> 0xFFDDD5D4.toInt()
+            2 -> 0xFFB8B0AF.toInt()
+            else -> 0xFF8C8486.toInt()
+        }
+
+        val stemBaseX = w * 0.5f
+        val stemBaseY = h * 0.24f
+        val tipX = w * (0.5f + tier * 0.06f)
+        val tipY = h * (0.07f + tier * 0.025f)
+        featurePaint.style = Paint.Style.STROKE
+        featurePaint.strokeWidth = (w * 0.075f).coerceAtLeast(1.2f)
+        featurePaint.color = shell
+        canvas.drawLine(stemBaseX, stemBaseY, tipX, tipY, featurePaint)
+        featurePaint.style = Paint.Style.FILL
+        featurePaint.color = if (tier >= 3) 0x88F87171.toInt() else glow
+        canvas.drawCircle(tipX, tipY, w * 0.075f, featurePaint)
+
+        bodyRect.set(w * 0.08f, h * 0.22f, w * 0.92f, h * 0.93f)
+        framePaint.style = Paint.Style.FILL
+        framePaint.color = shell
+        canvas.drawRoundRect(bodyRect, w * 0.26f, w * 0.26f, framePaint)
+
+        visorRect.set(w * 0.17f, h * 0.31f, w * 0.83f, h * 0.83f)
+        canvas.drawRoundRect(visorRect, w * 0.19f, w * 0.19f, visorPaint)
+
+        val lx = w * 0.36f
+        val rx = w * 0.64f
+        val ey = h * 0.52f
+        val eyeR = w * 0.065f
+        val stroke = (w * 0.065f).coerceAtLeast(1.2f)
+
+        when (tier) {
+            0 -> {
+                featurePaint.style = Paint.Style.FILL
+                featurePaint.color = glow
+                canvas.drawCircle(lx, ey, eyeR, featurePaint)
+                canvas.drawCircle(rx, ey, eyeR, featurePaint)
+                featurePaint.style = Paint.Style.STROKE
+                featurePaint.strokeWidth = stroke
+                scratchPath.rewind()
+                scratchPath.moveTo(w * 0.38f, h * 0.68f)
+                scratchPath.quadTo(w * 0.50f, h * 0.76f, w * 0.62f, h * 0.68f)
+                canvas.drawPath(scratchPath, featurePaint)
+            }
+            1 -> {
+                featurePaint.style = Paint.Style.FILL
+                featurePaint.color = glow
+                canvas.drawRoundRect(RectF(lx - eyeR, ey - eyeR * 0.35f, lx + eyeR, ey + eyeR * 0.85f), eyeR, eyeR, featurePaint)
+                canvas.drawRoundRect(RectF(rx - eyeR, ey - eyeR * 0.35f, rx + eyeR, ey + eyeR * 0.85f), eyeR, eyeR, featurePaint)
+                featurePaint.style = Paint.Style.STROKE
+                featurePaint.strokeWidth = stroke
+                canvas.drawLine(w * 0.39f, h * 0.70f, w * 0.61f, h * 0.70f, featurePaint)
+            }
+            2 -> {
+                bagPaint.strokeWidth = stroke * 0.75f
+                bagPaint.color = 0x9994A3B8.toInt()
+                canvas.drawArc(RectF(lx - eyeR * 1.15f, ey, lx + eyeR * 1.15f, ey + eyeR * 1.6f), 15f, 150f, false, bagPaint)
+                canvas.drawArc(RectF(rx - eyeR * 1.15f, ey, rx + eyeR * 1.15f, ey + eyeR * 1.6f), 15f, 150f, false, bagPaint)
+                featurePaint.style = Paint.Style.STROKE
+                featurePaint.strokeWidth = stroke
+                featurePaint.color = glow
+                canvas.drawLine(lx - eyeR, ey, lx + eyeR, ey + eyeR * 0.25f, featurePaint)
+                canvas.drawLine(rx - eyeR, ey + eyeR * 0.25f, rx + eyeR, ey, featurePaint)
+                scratchPath.rewind()
+                scratchPath.moveTo(w * 0.38f, h * 0.72f)
+                scratchPath.quadTo(w * 0.50f, h * 0.64f, w * 0.62f, h * 0.72f)
+                canvas.drawPath(scratchPath, featurePaint)
+            }
+            else -> {
+                bagPaint.strokeWidth = stroke * 0.75f
+                bagPaint.color = 0x66F87171
+                canvas.drawLine(w * 0.22f, h * 0.39f, w * 0.78f, h * 0.43f, bagPaint)
+                canvas.drawLine(w * 0.24f, h * 0.77f, w * 0.76f, h * 0.74f, bagPaint)
+                featurePaint.style = Paint.Style.STROKE
+                featurePaint.strokeWidth = stroke
+                featurePaint.color = glow
+                val xSize = eyeR * 0.95f
+                canvas.drawLine(lx - xSize, ey - xSize, lx + xSize, ey + xSize, featurePaint)
+                canvas.drawLine(lx - xSize, ey + xSize, lx + xSize, ey - xSize, featurePaint)
+                canvas.drawLine(rx - xSize, ey - xSize, rx + xSize, ey + xSize, featurePaint)
+                canvas.drawLine(rx - xSize, ey + xSize, rx + xSize, ey - xSize, featurePaint)
+                scratchPath.rewind()
+                scratchPath.moveTo(w * 0.35f, h * 0.71f)
+                scratchPath.lineTo(w * 0.43f, h * 0.67f)
+                scratchPath.lineTo(w * 0.51f, h * 0.72f)
+                scratchPath.lineTo(w * 0.58f, h * 0.67f)
+                scratchPath.lineTo(w * 0.65f, h * 0.71f)
+                canvas.drawPath(scratchPath, featurePaint)
+            }
+        }
+    }
+}
+
+/**
  * Root LinearLayout that intercepts drag movements beyond touchSlop so child buttons remain 100%
  * clickable while dragging anywhere on the island moves the window smoothly.
  */
@@ -316,7 +459,12 @@ internal class DynamicIslandOverlay(
     private var compactGateDot: ProgressDotView? = null
     private var compactReelsText: TextView? = null
     private var compactReelsDot: ProgressDotView? = null
+    private var compactMascot: IslandMascotView? = null
+    private var expandedMascot: IslandMascotView? = null
     private var expandedCountdown: TextView? = null
+    private val displayTypeface: Typeface by lazy {
+        ResourcesCompat.getFont(context, R.font.irl_space_grotesk) ?: Typeface.DEFAULT
+    }
 
     private var expanded = false
     private var structureKey = ""
@@ -376,6 +524,8 @@ internal class DynamicIslandOverlay(
         compactGateDot = null
         compactReelsText = null
         compactReelsDot = null
+        compactMascot = null
+        expandedMascot = null
         expandedCountdown = null
         structureKey = ""
         expanded = false
@@ -517,6 +667,8 @@ internal class DynamicIslandOverlay(
         compactGateDot = null
         compactReelsText = null
         compactReelsDot = null
+        compactMascot = null
+        expandedMascot = null
         expandedCountdown = null
 
         val accent = primaryAccent(snapshot)
@@ -543,6 +695,17 @@ internal class DynamicIslandOverlay(
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
+        val mascot = IslandMascotView(context, dp(20)).apply {
+            reelsCount = snapshot.reelsState?.count ?: snapshot.todayReelsCount
+        }
+        compactMascot = mascot
+        row.addView(
+            mascot,
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+            ).apply { marginEnd = dp(7) },
+        )
         val gate = snapshot.gate
         val reelsApp = snapshot.reelsApp
         val reelsState = snapshot.reelsState
@@ -729,19 +892,19 @@ internal class DynamicIslandOverlay(
         }
 
         if (reelsApp != null && reelsState != null) {
-            val accent = reelsAccent(reelsState, snapshot.reelsLimit)
             val row = LinearLayout(context).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
             }
-            row.addView(badgeView(reelsApp.shortLabel, accent))
-            val summary = if (snapshot.reelsLimit == null) {
-                "${reelsApp.label} · ${reelsState.count} today"
-            } else {
-                "${reelsState.count} / ${snapshot.reelsLimit} reels today"
+            val mascot = IslandMascotView(context, dp(28)).apply {
+                reelsCount = reelsState.count
             }
+            expandedMascot = mascot
+            row.addView(mascot)
+            val mood = mascotMoodLabel(reelsState.count)
+            val summary = "${reelsApp.label} · ${reelsState.count} today · $mood"
             row.addView(
-                makeText(summary, 12.5f, COLOR_PRIMARY, bold = true, maxWidthDp = 170),
+                makeText(summary, 12.5f, COLOR_PRIMARY, bold = true, maxWidthDp = 178),
                 LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
                     marginStart = dp(8)
                 },
@@ -754,19 +917,21 @@ internal class DynamicIslandOverlay(
                 marginStart(8),
             )
             col.addView(row)
-            if (snapshot.reelsLimit != null) {
-                col.addView(
-                    progressBar(reelsFraction(reelsState, snapshot.reelsLimit), accent),
-                    LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(4)).apply {
-                        topMargin = dp(8)
-                    },
-                )
-            }
         }
         container.addView(col)
     }
 
+    private fun mascotMoodLabel(count: Int): String = when {
+        count >= 30 -> "Burnt out"
+        count >= 15 -> "Strained"
+        count >= 5 -> "Tired"
+        else -> "Fresh"
+    }
+
     private fun updateLiveValues(snapshot: IslandSnapshot) {
+        val currentReelsCount = snapshot.reelsState?.count ?: snapshot.todayReelsCount
+        compactMascot?.reelsCount = currentReelsCount
+        expandedMascot?.reelsCount = currentReelsCount
         snapshot.gate?.let { gate ->
             val timeStr = PhoneGateRules.formatRemaining(snapshot.gateRemainingMillis)
             compactGateText?.text = "${gate.topic.code} $timeStr"
@@ -967,7 +1132,7 @@ internal class DynamicIslandOverlay(
         text = code
         setTextSize(TypedValue.COMPLEX_UNIT_SP, 9.5f)
         setTextColor(accent)
-        typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+        typeface = Typeface.create(displayTypeface, Typeface.BOLD)
         letterSpacing = 0.08f
         includeFontPadding = false
         setPadding(dp(6), dp(3), dp(6), dp(3))
@@ -1018,7 +1183,7 @@ internal class DynamicIslandOverlay(
         this.text = text
         setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
         setTextColor(if (filled) 0xFF0A0F14.toInt() else COLOR_PRIMARY)
-        typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+        typeface = Typeface.create(displayTypeface, Typeface.BOLD)
         gravity = Gravity.CENTER
         includeFontPadding = false
         setPadding(dp(12), dp(7), dp(12), dp(7))
@@ -1048,7 +1213,7 @@ internal class DynamicIslandOverlay(
         ellipsize = TextUtils.TruncateAt.END
         maxWidth = dp(maxWidthDp)
         includeFontPadding = false
-        if (bold) typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+        typeface = if (bold) Typeface.create(displayTypeface, Typeface.BOLD) else displayTypeface
     }
 
     private fun marginStart(valueDp: Int) = LinearLayout.LayoutParams(

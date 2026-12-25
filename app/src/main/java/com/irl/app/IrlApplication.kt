@@ -20,6 +20,7 @@ class IrlApplication : Application(), PlatformOwner {
 
     override fun onCreate() {
         super.onCreate()
+        IrlCrashHandler.install(this)
         platform.start()
         scope.launch {
             VariantFeatures.launcherIconState(this@IrlApplication, repository.settings).distinctUntilChanged().collect { style ->

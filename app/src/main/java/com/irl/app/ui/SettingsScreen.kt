@@ -46,6 +46,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
@@ -54,13 +55,16 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import android.content.ClipData
+import android.content.ClipboardManager
 import com.irl.app.BuildConfig
+import com.irl.app.IrlDeveloperInfo
+import com.irl.app.IrlErrorActivity
 import com.irl.app.data.RankRules
 import com.irl.app.data.RioCosmetic
 import com.irl.app.data.RioMilestones
 import com.irl.app.platform.PhoneGateRules
 import com.irl.app.platform.ReelsApp
-import com.irl.app.platform.ReelsQuota
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -72,10 +76,11 @@ internal enum class SettingsPanel(val title: String, val icon: IrlIcon, val summ
     Home("Home preferences", IrlIcon.Home, "Recap and activity suggestions"),
     Appearance("Appearance", IrlIcon.Spark, "Theme, motion and icons"),
     PhoneGate("Phone Gate", IrlIcon.Time, "Unlock check-in and floating timer"),
-    Reels("Reels", IrlIcon.Usage, "Daily reel count and pause"),
+    Reels("Reels", IrlIcon.Usage, "Reels count and floating mascot pill"),
     Ranks("Ranks and unlocks", IrlIcon.Reward, "How ranks work, earlier unlocks and answers"),
     Android("Android access", IrlIcon.Battery, "Permissions and battery"),
     Privacy("Privacy and data", IrlIcon.Check, "Export or delete local data"),
+    Contact("Developer & Contact", IrlIcon.Share, "Reach the developer, report bugs, or view source"),
     About("About IRL", IrlIcon.Settings),
     Creator("Testing", IrlIcon.Settings, "Inspect glass, Forge, Rio, audio and widgets"),
     EssentialUse("Essential use", IrlIcon.Task),
@@ -107,8 +112,8 @@ internal fun SettingsScreen(
     var panel by rememberSaveable { mutableStateOf(initialPanel) }
     var previewing by rememberSaveable { mutableStateOf(false) }
     var editingBedtime by rememberSaveable { mutableStateOf(false) }
-    var editingReelsLimit by rememberSaveable { mutableStateOf(false) }
     var updateMessage by rememberSaveable { mutableStateOf<String?>(null) }
+    var contactMessage by rememberSaveable { mutableStateOf<String?>(null) }
     var showCosmetics by rememberSaveable { mutableStateOf(false) }
     var showRioStyle by rememberSaveable { mutableStateOf(false) }
     var previewRioId by rememberSaveable(settings.selectedRioCosmetic) { mutableStateOf(settings.selectedRioCosmetic) }
@@ -127,13 +132,6 @@ internal fun SettingsScreen(
     val uriHandler = LocalUriHandler.current
     val extendedPackUnlocked = state.rewards.cosmetics.any { it.id == "meme_pack" && it.unlocked }
     BackHandler(enabled = panel != null) { panel = panel?.parent() }
-    if (editingReelsLimit) {
-        ReelsLimitDialog(
-            initial = settings.reelsDailyLimit,
-            onDismiss = { editingReelsLimit = false },
-            onSave = { onAction(IrlAction.SetReelsDailyLimit(it)) },
-        )
-    }
     if (editingBedtime) {
         BedtimeWindowDialog(
             initialStart = settings.bedtimeStartMinutes,
@@ -188,7 +186,7 @@ internal fun SettingsScreen(
                                 if (onTutorial != null) {
                                     SettingLink("Replay tutorial", "A quick tour of IRL", IrlIcon.Time, onClick = onTutorial)
                                 }
-                                listOf(SettingsPanel.Android, SettingsPanel.Privacy, SettingsPanel.About)
+                                listOf(SettingsPanel.Android, SettingsPanel.Privacy, SettingsPanel.Contact, SettingsPanel.About)
                                     .forEachIndexed { index, destination ->
                                         AnimatedListEntry(index + 7) {
                                             SettingLink(destination.title, destination.summary, destination.icon) { panel = destination }
@@ -505,30 +503,19 @@ internal fun SettingsScreen(
                         item(key = "reels_today") {
                             GlassCard {
                                 SectionLabel("Today")
-                                val limit = settings.reelsDailyLimit
-                                val limitSummary = when {
-                                    limit <= 0 -> "No limit"
-                                    state.todayReelsBonus > 0 -> "${limit + state.todayReelsBonus} reels (${limit} + ${state.todayReelsBonus} bonus)"
-                                    else -> "$limit reels"
-                                }
                                 Text("${state.todayReels} reels counted today", style = MaterialTheme.typography.titleLarge)
+                                val moodText = when {
+                                    state.todayReels >= 30 -> "Rio status: Burnt out (30+)"
+                                    state.todayReels >= 15 -> "Rio status: Strained (15–29)"
+                                    state.todayReels >= 5 -> "Rio status: Tired (5–14)"
+                                    else -> "Rio status: Fresh (0–4)"
+                                }
+                                Text(moodText, style = MaterialTheme.typography.bodyMedium, color = irlColors.accentText)
                                 Text(
-                                    if (limit <= 0) "No daily limit is set, so the pause screen stays off."
-                                    else "Daily limit: $limitSummary",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = irlColors.secondaryText,
-                                )
-                                Text(
-                                    "Extra-timer uses: ${state.reelsUsesRemaining} (+${state.reelsDailyUsesGrant}/day, stacks daily)",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = irlColors.accentText,
-                                )
-                                Text(
-                                    "Unused uses never expire. Immortal and IRL Legend earn 10 uses per day at midnight.",
+                                    "Daily limits are removed. Rio inside the floating pill reacts visually as your reels count climbs through the day.",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = irlColors.secondaryText,
                                 )
-                                SettingLink("Daily reel limit", limitSummary) { editingReelsLimit = true }
                                 IrlButton("Reset today's count", { onAction(IrlAction.ResetReelsCount) })
                             }
                         }
@@ -634,6 +621,62 @@ internal fun SettingsScreen(
                             }
                         }
                         item(key = "faq") { FaqCard() }
+                    }
+                    if (current == SettingsPanel.Contact) {
+                        item(key = "contact_dev") {
+                            val context = LocalContext.current
+                            GlassCard {
+                                SectionLabel("Developer")
+                                Text("Built by ${IrlDeveloperInfo.DEVELOPER_NAME}", style = MaterialTheme.typography.titleLarge)
+                                Text(
+                                    "IRL is open source and 100% offline. No analytics, telemetry, or crash reports leave your phone.",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = irlColors.secondaryText,
+                                )
+                                SettingLink("GitHub repository", IrlDeveloperInfo.REPO_URL, IrlIcon.Share) {
+                                    try {
+                                        uriHandler.openUri(IrlDeveloperInfo.REPO_URL)
+                                    } catch (_: Exception) {
+                                        contactMessage = "Open this link in your browser: ${IrlDeveloperInfo.REPO_URL}"
+                                    }
+                                }
+                                SettingLink("Report a bug or idea", IrlDeveloperInfo.ISSUES_URL, IrlIcon.Notification) {
+                                    try {
+                                        uriHandler.openUri(IrlDeveloperInfo.ISSUES_URL)
+                                    } catch (_: Exception) {
+                                        contactMessage = "Open this link in your browser: ${IrlDeveloperInfo.ISSUES_URL}"
+                                    }
+                                }
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    IrlButton("Copy GitHub link", {
+                                        context.getSystemService(ClipboardManager::class.java)
+                                            ?.setPrimaryClip(ClipData.newPlainText("IRL GitHub", IrlDeveloperInfo.REPO_URL))
+                                        contactMessage = "Copied repository URL."
+                                    })
+                                    IrlButton("Copy device info", {
+                                        context.getSystemService(ClipboardManager::class.java)
+                                            ?.setPrimaryClip(ClipData.newPlainText("IRL Device Info", IrlDeveloperInfo.deviceSummary(context)))
+                                        contactMessage = "Copied app version & device info."
+                                    })
+                                    IrlButton("Preview error page", {
+                                        context.startActivity(
+                                            IrlErrorActivity.createIntent(
+                                                context = context,
+                                                title = "Sample error preview",
+                                                summary = "This screen appears automatically if IRL hits an unexpected error.",
+                                                details = "Triggered from Settings -> Developer & Contact.",
+                                            ),
+                                        )
+                                    })
+                                }
+                                contactMessage?.let {
+                                    Text(it, style = MaterialTheme.typography.bodySmall, color = irlColors.accentText)
+                                }
+                            }
+                        }
                     }
                     if (current == SettingsPanel.Creator && creatorSettings != null) {
                         item(key = "settings-extension") { creatorSettings() }
@@ -1059,36 +1102,5 @@ private fun PhoneGateActiveCard(gate: UiActiveGate, onEnd: () -> Unit) {
             )
         }
         IrlButton("End Phone Gate session", onEnd)
-    }
-}
-
-@Composable
-private fun ReelsLimitDialog(initial: Int, onDismiss: () -> Unit, onSave: (Int) -> Unit) {
-    var text by rememberSaveable { mutableStateOf(initial.coerceAtLeast(0).toString()) }
-    val parsed = text.trim().toIntOrNull()
-    val valid = parsed != null && parsed in ReelsQuota.MIN_LIMIT..ReelsQuota.MAX_LIMIT
-    IrlDialog(
-        "Daily reel limit",
-        "Choose how many reels or Shorts you allow per day. Enter 0 for no limit. The pause screen lets you add 5 more.",
-        onDismiss,
-    ) {
-        OutlinedTextField(
-            value = text,
-            onValueChange = { text = it.filter { ch -> ch.isDigit() }.take(3) },
-            label = { Text("Reels per day") },
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-        )
-        if (!valid) {
-            Text(
-                "Enter a number from ${ReelsQuota.MIN_LIMIT} to ${ReelsQuota.MAX_LIMIT}.",
-                color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.bodySmall,
-            )
-        }
-        DialogActions("Save limit", onDismiss, enabled = valid) {
-            parsed?.let(onSave)
-        }
     }
 }
