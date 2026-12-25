@@ -57,7 +57,11 @@ internal fun Wordmark(modifier: Modifier = Modifier, size: Int = 48) {
             .touchGlareAndElastic(colors.highlight, CircleShape)
             .semantics { contentDescription = "IRL" },
     ) {
-        Text("irl.", color = colors.accentText, style = MaterialTheme.typography.titleMedium)
+        Text(
+            "irl.",
+            color = colors.accentText,
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold),
+        )
     }
 }
 

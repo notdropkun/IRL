@@ -37,8 +37,15 @@ data class IrlUiState(
     val widgetCaption: String? = null,
     val settingsNavigationRequest: Int = 0,
     val resetCompleted: Boolean = false,
+    val fatalError: UiError? = null,
     /** Latest optional foreground mascot cue; ignore it after [MascotEvent.expiresAtMillis]. */
     val latestMascotEvent: UiMascotEvent? = null,
+)
+
+data class UiError(
+    val title: String,
+    val summary: String,
+    val details: String = "",
 )
 
 data class UiAnchor(
@@ -280,4 +287,5 @@ sealed interface IrlAction {
     data class SetReelsDailyLimit(val limit: Int) : IrlAction
     data object ResetReelsCount : IrlAction
     data object EndPhoneGateSession : IrlAction
+    data object DismissError : IrlAction
 }

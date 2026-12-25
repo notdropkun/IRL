@@ -44,10 +44,11 @@ import java.io.StringWriter
 import kotlin.system.exitProcess
 
 internal object IrlDeveloperInfo {
-    const val DEVELOPER_NAME = "notdropkun"
+    const val DEVELOPER_NAME = "Advay (notdropkun)"
+    const val DEVELOPER_EMAIL = "advay@gmail.com"
     const val REPO_URL = "https://github.com/notdropkun/IRL"
     const val ISSUES_URL = "https://github.com/notdropkun/IRL/issues"
-    const val EMAIL_URI = "mailto:hello@irl-app.local?subject=IRL%20Feedback"
+    const val EMAIL_URI = "mailto:advay@gmail.com?subject=IRL%20Feedback"
 
     fun deviceSummary(context: Context): String = buildString {
         val versionName = runCatching {
@@ -132,6 +133,13 @@ class IrlErrorActivity : ComponentActivity() {
                             if (error !is ActivityNotFoundException && error !is SecurityException) throw error
                         }
                     },
+                    onEmail = {
+                        runCatching {
+                            startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse(IrlDeveloperInfo.EMAIL_URI)))
+                        }.onFailure { error ->
+                            if (error !is ActivityNotFoundException && error !is SecurityException) throw error
+                        }
+                    },
                 )
             }
         }
@@ -157,12 +165,14 @@ class IrlErrorActivity : ComponentActivity() {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun IrlErrorScreen(
+internal fun IrlErrorScreen(
     title: String,
     summary: String,
     details: String,
     onRestart: () -> Unit,
     onReport: () -> Unit,
+    onEmail: (() -> Unit)? = null,
+    restartLabel: String = "Restart IRL",
 ) {
     val context = LocalContext.current
     val colors = irlColors
@@ -189,7 +199,7 @@ private fun IrlErrorScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    IrlButton("Restart IRL", onRestart, filled = true, icon = IrlIcon.Spark)
+                    IrlButton(restartLabel, onRestart, filled = true, icon = IrlIcon.Spark)
                     IrlButton(
                         "Copy details",
                         {
@@ -208,6 +218,9 @@ private fun IrlErrorScreen(
                         icon = IrlIcon.Share,
                     )
                     IrlButton("Report issue", onReport)
+                    if (onEmail != null) {
+                        IrlButton("Email developer", onEmail)
+                    }
                 }
                 copiedMessage?.let {
                     Text(it, style = MaterialTheme.typography.bodySmall, color = colors.accentText)

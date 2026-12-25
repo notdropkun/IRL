@@ -347,7 +347,7 @@ internal fun PhoneGateScreen(
                 val ctaEnabled = !exiting && choice != null &&
                     (choice != PhoneGateTopic.CUSTOM || customReason.isNotBlank())
                 val ctaFill by animateColorAsState(
-                    targetValue = if (ctaEnabled && choice != null) {
+                    targetValue = if (ctaEnabled) {
                         Color(choice.accentArgb).copy(alpha = 0.90f)
                     } else {
                         Color.White.copy(alpha = 0.10f)

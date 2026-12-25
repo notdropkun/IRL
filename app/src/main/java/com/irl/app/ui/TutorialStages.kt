@@ -557,52 +557,49 @@ internal fun SpacesStage() {
     }
 }
 
-/** Step 7 (Guards): live Dynamic Island pill + Reels counter & stackable daily uses preview. */
+/** Step 7 (Guards): live Dynamic Island pill with Rio reacting to today's Reels count (no hard limit). */
 @Composable
 internal fun GuardsStage() {
     val colors = irlColors
     val motion = LocalIrlMotion.current
-    val pulse = rememberInfiniteTransition(label = "GuardPulse")
-    val reelPhase by pulse.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(2800, easing = FastOutSlowInEasing), RepeatMode.Restart),
-        label = "ReelPhase",
-    )
-    val count = if (motion) (16 + (reelPhase * 4.5f).toInt()).coerceAtMost(20) else 18
-    val ringFraction = count / 20f
+    val steps = remember { listOf(2, 9, 20, 34) }
+    var stepIndex by remember { mutableIntStateOf(0) }
+    LaunchedEffect(motion) {
+        if (!motion) return@LaunchedEffect
+        while (true) {
+            delay(1500)
+            stepIndex = (stepIndex + 1) % steps.size
+        }
+    }
+    val count = if (motion) steps[stepIndex] else 9
+    val mood = com.irl.app.platform.ReelsMood.fromCount(count)
+    val moodColor = Color(mood.accentHex)
+    val fatigueFraction = (count / 34f).coerceIn(0.08f, 1f)
+    val mascotPose = when (mood) {
+        com.irl.app.platform.ReelsMood.FRESH -> MascotPose(mouth = "closed", eyes = "smile")
+        com.irl.app.platform.ReelsMood.TIRED -> MascotPose(mouth = "closed", eyes = "neutral", gesture = "tilt")
+        com.irl.app.platform.ReelsMood.STRAINED -> MascotPose(mouth = "open", eyes = "squint", gesture = "tilt")
+        com.irl.app.platform.ReelsMood.BURNT_OUT -> MascotPose(mouth = "teeth", eyes = "blink", gesture = "shrug")
+    }
     StageFrame {
         Column(
             Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            // Mini floating Dynamic Island pill
+            // Mini floating Dynamic Island pill with Rio inside
             Row(
                 Modifier
                     .clip(CircleShape)
                     .background(Color(0xFF0A0F16).copy(alpha = 0.88f))
-                    .border(0.9.dp, colors.highlight.copy(alpha = 0.28f), CircleShape)
-                    .padding(horizontal = 14.dp, vertical = 7.dp),
+                    .border(0.9.dp, moodColor.copy(alpha = 0.45f), CircleShape)
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Box(
-                    Modifier
-                        .size(18.dp)
-                        .drawWithCache {
-                            val stroke = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round)
-                            onDrawBehind {
-                                drawCircle(colors.heroTrack.copy(alpha = 0.55f), style = stroke)
-                                drawArc(
-                                    color = colors.accentText,
-                                    startAngle = -90f,
-                                    sweepAngle = 270f,
-                                    useCenter = false,
-                                    style = stroke,
-                                )
-                            }
-                        },
+                RetroRobot(
+                    pose = mascotPose,
+                    modifier = Modifier.size(26.dp),
                 )
                 Text(
                     "MSG · 2:41",
@@ -610,12 +607,12 @@ internal fun GuardsStage() {
                     color = colors.primaryText,
                 )
                 Text(
-                    "IG $count/20",
+                    "IG $count",
                     style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
-                    color = colors.secondaryText,
+                    color = moodColor,
                 )
             }
-            // Mini Reels progress + stackable daily uses badge
+            // Live Rio mood progression bar (no reel cap)
             Column(
                 Modifier
                     .fillMaxWidth()
@@ -626,14 +623,14 @@ internal fun GuardsStage() {
             ) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(
-                        "Daily Reels limit",
+                        "Rio's mood · ${mood.label}",
                         style = MaterialTheme.typography.labelSmall,
                         color = colors.secondaryText,
                     )
                     Text(
-                        "$count / 20",
+                        "$count reels today",
                         style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
-                        color = if (count >= 20) Color(0xFFFF8F85) else colors.accentText,
+                        color = moodColor,
                     )
                 }
                 Box(
@@ -647,15 +644,15 @@ internal fun GuardsStage() {
                         Modifier
                             .fillMaxSize()
                             .graphicsLayer {
-                                scaleX = ringFraction
+                                scaleX = fatigueFraction
                                 transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0.5f)
                             }
                             .clip(CircleShape)
-                            .background(if (count >= 20) Color(0xFFFF6B5E) else colors.accentText),
+                            .background(moodColor),
                     )
                 }
                 Text(
-                    "+5 extra uses/day · stacks forever (+10 at Immortal)",
+                    "No reel limit — Rio looks more worn out as your count climbs.",
                     style = MaterialTheme.typography.labelSmall,
                     color = colors.accentText,
                 )

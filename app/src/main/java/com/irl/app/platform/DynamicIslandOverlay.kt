@@ -921,12 +921,7 @@ internal class DynamicIslandOverlay(
         container.addView(col)
     }
 
-    private fun mascotMoodLabel(count: Int): String = when {
-        count >= 30 -> "Burnt out"
-        count >= 15 -> "Strained"
-        count >= 5 -> "Tired"
-        else -> "Fresh"
-    }
+    private fun mascotMoodLabel(count: Int): String = ReelsMood.fromCount(count).label
 
     private fun updateLiveValues(snapshot: IslandSnapshot) {
         val currentReelsCount = snapshot.reelsState?.count ?: snapshot.todayReelsCount

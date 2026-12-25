@@ -103,7 +103,7 @@ class WidgetContentTest {
         assertEquals(0.5f, bento.goalFraction, 0.01f)
         assertEquals("Yesterday 2h", bento.dailyDetail)
         assertEquals("REELS", bento.statusLabel)
-        assertEquals("12/20 · 5 uses", bento.statusValue)
+        assertEquals("12 today · Tired", bento.statusValue)
         assertTrue(bento.statusOpensReels)
         assertEquals(2, bento.tasks.size)
 

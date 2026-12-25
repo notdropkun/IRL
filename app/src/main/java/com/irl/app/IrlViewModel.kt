@@ -34,6 +34,7 @@ import com.irl.app.ui.UiAnchor
 import com.irl.app.ui.UiAnchorUndo
 import com.irl.app.ui.UiApp
 import com.irl.app.ui.UiCosmetic
+import com.irl.app.ui.UiError
 import com.irl.app.ui.UiHourlyRhythm
 import com.irl.app.ui.UiInterval
 import com.irl.app.ui.UiPermissions
@@ -49,11 +50,13 @@ import java.io.IOException
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Locale
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -122,6 +125,14 @@ class IrlViewModel(application: Application) : AndroidViewModel(application) {
             },
             dailyXp = dailyXp,
             rewards = rewards.toUi(dailyXp.allTimeNetXp),
+        )
+    }.catch { error ->
+        if (error is CancellationException) throw error
+        emit(
+            screen.value.copy(
+                ready = true,
+                fatalError = error.toUiError("IRL could not load local data"),
+            ),
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), screen.value)
 
@@ -337,6 +348,10 @@ class IrlViewModel(application: Application) : AndroidViewModel(application) {
                     syncGateAndReels()
                     showMessage("Phone Gate session ended")
                 }
+                IrlAction.DismissError -> {
+                    screen.update { it.copy(fatalError = null) }
+                    refresh()
+                }
                 IrlAction.OpenUsageAccess, IrlAction.RequestNotifications, IrlAction.OpenBatterySettings,
                 IrlAction.OpenAlarmSettings, IrlAction.OpenAccessibilitySettings, IrlAction.OpenOverlaySettings,
                 IrlAction.ExportData -> Unit
@@ -408,12 +423,27 @@ class IrlViewModel(application: Application) : AndroidViewModel(application) {
     private fun perform(block: suspend () -> Unit) = viewModelScope.launch {
         try {
             block()
+        } catch (cancel: CancellationException) {
+            throw cancel
         } catch (_: IOException) {
             showMessage("IRL could not read or save data. Please try again.")
         } catch (_: SecurityException) {
             screen.update { it.copy(permissions = currentPermissions()) }
             showMessage("Android restricted this action.")
+        } catch (error: Throwable) {
+            screen.update {
+                it.copy(
+                    ready = true,
+                    fatalError = error.toUiError("IRL ran into an unexpected error"),
+                )
+            }
         }
+    }
+
+    private fun Throwable.toUiError(title: String): UiError {
+        val summary = localizedMessage?.takeIf { it.isNotBlank() } ?: javaClass.simpleName
+        val trace = java.io.StringWriter().also { printStackTrace(java.io.PrintWriter(it)) }.toString()
+        return UiError(title = title, summary = summary, details = trace.take(6_000))
     }
 
     override fun onCleared() {

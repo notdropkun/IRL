@@ -90,6 +90,7 @@ import androidx.compose.ui.layout.WindowInsetsRulers
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -171,10 +172,23 @@ fun IrlApp(
         IrlTheme(state.settings) {
             var startupCompleted by rememberSaveable { mutableStateOf(false) }
             val motion = LocalIrlMotion.current
+            val uriHandler = LocalUriHandler.current
             IrlBackdrop {
                 Box(Modifier.fillMaxSize()) {
+                    val fatalError = state.fatalError
                     when {
                         !state.ready -> Unit
+                        fatalError != null -> {
+                            com.irl.app.IrlErrorScreen(
+                                title = fatalError.title,
+                                summary = fatalError.summary,
+                                details = fatalError.details,
+                                onRestart = { onAction(IrlAction.DismissError) },
+                                onReport = { runCatching { uriHandler.openUri(com.irl.app.IrlDeveloperInfo.ISSUES_URL) } },
+                                onEmail = { runCatching { uriHandler.openUri(com.irl.app.IrlDeveloperInfo.EMAIL_URI) } },
+                                restartLabel = "Try again",
+                            )
+                        }
                         !state.settings.onboarded -> {
                             val onboardingNavBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
                             CompositionLocalProvider(LocalDockClearance provides onboardingNavBottom) {

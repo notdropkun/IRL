@@ -514,12 +514,15 @@ internal fun SettingsScreen(
                             GlassCard {
                                 SectionLabel("Today")
                                 Text("${state.todayReels} reels counted today", style = MaterialTheme.typography.titleLarge)
-                                val moodText = when {
-                                    state.todayReels >= 30 -> "Rio status: Burnt out (30+)"
-                                    state.todayReels >= 15 -> "Rio status: Strained (15–29)"
-                                    state.todayReels >= 5 -> "Rio status: Tired (5–14)"
-                                    else -> "Rio status: Fresh (0–4)"
-                                }
+                                val mood = com.irl.app.platform.ReelsMood.fromCount(state.todayReels)
+                                val moodText = "Rio status: ${mood.label} (${
+                                    when (mood) {
+                                        com.irl.app.platform.ReelsMood.BURNT_OUT -> "30+"
+                                        com.irl.app.platform.ReelsMood.STRAINED -> "15–29"
+                                        com.irl.app.platform.ReelsMood.TIRED -> "5–14"
+                                        com.irl.app.platform.ReelsMood.FRESH -> "0–4"
+                                    }
+                                })"
                                 Text(moodText, style = MaterialTheme.typography.bodyMedium, color = irlColors.accentText)
                                 Text(
                                     "Daily limits are removed. Rio inside the floating pill reacts visually as your reels count climbs through the day.",
@@ -681,6 +684,13 @@ internal fun SettingsScreen(
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = irlColors.secondaryText,
                                 )
+                                SettingLink("Email developer", IrlDeveloperInfo.DEVELOPER_EMAIL, IrlIcon.Notification) {
+                                    try {
+                                        uriHandler.openUri(IrlDeveloperInfo.EMAIL_URI)
+                                    } catch (_: Exception) {
+                                        contactMessage = "Send feedback to ${IrlDeveloperInfo.DEVELOPER_EMAIL}"
+                                    }
+                                }
                                 SettingLink("GitHub repository", IrlDeveloperInfo.REPO_URL, IrlIcon.Share) {
                                     try {
                                         uriHandler.openUri(IrlDeveloperInfo.REPO_URL)
@@ -699,6 +709,11 @@ internal fun SettingsScreen(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     verticalArrangement = Arrangement.spacedBy(8.dp),
                                 ) {
+                                    IrlButton("Copy email", {
+                                        context.getSystemService(ClipboardManager::class.java)
+                                            ?.setPrimaryClip(ClipData.newPlainText("IRL Developer Email", IrlDeveloperInfo.DEVELOPER_EMAIL))
+                                        contactMessage = "Copied ${IrlDeveloperInfo.DEVELOPER_EMAIL}"
+                                    })
                                     IrlButton("Copy GitHub link", {
                                         context.getSystemService(ClipboardManager::class.java)
                                             ?.setPrimaryClip(ClipData.newPlainText("IRL GitHub", IrlDeveloperInfo.REPO_URL))

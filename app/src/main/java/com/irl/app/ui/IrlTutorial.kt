@@ -351,8 +351,8 @@ internal fun IrlTutorial(
                             0 -> "Pick anything you’d enjoy spending more time on — completely optional."
                             else -> "${selectedInterests.size} picked. Everything stays only on your phone."
                         }
-                        activePage == TutorialPage.Guards -> "Unlock with intent, track reels live, and stack +5 extra uses every midnight."
-                        activePage == TutorialPage.Ranked -> "Less screen time than yesterday earns +10 XP per hour saved. Immortal gets 10 uses/day."
+                        activePage == TutorialPage.Guards -> "Unlock with intent, and watch Rio react inside the floating pill as reels add up."
+                        activePage == TutorialPage.Ranked -> "Less screen time than yesterday earns +10 XP per hour saved."
                         activePage == page -> playback.caption
                         else -> activePage.title
                     }
@@ -415,7 +415,7 @@ internal fun IrlTutorial(
                     }
                     if (activePage == TutorialPage.Guards) {
                         Text(
-                            "Phone Gate asks why you unlocked and keeps a movable Dynamic Island timer above apps. Reels counts IG, YT, FB, and SC feeds with stackable daily extra uses.",
+                            "Phone Gate asks why you unlocked and keeps a movable Dynamic Island pill above apps. Reels counts IG, YT, FB, and SC feeds with no daily cap — Rio tires visually the more you scroll.",
                             color = irlColors.secondaryText,
                             style = MaterialTheme.typography.bodyMedium,
                         )

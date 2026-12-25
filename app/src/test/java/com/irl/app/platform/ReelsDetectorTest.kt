@@ -179,4 +179,16 @@ class ReelsDetectorTest {
         assertEquals(ReelsApp.entries.map { it.packageName }.toSet(), ReelsApp.defaultPackages)
         assertEquals(ReelsApp.defaultPackages, com.irl.app.data.ReelsTargetPackages.toSet())
     }
+
+    @Test
+    fun reelsMoodEscalatesProgressivelyWithCount() {
+        assertEquals(ReelsMood.FRESH, ReelsMood.fromCount(0))
+        assertEquals(ReelsMood.FRESH, ReelsMood.fromCount(4))
+        assertEquals(ReelsMood.TIRED, ReelsMood.fromCount(5))
+        assertEquals(ReelsMood.TIRED, ReelsMood.fromCount(14))
+        assertEquals(ReelsMood.STRAINED, ReelsMood.fromCount(15))
+        assertEquals(ReelsMood.STRAINED, ReelsMood.fromCount(29))
+        assertEquals(ReelsMood.BURNT_OUT, ReelsMood.fromCount(30))
+        assertEquals(ReelsMood.BURNT_OUT, ReelsMood.fromCount(120))
+    }
 }

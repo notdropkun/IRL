@@ -260,3 +260,20 @@ data class ReelsDailyState(
 
     fun canUseExtra(): Boolean = usesRemaining > 0
 }
+
+/** Progressive Rio fatigue state inside the floating pill, widgets, and Reels settings. */
+internal enum class ReelsMood(val label: String, val accentHex: Long) {
+    FRESH("Fresh", 0xFFDBFFF8),
+    TIRED("Tired", 0xFFF59E0B),
+    STRAINED("Strained", 0xFFFB923C),
+    BURNT_OUT("Burnt out", 0xFFF87171);
+
+    companion object {
+        fun fromCount(count: Int): ReelsMood = when {
+            count >= 30 -> BURNT_OUT
+            count >= 15 -> STRAINED
+            count >= 5 -> TIRED
+            else -> FRESH
+        }
+    }
+}
