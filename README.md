@@ -6,7 +6,7 @@
   <br /><br />
 
   <p>
-    <strong>An offline-first Android wellbeing app for people who want less phone time —<br />no accounts, no cloud, no ads, and zero <code>INTERNET</code> permission.</strong>
+    <strong>An offline-first Android wellbeing app for people who want less phone time —<br />no accounts, no cloud, no ads, no tracking. The only network call is an update check you start yourself.</strong>
   </p>
 
   <p>
@@ -17,7 +17,7 @@
       <img src="https://img.shields.io/badge/Release-v1.0.1-E8AE74?style=for-the-badge&labelColor=0E1318" alt="Release v1.0.1" />
     </a>
     <img src="https://img.shields.io/badge/Android-10%2B_(API_29)-DCE5EE?style=for-the-badge&labelColor=0E1318" alt="Android 10+" />
-    <img src="https://img.shields.io/badge/Network-Zero_(Offline)-6EE7B7?style=for-the-badge&labelColor=0E1318" alt="100% Offline" />
+    <img src="https://img.shields.io/badge/Network-Offline_by_default-6EE7B7?style=for-the-badge&labelColor=0E1318" alt="Offline by default" />
     <a href="LICENSE">
       <img src="https://img.shields.io/badge/License-MIT-DCE5EE?style=for-the-badge&labelColor=0E1318" alt="MIT License" />
     </a>
@@ -62,7 +62,7 @@
     </td>
     <td width="50%" valign="top">
       <h3>04 &nbsp;&middot;&nbsp; Private by Architecture</h3>
-      Explicitly removes <code>INTERNET</code> and <code>FOREGROUND_SERVICE</code> in the manifest, sets <code>android:allowBackup="false"</code>, and stores everything locally in Room v4, DataStore, and scoped prefs.
+      Removes <code>FOREGROUND_SERVICE</code> in the manifest, sets <code>android:allowBackup="false"</code>, and stores everything locally in Room v4, DataStore, and scoped prefs. <code>INTERNET</code> exists only for the optional update check.
     </td>
   </tr>
 </table>
@@ -192,7 +192,7 @@ flowchart LR
 
 ## Security and Privacy
 
-- **Zero network permission:** `android.permission.INTERNET` and `android.permission.FOREGROUND_SERVICE` are explicitly removed in [`AndroidManifest.xml`](app/src/main/AndroidManifest.xml).
+- **One optional network call:** `INTERNET` is declared for a single user-initiated check in **Settings &rarr; About &rarr; Check for updates**. It reads GitHub's public releases API, downloads the APK when a newer version exists, and hands it to Android's installer, which needs the "install unknown apps" permission (`REQUEST_INSTALL_PACKAGES`). Nothing is uploaded and no usage data leaves the device. `FOREGROUND_SERVICE` is still removed in [`AndroidManifest.xml`](app/src/main/AndroidManifest.xml).
 - **Scoped Accessibility service:** `IrlAccessibilityService` inspects only window changes, package names, scroll direction, view-id resource names, and class names for Phone Gate and dedicated Reels viewers &mdash; never screen text, messages, keystrokes, or content.
 - **Local-only storage &amp; export:** All Room, DataStore, and preference records stay on-device with `android:allowBackup="false"`. Export JSON or wipe all local data anytime in **Settings &rarr; Privacy and data**.
 - **Consumer flavor isolation:** `app/src/creator/` tools are excluded from `consumer` releases (verified in R8 `mapping.txt`).
