@@ -31,7 +31,6 @@ jobs:
     env:
       RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
       IS_DRAFT: ${{ github.event_name == 'workflow_dispatch' && inputs.draft || false }}
-      KEYSTORE_FILE: ${{ runner.temp }}/irl-release.p12
 
     steps:
       - name: Checkout repository
@@ -73,6 +72,7 @@ jobs:
       - name: Restore release keystore into temp folder
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_FILE: ${{ runner.temp }}/irl-release.p12
         run: |
           set -euo pipefail
           umask 077
@@ -121,6 +121,18 @@ jobs:
             fi
 
             badging="$("$AAPT2" dump badging "$apk")"
+            echo "$badging" | grep -E "^package:|^uses-permission:" || true
+            version="${RELEASE_TAG#v}"
+            if ! echo "$badging" | grep -q "versionName='${version}'"; then
+              echo "::error::APK versionName does not match ${version}: $base"
+              exit 1
+            fi
+            for perm in android.permission.INTERNET android.permission.REQUEST_INSTALL_PACKAGES; do
+              if ! echo "$badging" | grep -q "$perm"; then
+                echo "::error::APK is missing $perm: $base"
+                exit 1
+              fi
+            done
             if echo "$badging" | grep -q "application-debuggable"; then
               echo "::error::APK manifest has application-debuggable set: $base"
               exit 1
@@ -180,6 +192,8 @@ jobs:
 
       - name: Remove temporary keystore
         if: always()
+        env:
+          KEYSTORE_FILE: ${{ runner.temp }}/irl-release.p12
         run: |
           if [ -f "$KEYSTORE_FILE" ]; then
             shred -u "$KEYSTORE_FILE" 2>/dev/null || rm -f "$KEYSTORE_FILE"
