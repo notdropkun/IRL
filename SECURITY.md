@@ -28,7 +28,7 @@ Include:
 
 ## Security Model
 
-- IRL is **offline-first** and removes `android.permission.INTERNET` and `android.permission.FOREGROUND_SERVICE` in the manifest.
+- IRL is **offline-first**. `FOREGROUND_SERVICE` is removed in the manifest; the only network permission is `INTERNET`, used solely by the optional, user-initiated update check in **Settings → About**.
 - All user data stays locally on-device in Room and DataStore with `android:allowBackup="false"`.
 - The public `consumer` flavor excludes all `app/src/creator/` development tools at compile time (verified by R8 mapping checks).
 - Release signing keys and passwords are never stored in this repository.
