@@ -10,11 +10,11 @@
   </p>
 
   <p>
-    <a href="https://github.com/notdropkun/IRL/releases/download/v1.0.3/IRL-1.0.3.apk">
-      <img src="https://img.shields.io/badge/Download-IRL--1.0.3.apk-D97245?style=for-the-badge&labelColor=0E1318&logo=android&logoColor=DCE5EE" alt="Download IRL-1.0.3.apk" />
+    <a href="https://github.com/notdropkun/IRL/releases/download/v1.0.1/IRL-1.0.1.apk">
+      <img src="https://img.shields.io/badge/Download-IRL--1.0.1.apk-D97245?style=for-the-badge&labelColor=0E1318&logo=android&logoColor=DCE5EE" alt="Download IRL-1.0.1.apk" />
     </a>
     <a href="https://github.com/notdropkun/IRL/releases/latest">
-      <img src="https://img.shields.io/badge/Release-v1.0.3-E8AE74?style=for-the-badge&labelColor=0E1318" alt="Release v1.0.3" />
+      <img src="https://img.shields.io/badge/Release-v1.0.1-E8AE74?style=for-the-badge&labelColor=0E1318" alt="Release v1.0.1" />
     </a>
     <img src="https://img.shields.io/badge/Android-10%2B_(API_29)-DCE5EE?style=for-the-badge&labelColor=0E1318" alt="Android 10+" />
     <img src="https://img.shields.io/badge/Network-Offline_by_default-6EE7B7?style=for-the-badge&labelColor=0E1318" alt="Offline by default" />
