@@ -45,10 +45,10 @@ import kotlin.system.exitProcess
 
 internal object IrlDeveloperInfo {
     const val DEVELOPER_NAME = "Advay (notdropkun)"
-    const val DEVELOPER_EMAIL = "advay@gmail.com"
+    const val DEVELOPER_EMAIL = "dropadvaay@gmail.com"
     const val REPO_URL = "https://github.com/notdropkun/IRL"
     const val ISSUES_URL = "https://github.com/notdropkun/IRL/issues"
-    const val EMAIL_URI = "mailto:advay@gmail.com?subject=IRL%20Feedback"
+    const val EMAIL_URI = "mailto:dropadvaay@gmail.com?subject=IRL%20Feedback"
 
     fun deviceSummary(context: Context): String = buildString {
         val versionName = runCatching {
