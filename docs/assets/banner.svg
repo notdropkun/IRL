@@ -51,7 +51,7 @@
 
     <rect x="576" y="0" width="238" height="86" rx="16" fill="#111821" stroke="#DCE5EE" stroke-opacity="0.16"/>
     <text x="596" y="38" font-size="15" font-weight="700" fill="#F1F4F8">Room v4 Local</text>
-    <text x="596" y="60" font-size="12" fill="#78889A">Zero Network Calls</text>
+    <text x="596" y="60" font-size="12" fill="#78889A">Offline by Default</text>
 
     <rect x="864" y="0" width="238" height="86" rx="16" fill="#191614" stroke="#D97245" stroke-opacity="0.5"/>
     <text x="884" y="38" font-size="15" font-weight="700" fill="#F1F4F8">Daily XP &amp; Widgets</text>
