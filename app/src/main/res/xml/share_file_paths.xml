@@ -3,4 +3,5 @@
     <cache-path name="rank_share_cards" path="rank-share/" />
     <cache-path name="anchor_cards" path="anchor-cards/" />
     <cache-path name="wrapped_cards" path="wrapped-share/" />
+    <cache-path name="app_updates" path="app-updates/" />
 </paths>

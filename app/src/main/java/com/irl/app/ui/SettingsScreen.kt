@@ -1,6 +1,5 @@
 package com.irl.app.ui
 
-import android.content.ActivityNotFoundException
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -30,17 +29,20 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.text.KeyboardOptions
@@ -63,12 +65,17 @@ import com.irl.app.IrlErrorActivity
 import com.irl.app.data.RankRules
 import com.irl.app.data.RioCosmetic
 import com.irl.app.data.RioMilestones
+import com.irl.app.platform.AppUpdater
+import com.irl.app.platform.InstallLaunchResult
 import com.irl.app.platform.PhoneGateRules
 import com.irl.app.platform.ReelsApp
+import com.irl.app.platform.UpdateCheckOutcome
+import java.io.File
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 internal enum class SettingsPanel(val title: String, val icon: IrlIcon, val summary: String? = null) {
     Monitoring("Screen time", IrlIcon.Usage, "Goal, awareness, radar and timers"),
@@ -113,6 +120,9 @@ internal fun SettingsScreen(
     var previewing by rememberSaveable { mutableStateOf(false) }
     var editingBedtime by rememberSaveable { mutableStateOf(false) }
     var updateMessage by rememberSaveable { mutableStateOf<String?>(null) }
+    var checkingUpdate by remember { mutableStateOf(false) }
+    var updateProgress by remember { mutableFloatStateOf(0f) }
+    var pendingApkPath by rememberSaveable { mutableStateOf<String?>(null) }
     var contactMessage by rememberSaveable { mutableStateOf<String?>(null) }
     var showCosmetics by rememberSaveable { mutableStateOf(false) }
     var showRioStyle by rememberSaveable { mutableStateOf(false) }
@@ -550,28 +560,66 @@ internal fun SettingsScreen(
                         }
                     }
                     if (current == SettingsPanel.About) item(key = "about") {
+                        val context = LocalContext.current
+                        val scope = rememberCoroutineScope()
                         GlassCard {
                             Text("irl. · In Real Life", style = MaterialTheme.typography.titleMedium)
                             Text("More life. Less scrolling.", style = MaterialTheme.typography.bodyMedium, color = irlColors.secondaryText)
                             if (state.appVersion.isNotBlank()) {
                                 Text("Version ${state.appVersion}", style = MaterialTheme.typography.bodySmall, color = irlColors.secondaryText)
                             }
-                            IrlButton("Check for updates", {
-                                val url = BuildConfig.GITHUB_RELEASE_URL
-                                if (url.isBlank()) {
-                                    updateMessage = "This build has no GitHub release page configured yet."
-                                } else {
-                                    try {
-                                        uriHandler.openUri(url)
-                                    } catch (_: ActivityNotFoundException) {
-                                        updateMessage = "Open this address in a browser.\n$url"
-                                    } catch (_: IllegalArgumentException) {
-                                        updateMessage = "Open this address in a browser.\n$url"
-                                    } catch (_: SecurityException) {
-                                        updateMessage = "Open this address in a browser.\n$url"
-                                    }
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                IrlButton(
+                                    if (checkingUpdate) "Downloading..." else "Check for updates",
+                                    {
+                                        if (checkingUpdate) return@IrlButton
+                                        checkingUpdate = true
+                                        updateProgress = 0f
+                                        pendingApkPath = null
+                                        updateMessage = "Checking GitHub releases..."
+                                        scope.launch {
+                                            when (val outcome = AppUpdater.checkAndDownloadLatest(context) { p -> updateProgress = p }) {
+                                                is UpdateCheckOutcome.UpToDate -> {
+                                                    updateMessage = "You are up to date (v${outcome.version})."
+                                                }
+                                                is UpdateCheckOutcome.ReadyToInstall -> {
+                                                    pendingApkPath = outcome.apkFile.absolutePath
+                                                    updateMessage = when (val launched = AppUpdater.launchInstaller(context, outcome.apkFile)) {
+                                                        InstallLaunchResult.Launched -> "Downloaded v${outcome.version}. Confirm install on your phone."
+                                                        InstallLaunchResult.NeedsUnknownSourcePermission -> "Allow IRL to install apps in Settings, then tap Install update."
+                                                        is InstallLaunchResult.Failed -> launched.message
+                                                    }
+                                                }
+                                                is UpdateCheckOutcome.Error -> {
+                                                    updateMessage = outcome.message
+                                                }
+                                            }
+                                            checkingUpdate = false
+                                        }
+                                    },
+                                    filled = true,
+                                    enabled = !checkingUpdate,
+                                )
+                                val readyApk = pendingApkPath?.let(::File)?.takeIf { it.isFile }
+                                if (readyApk != null && !checkingUpdate) {
+                                    IrlButton("Install update", {
+                                        updateMessage = when (val launched = AppUpdater.launchInstaller(context, readyApk)) {
+                                            InstallLaunchResult.Launched -> "Opening Android installer..."
+                                            InstallLaunchResult.NeedsUnknownSourcePermission -> "Allow IRL to install apps in Settings, then tap Install update again."
+                                            is InstallLaunchResult.Failed -> launched.message
+                                        }
+                                    })
                                 }
-                            })
+                            }
+                            if (checkingUpdate && updateProgress > 0f) {
+                                LinearProgressIndicator(
+                                    progress = { updateProgress.coerceIn(0f, 1f) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            }
                             updateMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = irlColors.secondaryText) }
                         }
                     }
