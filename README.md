@@ -10,11 +10,11 @@
   </p>
 
   <p>
-    <a href="https://github.com/notdropkun/IRL/releases/download/v1.0.1/IRL-1.0.1.apk">
-      <img src="https://img.shields.io/badge/Download-IRL--1.0.1.apk-D97245?style=for-the-badge&labelColor=0E1318&logo=android&logoColor=DCE5EE" alt="Download IRL-1.0.1.apk" />
+    <a href="https://github.com/notdropkun/IRL/releases/download/v1.0.3/IRL-1.0.3.apk">
+      <img src="https://img.shields.io/badge/Download-IRL--1.0.3.apk-D97245?style=for-the-badge&labelColor=0E1318&logo=android&logoColor=DCE5EE" alt="Download IRL-1.0.3.apk" />
     </a>
     <a href="https://github.com/notdropkun/IRL/releases/latest">
-      <img src="https://img.shields.io/badge/Release-v1.0.1-E8AE74?style=for-the-badge&labelColor=0E1318" alt="Release v1.0.1" />
+      <img src="https://img.shields.io/badge/Release-v1.0.3-E8AE74?style=for-the-badge&labelColor=0E1318" alt="Release v1.0.3" />
     </a>
     <img src="https://img.shields.io/badge/Android-10%2B_(API_29)-DCE5EE?style=for-the-badge&labelColor=0E1318" alt="Android 10+" />
     <img src="https://img.shields.io/badge/Network-Offline_by_default-6EE7B7?style=for-the-badge&labelColor=0E1318" alt="Offline by default" />
@@ -116,17 +116,17 @@ IRL `v1.0.1` introduces the **Poster Stamp** brutalist geometric mark across all
 
 ## Quick Start
 
-**Direct APK (in repo):** [`releases/IRL-1.0.1.apk`](releases/IRL-1.0.1.apk) &nbsp;&middot;&nbsp; **Checksums:** [`releases/SHA256SUMS-1.0.1.txt`](releases/SHA256SUMS-1.0.1.txt) &nbsp;&middot;&nbsp; **GitHub Releases:** [`v1.0.1`](https://github.com/notdropkun/IRL/releases/latest)
+**Direct APK:** [`IRL-1.0.3.apk`](https://github.com/notdropkun/IRL/releases/download/v1.0.3/IRL-1.0.3.apk) &nbsp;&middot;&nbsp; **SHA-256:** `d627e3a08c01efba53224842eb713a5379af4096a14e2282fa1f4a09ce2c91a0` &nbsp;&middot;&nbsp; **GitHub Releases:** [`v1.0.3`](https://github.com/notdropkun/IRL/releases/latest)
 
 ### Verify & Install via ADB (Android 10 / API 29+)
 
 ```powershell
-# 1. Verify the APK SHA-256 matches releases/SHA256SUMS-1.0.1.txt
-Get-FileHash .\releases\IRL-1.0.1.apk -Algorithm SHA256
-# Expected: a65b77751e056737ec69c74002bf9344d8d91caeb11894b154f2d17b30965682
+# 1. Verify the downloaded APK
+Get-FileHash .\IRL-1.0.3.apk -Algorithm SHA256
+# Expected: d627e3a08c01efba53224842eb713a5379af4096a14e2282fa1f4a09ce2c91a0
 
 # 2. Install on a connected Android 10+ device or emulator
-adb install -r .\releases\IRL-1.0.1.apk
+adb install -r .\IRL-1.0.3.apk
 ```
 
 On first launch, IRL opens with a `560ms` optical aperture reveal followed by **Rio**'s 9-step interactive tour (or tap **Skip tutorial** and replay anytime via **Settings &rarr; Replay tutorial**). Grant **Usage Access** and **Notifications** under **Settings &rarr; Android access** for measured screen time and milestone reminders. **Phone Gate** and **Reels** also surface their optional Accessibility and Display over other apps settings there.
