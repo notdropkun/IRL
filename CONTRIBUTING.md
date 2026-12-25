@@ -6,7 +6,7 @@ Contributions that keep IRL offline-first, fast, honest about screen-time data, 
 
 1. Read [README.md](README.md) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 2. Keep the non-negotiables intact:
-   - Zero `INTERNET` permission, accounts, ads, or analytics.
+   - No accounts, ads, analytics, or background network activity. `INTERNET` is used only for the optional, user-initiated update check.
    - Room and DataStore upgrade compatibility for existing installs.
    - Clear distinction between measured, estimated, and missing usage.
    - Creator/testing code strictly inside `app/src/creator/` (`BuildConfig.CREATOR_EDITION`).

@@ -2,6 +2,14 @@
 
 All notable public changes to IRL are documented in this file.
 
+## [Unreleased]
+
+### Added
+- **Optional in-app update check:** **Settings → About → Check for updates** reads the public GitHub releases API, downloads the newest APK when the tag is newer than the installed version, and opens Android's installer. It runs only when you tap it.
+
+### Security & Privacy
+- The update check adds `INTERNET` and `REQUEST_INSTALL_PACKAGES` to the manifest. Nothing is uploaded, and no usage data leaves the device. `FOREGROUND_SERVICE` stays removed. Details in [docs/PRIVACY.md](docs/PRIVACY.md).
+
 ## [1.0.1] - 2026-12-25
 
 Feature & polish update (`com.irl.app`, `versionCode = 2`, `versionName = "1.0.1"`).
