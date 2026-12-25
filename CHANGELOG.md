@@ -2,9 +2,12 @@
 
 All notable public changes to IRL are documented in this file.
 
-## [Unreleased]
+## [1.0.3] - 2026-12-25
 
 ### Added
+- **Rio voice library:** 102 bundled mascot lines with matching cue data, generated with the Kokoro recipe in `tools/mascot/`.
+- **Space Grotesk** display font (SIL OFL, licence bundled in `assets/fonts/`).
+- **In-app error page** and a Developer & Contact panel in Settings.
 - **Optional in-app update check:** **Settings → About → Check for updates** reads the public GitHub releases API, downloads the newest APK when the tag is newer than the installed version, and opens Android's installer. It runs only when you tap it.
 
 ### Security & Privacy
