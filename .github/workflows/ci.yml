@@ -51,6 +51,8 @@ jobs:
           ./gradlew \
             :app:assembleConsumerDebug \
             :app:assembleCreatorDebug \
+            :app:assembleConsumerDebugAndroidTest \
+            :app:assembleCreatorDebugAndroidTest \
             :app:testConsumerDebugUnitTest \
             :app:testCreatorDebugUnitTest \
             :app:lintConsumerDebug \

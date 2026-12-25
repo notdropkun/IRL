@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.irl.app.data.RioMilestones
 import java.time.LocalTime
 import kotlinx.coroutines.delay
 
@@ -63,7 +64,13 @@ internal typealias HomeMascotLayout = @Composable (button: @Composable () -> Uni
 
 internal enum class BubbleTailPosition { TopEnd, TopCenter, Right }
 
-private data class MascotInteraction(val id: String, val route: String, val requestedAt: Long, val voiced: Boolean = false)
+private data class MascotInteraction(
+    val id: String,
+    val route: String,
+    val requestedAt: Long,
+    val voiced: Boolean = false,
+    val customText: String? = null,
+)
 private data class CompanionSnapshot(
     val tasks: Map<String, UiTask>,
     val recaps: Set<String>,
@@ -117,6 +124,7 @@ internal fun MascotCompanion(
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var interaction by remember { mutableStateOf<MascotInteraction?>(null) }
     var previous by remember { mutableStateOf<CompanionSnapshot?>(null) }
+    var previousRioMilestones by remember { mutableStateOf<Set<String>?>(null) }
     var lastEventAt by remember { mutableStateOf(0L) }
     var resumedAt by remember { mutableStateOf(Long.MAX_VALUE) }
     var hour by remember { mutableStateOf(LocalTime.now().hour) }
@@ -168,6 +176,24 @@ internal fun MascotCompanion(
             }
             interaction = MascotInteraction(clip, route, now)
             lastEventAt = now
+        }
+    }
+    LaunchedEffect(route, state.settings.unlockedRioMilestones) {
+        val currentSet = state.settings.unlockedRioMilestones
+        val prior = previousRioMilestones
+        previousRioMilestones = currentSet
+        val newly = if (prior != null) RioMilestones.newlyUnlocked(prior, currentSet).lastOrNull() else null
+        if (newly != null && interaction?.voiced != true && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+            val now = System.currentTimeMillis()
+            interaction = MascotInteraction(
+                id = "rio_milestone_${newly.id}",
+                route = route,
+                requestedAt = now,
+                voiced = false,
+                customText = "Unlocked Rio style: ${newly.title}.",
+            )
+            lastEventAt = now
+            sounds?.play(IrlSoundCue.ACHIEVEMENT)
         }
     }
     LaunchedEffect(route) {
@@ -238,7 +264,7 @@ internal fun MascotCompanion(
         }
     }
     var lastCaption by remember { mutableStateOf("") }
-    val caption = playback.caption.ifBlank { current?.id?.let { mascotCaption(it, "") }.orEmpty() }
+    val caption = current?.customText ?: playback.caption.ifBlank { current?.id?.let { mascotCaption(it, "") }.orEmpty() }
     SideEffect { if (caption.isNotBlank()) lastCaption = caption }
     val motion = LocalIrlMotion.current
     val backdrop = LocalGlassBackdrop.current

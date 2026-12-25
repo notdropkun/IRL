@@ -2,6 +2,22 @@
 
 All notable public changes to IRL are documented in this file.
 
+## [1.0.1] - 2026-12-25
+
+Feature & polish update (`com.irl.app`, `versionCode = 2`, `versionName = "1.0.1"`).
+
+### Added
+- **Unified Dynamic Island & translucent Phone Gate:** Movable, edge-snapping liquid-glass overlay pill with progress ring, expand/collapse controls, API 31+ blur behind + frost fallback, and persisted position. Phone Gate and Reels blocker now use centered blurred cards with abbreviation badges (`CAL`, `MSG`, `URG`, `ENT`, `CST` / `IG`, `YT`, `FB`, `SC`).
+- **Stackable daily Reels extra-timer uses:** Every new calendar day at midnight adds `+5` uses of **Watch 5 more** (`+10/day` for `Immortal` and `IRL Legend`). Unused uses never expire and stack across days (30-day catch-up cap, clock-rollback safe).
+- **Daily Screen-Time XP (`Today` vs `Yesterday`):** Complete consecutive days earn `+10 XP/hr` saved or lose `-10 XP/hr` added (capped `±100 XP/day`, `50 net XP = 1 rank point`). Shows **XP gained / XP lost** over the last 7 days on Home (**The last 7 days**) and Ranked (**Weekly recap**).
+- **Screen time heatmap widget (`4×2`):** 10-week × 7-day Mon–Sun rounded-cell bitmap mapped to 5 goal-relative heat levels with today outline ring, daily average, and `Light · Heavy` legend.
+- **Magic Bento widget (`Today & Tasks`, `4×2`):** Nested frosted/obsidian glass tiles combining Today's screen time + goal ring, live Reels & uses (or Active Space fallback), and top 2 open tasks with quick check-off and `+` add.
+- **Redesigned launch reveal & 9-step animated tutorial:** Subtle `560ms` optical aperture ring launch reveal, segmented progress bar, directional slide transitions, interactive live feature preview stages (`Welcome`, `Home`, `Tasks`, `Spaces`, `Phone Gate & Reels`, `Ranked`), and streamlined navigation with no mid-tutorial tab-opening buttons.
+
+### Changed
+- **All optional features ON by default (opt-out):** `loopAwareness`, `notificationImagesEnabled`, `taskFollowUpsEnabled`, `dailyRecapEnabled`, `momentsEnabled`, and `radarBedtimeEnabled` (`23:00–07:00`) now start enabled via a one-time `allFeaturesOnV1Migration` while respecting any later user opt-out.
+- Kept existing **Tasks**, **Screen time today**, and **Estimated time reclaimed** widgets intact.
+
 ## [1.0.0] - 2026-12-23
 
 First public release (`com.irl.app`, `versionCode = 1`, `versionName = "1.0.0"`), built from the finalized IRL 2.0 codebase.

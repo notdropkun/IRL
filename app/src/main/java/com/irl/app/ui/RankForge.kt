@@ -1,5 +1,7 @@
 package com.irl.app.ui
 
+import android.app.Activity
+import android.content.ContextWrapper
 import android.graphics.RenderEffect as AndroidRenderEffect
 import android.graphics.RuntimeShader
 import android.graphics.Shader
@@ -32,6 +34,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
@@ -43,6 +46,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlendMode
@@ -206,6 +211,29 @@ internal fun RankForge(
             if (elapsed >= FORGE_END) {
                 inspecting = true
                 break
+            }
+        }
+    }
+
+    DisposableEffect(view) {
+        var ctx = view.context
+        var window: android.view.Window? = null
+        while (ctx is ContextWrapper) {
+            if (ctx is Activity) {
+                window = ctx.window
+                break
+            }
+            ctx = ctx.baseContext
+        }
+        val controller = window?.let { WindowCompat.getInsetsController(it, view) }
+        val prevLightStatus = controller?.isAppearanceLightStatusBars
+        val prevLightNav = controller?.isAppearanceLightNavigationBars
+        controller?.isAppearanceLightStatusBars = false
+        controller?.isAppearanceLightNavigationBars = false
+        onDispose {
+            if (controller != null && prevLightStatus != null && prevLightNav != null) {
+                controller.isAppearanceLightStatusBars = prevLightStatus
+                controller.isAppearanceLightNavigationBars = prevLightNav
             }
         }
     }

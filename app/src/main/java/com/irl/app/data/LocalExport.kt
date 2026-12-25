@@ -11,8 +11,11 @@ internal object LocalExport {
         tasks: List<Task>,
         rewards: RewardState,
         transactions: List<RewardTransaction>,
+        anchors: List<WorldAnchor> = emptyList(),
+        hourlyRhythm: List<HourlyRhythm> = emptyList(),
+        awarenessFeedback: List<AwarenessFeedback> = emptyList(),
     ): String = json(
-        "schemaVersion" to 2,
+        "schemaVersion" to 3,
         "exportedAt" to now,
         "settings" to settingsJson(settings),
         "dailyUsage" to JSONArray(usage.map { day ->
@@ -54,6 +57,30 @@ internal object LocalExport {
         "unlockedRewards" to JSONArray(rewards.unlocked.map { unlocked ->
             json("id" to unlocked.id, "unlockedAt" to unlocked.unlockedAt)
         }),
+        "worldAnchors" to JSONArray(anchors.map { anchor ->
+            json(
+                "id" to anchor.id, "label" to anchor.label, "triggerKind" to anchor.triggerKind.name,
+                "spaceId" to anchor.spaceId, "taskTitle" to anchor.taskTitle,
+                "durationMinutes" to anchor.durationMinutes, "createdAt" to anchor.createdAt,
+                "lastTriggeredAt" to anchor.lastTriggeredAt, "triggerCount" to anchor.triggerCount,
+            )
+        }),
+        "hourlyRhythm" to JSONArray(hourlyRhythm.map { row ->
+            json(
+                "date" to row.date, "hour" to row.hour, "zoneId" to row.zoneId,
+                "exclusionRevision" to row.exclusionRevision, "activeMillis" to row.activeMillis,
+                "eligibleMillis" to row.eligibleMillis, "emptyPickupCount" to row.emptyPickupCount,
+                "scrollBoutCount" to row.scrollBoutCount, "hopCount" to row.hopCount,
+                "longestSocialStreakMillis" to row.longestSocialStreakMillis, "reconciledAt" to row.reconciledAt,
+            )
+        }),
+        "awarenessFeedback" to JSONArray(awarenessFeedback.map { entry ->
+            json(
+                "id" to entry.id, "patternKind" to entry.patternKind,
+                "variantKey" to entry.variantKey, "helpful" to entry.helpful,
+                "createdAt" to entry.createdAt,
+            )
+        }),
     ).toString(2)
 
     private fun settingsJson(settings: IrlSettings) = json(
@@ -61,8 +88,6 @@ internal object LocalExport {
         "notificationPersonality" to settings.notificationPersonality.name,
         "chaoticIntensity" to settings.chaoticIntensity.name,
         "loopAwareness" to settings.loopAwareness,
-        "intention" to settings.intention.name,
-        "intentionStartedAt" to settings.intentionStartedAt,
         "monitoringEnabled" to settings.monitoringEnabled,
         "overallAwarenessEnabled" to settings.overallAwarenessEnabled,
         "appAwarenessEnabled" to settings.appAwarenessEnabled,
@@ -90,6 +115,22 @@ internal object LocalExport {
         "excludedPackages" to JSONArray(settings.excludedPackages.sorted()),
         "exclusionRevision" to settings.exclusionRevision,
         "exclusionsChangedAt" to settings.exclusionsChangedAt,
+        "activeSpaceId" to settings.activeSpaceId,
+        "activeSpaceStartedAt" to settings.activeSpaceStartedAt,
+        "activeSpaceAnchorId" to settings.activeSpaceAnchorId,
+        "activeAnchorTaskId" to settings.activeAnchorTaskId,
+        "radarHoppingEnabled" to settings.radarHoppingEnabled,
+        "radarEmptyPickupEnabled" to settings.radarEmptyPickupEnabled,
+        "radarScrollBoutEnabled" to settings.radarScrollBoutEnabled,
+        "radarBedtimeEnabled" to settings.radarBedtimeEnabled,
+        "bedtimeStartMinutes" to settings.bedtimeStartMinutes,
+        "bedtimeEndMinutes" to settings.bedtimeEndMinutes,
+        "unlockedRioMilestones" to JSONArray(settings.unlockedRioMilestones.sorted()),
+        "selectedRioCosmetic" to settings.selectedRioCosmetic,
+        "phoneGateEnabled" to settings.phoneGateEnabled,
+        "reelsCounterEnabled" to settings.reelsCounterEnabled,
+        "reelsDailyLimit" to settings.reelsDailyLimit,
+        "reelsAppPackages" to JSONArray(settings.reelsAppPackages.sorted()),
     )
 
     private fun json(vararg fields: Pair<String, Any?>): JSONObject = JSONObject().apply {

@@ -26,6 +26,7 @@ internal object VariantFeatures {
     suspend fun setAppearance(context: Context, value: Appearance) = false
     suspend fun setTone(context: Context, value: NotificationPersonality) = false
     suspend fun setIntensity(context: Context, value: ChaoticIntensity) = false
+    suspend fun setRioCosmetic(context: Context, cosmeticId: String) = false
     suspend fun redeem(context: Context, id: String): Boolean? = null
     suspend fun reset(context: Context) = Unit
     fun settingsContent(app: IrlApplication, model: IrlViewModel): (@Composable () -> Unit)? = null

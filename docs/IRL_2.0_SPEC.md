@@ -94,7 +94,7 @@ Replace the existing meme collection with 15–20 authentic, manually approved r
 
 I will provide the meme images for different notification situations. Give me a numbered situation-to-image mapping and support importing the approved collection.
 
-Do not generate AI meme substitutes or bundle unapproved images.
+Do not generate synthetic meme substitutes or bundle unapproved images.
 
 Separate notification text from image selection to allow greater variety.
 

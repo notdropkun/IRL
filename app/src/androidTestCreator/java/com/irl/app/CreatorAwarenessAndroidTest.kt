@@ -8,7 +8,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.irl.app.data.ChaoticIntensity
 import com.irl.app.data.NotificationPersonality
-import com.irl.app.data.PhoneIntention
 import com.irl.app.platform.MessageEvent
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
@@ -23,7 +22,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class CreatorAwarenessAndroidTest {
     @Test
-    fun loopAndIntentionPreviewsPostPrivateSampleCopyAndKeepGenuineHistory() = runBlocking {
+    fun loopAndQuietPreviewsPostPrivateSampleCopyAndKeepGenuineHistory() = runBlocking {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val app = instrumentation.targetContext.applicationContext as IrlApplication
         val manager = requireNotNull(app.getSystemService(NotificationManager::class.java))
@@ -40,7 +39,7 @@ class CreatorAwarenessAndroidTest {
             result.notification
         }
         val loop = MessageEvent.APP_RETURN
-        val intention = MessageEvent.EXTENDED
+        val quiet = MessageEvent.SCREEN
         val before = genuineData()
         try {
             assertTrue(CreatorPreviews.show(app, loop, NotificationPersonality.CHAOTIC, images = true,
@@ -51,15 +50,15 @@ class CreatorAwarenessAndroidTest {
             assertEquals("irl_creator_tests", loopNotice.channelId)
             assertEquals(Notification.VISIBILITY_PRIVATE, loopNotice.visibility)
 
-            assertTrue(CreatorPreviews.show(app, intention, NotificationPersonality.MINIMAL, images = false,
-                sampleXp = 0, intention = PhoneIntention.STUDY.label))
-            val intentionNotice = posted(intention)
-            assertEquals("Your intention: Studying.", intentionNotice.extras.getCharSequence(Notification.EXTRA_TEXT).toString())
-            assertEquals(loopNotice.channelId, intentionNotice.channelId)
+            assertTrue(CreatorPreviews.show(app, quiet, NotificationPersonality.MINIMAL, images = false,
+                sampleXp = 0))
+            val quietNotice = posted(quiet)
+            assertEquals("Screen time update.", quietNotice.extras.getCharSequence(Notification.EXTRA_TEXT).toString())
+            assertEquals(loopNotice.channelId, quietNotice.channelId)
             assertEquals(before, genuineData())
         } finally {
             manager.cancel("creator_sample", loop.ordinal)
-            manager.cancel("creator_sample", intention.ordinal)
+            manager.cancel("creator_sample", quiet.ordinal)
         }
     }
 

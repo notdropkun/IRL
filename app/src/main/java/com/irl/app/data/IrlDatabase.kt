@@ -15,13 +15,28 @@ import kotlinx.coroutines.flow.Flow
 
 @Database(
     entities = [DailyUsage::class, Task::class, WeeklyEvaluation::class, RewardTransaction::class,
-        Achievement::class, UnlockedReward::class],
-    version = 3,
+        Achievement::class, UnlockedReward::class, WorldAnchor::class, HourlyRhythm::class,
+        AwarenessFeedback::class],
+    version = 4,
     autoMigrations = [AutoMigration(from = 1, to = 2)],
     exportSchema = true,
 )
 internal abstract class IrlDatabase : RoomDatabase() {
     abstract fun records(): IrlDao
+}
+
+internal val MIGRATION_3_4 = object : Migration(3, 4) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `world_anchors` (`id` TEXT NOT NULL, `label` TEXT NOT NULL, `triggerKind` TEXT NOT NULL, `spaceId` TEXT NOT NULL, `taskTitle` TEXT NOT NULL, `durationMinutes` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL, `lastTriggeredAt` INTEGER NOT NULL, `triggerCount` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        )
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `hourly_rhythm` (`date` TEXT NOT NULL, `hour` INTEGER NOT NULL, `zoneId` TEXT NOT NULL, `exclusionRevision` INTEGER NOT NULL, `activeMillis` INTEGER NOT NULL, `eligibleMillis` INTEGER NOT NULL, `emptyPickupCount` INTEGER NOT NULL, `scrollBoutCount` INTEGER NOT NULL, `hopCount` INTEGER NOT NULL, `longestSocialStreakMillis` INTEGER NOT NULL, `reconciledAt` INTEGER NOT NULL, PRIMARY KEY(`date`, `hour`, `zoneId`, `exclusionRevision`))",
+        )
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `awareness_feedback` (`id` TEXT NOT NULL, `patternKind` TEXT NOT NULL, `variantKey` TEXT NOT NULL, `helpful` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        )
+    }
 }
 
 internal val MIGRATION_2_3 = object : Migration(2, 3) {
@@ -68,6 +83,8 @@ internal val MIGRATION_2_3 = object : Migration(2, 3) {
     }
 }
 
+internal val ALL_IRL_MIGRATIONS = arrayOf(MIGRATION_2_3, MIGRATION_3_4)
+
 @Dao
 internal interface IrlDao {
     @Query("SELECT * FROM daily_usage ORDER BY date")
@@ -78,6 +95,9 @@ internal interface IrlDao {
 
     @Query("SELECT * FROM daily_usage WHERE date IN (:dates)")
     suspend fun usageByDate(dates: List<String>): List<DailyUsage>
+
+    @Query("SELECT * FROM daily_usage WHERE date >= :startDate ORDER BY date")
+    suspend fun usageSince(startDate: String): List<DailyUsage>
 
     @Upsert
     suspend fun upsertUsage(days: List<DailyUsage>)
@@ -143,6 +163,48 @@ internal interface IrlDao {
     @Insert
     suspend fun insertUnlockedReward(reward: UnlockedReward)
 
+    @Query("SELECT * FROM world_anchors ORDER BY createdAt DESC, id")
+    fun observeAnchors(): Flow<List<WorldAnchor>>
+
+    @Query("SELECT * FROM world_anchors ORDER BY createdAt DESC, id")
+    suspend fun anchors(): List<WorldAnchor>
+
+    @Query("SELECT * FROM world_anchors WHERE id = :id")
+    suspend fun anchor(id: String): WorldAnchor?
+
+    @Upsert
+    suspend fun upsertAnchor(anchor: WorldAnchor)
+
+    @Query("DELETE FROM world_anchors WHERE id = :id")
+    suspend fun deleteAnchor(id: String): Int
+
+    @Query("SELECT * FROM hourly_rhythm ORDER BY date, hour")
+    fun observeHourlyRhythm(): Flow<List<HourlyRhythm>>
+
+    @Query("SELECT * FROM hourly_rhythm ORDER BY date, hour")
+    suspend fun hourlyRhythm(): List<HourlyRhythm>
+
+    @Query("SELECT * FROM hourly_rhythm WHERE date = :date ORDER BY hour")
+    suspend fun hourlyRhythmForDate(date: String): List<HourlyRhythm>
+
+    @Query("SELECT * FROM hourly_rhythm WHERE date BETWEEN :startDate AND :endDate ORDER BY date, hour")
+    suspend fun hourlyRhythmBetween(startDate: String, endDate: String): List<HourlyRhythm>
+
+    @Upsert
+    suspend fun upsertHourlyRhythm(rows: List<HourlyRhythm>)
+
+    @Query("DELETE FROM hourly_rhythm WHERE date = :date AND zoneId = :zoneId AND exclusionRevision = :exclusionRevision")
+    suspend fun clearHourlyRhythmForScope(date: String, zoneId: String, exclusionRevision: Long)
+
+    @Query("SELECT * FROM awareness_feedback ORDER BY createdAt DESC, id")
+    fun observeAwarenessFeedback(): Flow<List<AwarenessFeedback>>
+
+    @Query("SELECT * FROM awareness_feedback ORDER BY createdAt DESC, id")
+    suspend fun awarenessFeedback(): List<AwarenessFeedback>
+
+    @Upsert
+    suspend fun upsertAwarenessFeedback(feedback: AwarenessFeedback)
+
     @Query("DELETE FROM daily_usage")
     suspend fun clearUsage()
 
@@ -160,4 +222,13 @@ internal interface IrlDao {
 
     @Query("DELETE FROM unlocked_rewards")
     suspend fun clearUnlockedRewards()
+
+    @Query("DELETE FROM world_anchors")
+    suspend fun clearAnchors()
+
+    @Query("DELETE FROM hourly_rhythm")
+    suspend fun clearHourlyRhythm()
+
+    @Query("DELETE FROM awareness_feedback")
+    suspend fun clearAwarenessFeedback()
 }

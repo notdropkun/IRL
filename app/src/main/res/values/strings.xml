@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tile_irl_label">IRL Focus</string>
+    <string name="shortcut_new_task_short">New task</string>
+    <string name="shortcut_new_task_long">Start a focus timer</string>
+    <string name="shortcut_spaces_short">Spaces</string>
+    <string name="shortcut_spaces_long">Open Spaces and Anchors</string>
+    <string name="shortcut_scan_qr_short">Scan IRL QR</string>
+    <string name="shortcut_scan_qr_long">Scan an IRL Anchor card</string>
+    <string name="irl_accessibility_label">IRL Phone Gate &amp; Reels</string>
+    <string name="irl_accessibility_summary">Shows the Phone Gate timer and counts Reels while you scroll.</string>
+    <string name="irl_accessibility_description">IRL uses this accessibility service to show the Phone Gate pill when you unlock your phone, to count Reels and Shorts in Instagram, YouTube, Facebook and Snapchat using view names only, and to show a full-screen pause when you reach your daily reel limit. IRL never reads the text, messages or content on screen.</string>
+</resources>

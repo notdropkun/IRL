@@ -17,6 +17,7 @@ import androidx.core.content.ContextCompat
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
@@ -26,6 +27,8 @@ import com.irl.app.widget.WidgetKind
 import com.irl.app.data.DailyUsage
 import com.irl.app.data.IrlRepository
 import com.irl.app.data.IrlSettings
+import com.irl.app.data.IrlSpace
+import com.irl.app.data.LauncherStyle
 import com.irl.app.data.NotificationPersonality
 import com.irl.app.data.RewardRules
 import com.irl.app.data.Task
@@ -39,7 +42,10 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -79,6 +85,9 @@ class IrlPlatform internal constructor(
     )
     /** Non-replaying, one-slot bridge. Consumers must treat events as optional and time limited. */
     val mascotEvents: SharedFlow<MascotEvent> = mutableMascotEvents
+    private val toggleEngine = AnchorToggleEngine(repository)
+    private val mutableAnchorUndo = MutableStateFlow<AnchorUndoToken?>(null)
+    internal val anchorUndo: StateFlow<AnchorUndoToken?> = mutableAnchorUndo.asStateFlow()
     private val scheduled = mutableMapOf<String, AlarmSlot>()
     private val recentCopy = mutableMapOf<Pair<MessageEvent, NotificationPersonality>, ArrayDeque<String>>()
     private val displayListenerRegistered = AtomicBoolean()
@@ -127,7 +136,9 @@ class IrlPlatform internal constructor(
                 addAction(Intent.ACTION_USER_PRESENT)
                 addAction(Intent.ACTION_DATE_CHANGED)
             }
-            ContextCompat.registerReceiver(app, AwarenessDisplayReceiver(), filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+            // SCREEN_ON/OFF, USER_PRESENT and DATE_CHANGED are protected system broadcasts.
+            // Android 14+ drops them for NOT_EXPORTED receivers ("Exported Denial").
+            ContextCompat.registerReceiver(app, AwarenessDisplayReceiver(), filter, ContextCompat.RECEIVER_EXPORTED)
         }
         awarenessScope.launch {
             WorkManager.getInstance(app).enqueueUniquePeriodicWork(
@@ -148,6 +159,9 @@ class IrlPlatform internal constructor(
         reconcileWeekly(settings, now, date)
         IrlWidgets.update(app, repository, WidgetKind.DAILY)
         IrlWidgets.update(app, repository, WidgetKind.WEEKLY)
+        IrlWidgets.update(app, repository, WidgetKind.HEATMAP)
+        IrlWidgets.update(app, repository, WidgetKind.BENTO)
+        syncSystemSurfaces(settings)
     }
 
     internal suspend fun awarenessOpportunity(
@@ -166,6 +180,8 @@ class IrlPlatform internal constructor(
         val zone = ZoneId.systemDefault()
         reconcileAwareness(repository.settingsSnapshot(), now, zone, now.dateIn(zone), forceSample = true)
         IrlWidgets.update(app, repository, WidgetKind.DAILY)
+        IrlWidgets.update(app, repository, WidgetKind.HEATMAP)
+        IrlWidgets.update(app, repository, WidgetKind.BENTO)
     }
 
     suspend fun refreshTaskNotifications() = onPlatform {
@@ -179,9 +195,78 @@ class IrlPlatform internal constructor(
         cancelAwarenessAlarm()
         notifications.clearAll()
         recentCopy.clear()
+        mutableAnchorUndo.value = null
         repository.reset()
         metadata.edit { it.clear() }
         WidgetKind.entries.forEach { IrlWidgets.update(app, repository, it) }
+    }
+
+    internal suspend fun triggerAnchor(anchorId: String): AnchorTriggerOutcome = onPlatform {
+        val outcome = toggleEngine.trigger(anchorId)
+        val now = clock.millis()
+        when (outcome) {
+            is AnchorTriggerOutcome.Activated -> {
+                repository.syncRioMilestones()
+                mutableAnchorUndo.value = null
+                val settings = repository.settingsSnapshot()
+                if (outcome.startedTask != null) {
+                    refreshTasks(settings, now, immediateId = outcome.startedTask.id)
+                    publishMascotEvent(MascotDialogueIds.TASK_STARTED)
+                }
+                WidgetKind.entries.forEach { IrlWidgets.update(app, repository, it) }
+                syncSystemSurfaces(settings)
+            }
+            is AnchorTriggerOutcome.ToggledOff -> {
+                repository.syncRioMilestones()
+                mutableAnchorUndo.value = outcome.undoToken
+                val settings = repository.settingsSnapshot()
+                if (outcome.completedTask != null) {
+                    refreshTasks(settings, now)
+                    if (notifications.canPostTask()) {
+                        val presentation = nextPresentation(
+                            MessageEvent.TASK_COMPLETED,
+                            settings,
+                            NotificationValues(taskName = outcome.completedTask.title),
+                        )
+                        if (notifications.taskCompleted(outcome.completedTask.title, presentation.text, presentation.art)) {
+                            publishMascotEvent(MascotDialogueIds.TASK_COMPLETED)
+                        }
+                    }
+                }
+                WidgetKind.entries.forEach { IrlWidgets.update(app, repository, it) }
+                syncSystemSurfaces(settings)
+            }
+            is AnchorTriggerOutcome.Debounced, AnchorTriggerOutcome.UnknownAnchor -> Unit
+        }
+        outcome
+    }
+
+    internal suspend fun undoAnchorToggle(token: AnchorUndoToken): Boolean = onPlatform {
+        val restored = toggleEngine.undoToggleOff(token)
+        if (mutableAnchorUndo.value?.id == token.id) mutableAnchorUndo.value = null
+        if (restored) {
+            val settings = repository.settingsSnapshot()
+            refreshTasks(settings, clock.millis())
+            WidgetKind.entries.forEach { IrlWidgets.update(app, repository, it) }
+            syncSystemSurfaces(settings)
+        }
+        restored
+    }
+
+    private suspend fun syncSystemSurfaces(settings: IrlSettings) {
+        IrlTileService.requestRefresh(app)
+        RitualShortcuts.sync(
+            app,
+            LauncherStyle.from(settings),
+            IrlSpace.fromId(settings.activeSpaceId),
+            repository.widgetTask(),
+        )
+    }
+
+    internal fun clearAnchorUndo(tokenId: String? = null) {
+        if (tokenId == null || mutableAnchorUndo.value?.id == tokenId) {
+            mutableAnchorUndo.value = null
+        }
     }
 
     internal suspend fun publishScreenReminder(title: String, body: String): Boolean =
@@ -572,11 +657,132 @@ class IrlPlatform internal constructor(
         )
         val eligibleForAppReminder = foreground?.let { isAppReminderEligible(settings, it.packageName) } == true
         val appInfo = foreground?.takeIf { eligibleForAppReminder }?.let { awarenessAppInfo(it.packageName) }
-        updateOverall(settings, recorded, full, false, appearance, suppressHeadsUp = foregroundMuted)
-        val appDelay = updateAppAwareness(settings, appearance, foreground, appInfo, now, today, zone, actualState,
-            detectLoop = settings.loopAwareness && !mismatch)
+        val socialPackages = effectiveSocialPackages(settings, signals)
+        val radarAnalysis = BehaviorRadar.analyze(
+            events = signals,
+            dayStart = dayStart,
+            now = now,
+            date = today,
+            zone = zone,
+            settings = settings,
+            socialPackages = socialPackages,
+            launcherPackages = launchers,
+            lastBedtimeNightKey = prefs[DeliveryKeys.lastRadarBedtimeNight],
+        )
+        repository.replaceHourlyRhythm(
+            date = today.toString(),
+            zoneId = zone.id,
+            exclusionRevision = settings.exclusionRevision,
+            rows = radarAnalysis.hourlyRows,
+        )
+        val feedbackWeights = NotificationCopy.feedbackWeights(repository.awarenessFeedbackSnapshot())
+        updateOverall(
+            settings = settings,
+            recorded = recorded,
+            fullDay = full,
+            needsAccess = false,
+            appearance = appearance,
+            suppressHeadsUp = foregroundMuted,
+            feedbackWeights = feedbackWeights,
+        )
+        val boutSummary = radarAnalysis.activeScrollBout
+            ?.takeIf { it.activePackage == foreground?.packageName }
+            ?.formatOngoingLine()
+        val appDelay = updateAppAwareness(
+            settings = settings,
+            appearance = appearance,
+            sample = foreground,
+            info = appInfo,
+            now = now,
+            today = today,
+            zone = zone,
+            actualState = actualState,
+            detectLoop = settings.loopAwareness && !mismatch,
+            boutSummary = boutSummary,
+            feedbackWeights = feedbackWeights,
+        )
+        publishRadarHintIfEligible(
+            settings = settings,
+            appearance = appearance,
+            candidate = radarAnalysis.candidate,
+            now = now,
+            feedbackWeights = feedbackWeights,
+        )
         scheduleNextAwareness(settings, recorded ?: 0, canAdvance = !mismatch && verified.interactiveAtEnd == true,
             appDelay = appDelay)
+    }
+
+    internal suspend fun receiveRadarFeedback(pattern: RadarPattern, variantKey: String, helpful: Boolean) = onPlatform {
+        repository.recordAwarenessFeedback(pattern.name, variantKey, helpful, clock.millis())
+        notifications.clearRadarHint()
+    }
+
+    private fun effectiveSocialPackages(settings: IrlSettings, signals: List<UsageSignal>): Set<String> {
+        if (settings.socialAppSelectionInitialized) return settings.socialAppPackages
+        return signals.mapNotNullTo(mutableSetOf()) { signal ->
+            val pkg = signal.app ?: return@mapNotNullTo null
+            val category = runCatching { app.packageManager.getApplicationInfo(pkg, 0).category }.getOrNull()
+            pkg.takeIf { NotificationRouting.isSuggestedSocial(it, category) }
+        }
+    }
+
+    private fun arbiterHistory(prefs: Preferences): AwarenessArbiter.History = AwarenessArbiter.History(
+        lastHeadsUpAt = prefs[DeliveryKeys.lastGlobalHeadsUpAt] ?: 0L,
+        lastPingPongAt = prefs[DeliveryKeys.lastRadarPingPongAt] ?: 0L,
+        lastEmptyPickupAt = prefs[DeliveryKeys.lastRadarEmptyPickupAt] ?: 0L,
+        lastScrollBoutAt = prefs[DeliveryKeys.lastRadarScrollBoutAt] ?: 0L,
+        lastBedtimeNightKey = prefs[DeliveryKeys.lastRadarBedtimeNight],
+    )
+
+    private suspend fun publishRadarHintIfEligible(
+        settings: IrlSettings,
+        appearance: IrlSettings,
+        candidate: RadarCueCandidate?,
+        now: Long,
+        feedbackWeights: Map<String, Double>,
+    ) {
+        if (candidate == null || !notifications.canPostRadar()) return
+        val prefs = metadata.data.first()
+        val approved = AwarenessArbiter.approveRadarCue(candidate, now, arbiterHistory(prefs)) ?: return
+        val rotationKey = intPreferencesKey("radar_copy_" + approved.pattern.name.lowercase())
+        val index = prefs[rotationKey] ?: 0
+        val appLabel = approved.packageName?.let { pkg ->
+            runCatching {
+                normalizeReply(app.packageManager.getApplicationInfo(pkg, 0).loadLabel(app.packageManager))
+            }.getOrNull()
+        }
+        val selection = NotificationCopy.selectRadarHint(
+            pattern = approved.pattern,
+            personality = appearance.notificationPersonality,
+            index = index,
+            count = approved.count,
+            minutes = approved.minutes,
+            appName = appLabel,
+            feedbackWeights = feedbackWeights,
+        )
+        val feedbackId = UUID.randomUUID().toString()
+        if (notifications.radarHint(
+                feedbackId = feedbackId,
+                pattern = approved.pattern,
+                variantKey = selection.variantKey,
+                title = selection.title,
+                body = selection.body,
+                silent = !settings.soundEffectsEnabled,
+            )
+        ) {
+            metadata.edit {
+                it[rotationKey] = index + 1
+                it[DeliveryKeys.lastGlobalHeadsUpAt] = now
+                when (approved.pattern) {
+                    RadarPattern.PING_PONG -> it[DeliveryKeys.lastRadarPingPongAt] = now
+                    RadarPattern.EMPTY_PICKUP -> it[DeliveryKeys.lastRadarEmptyPickupAt] = now
+                    RadarPattern.SCROLL_BOUT -> it[DeliveryKeys.lastRadarScrollBoutAt] = now
+                    RadarPattern.BEDTIME -> approved.bedtimeNightKey?.let { key ->
+                        it[DeliveryKeys.lastRadarBedtimeNight] = key
+                    }
+                }
+            }
+        }
     }
 
     private fun isAppReminderEligible(settings: IrlSettings, packageName: String): Boolean {
@@ -597,6 +803,7 @@ class IrlPlatform internal constructor(
         appearance: IrlSettings? = null,
         restoreAfterSwipe: Boolean = false,
         suppressHeadsUp: Boolean = false,
+        feedbackWeights: Map<String, Double> = emptyMap(),
     ) {
         if (!settings.overallAwarenessEnabled || !notifications.canPostScreen()) return
         val prefs = metadata.data.first()
@@ -627,23 +834,22 @@ class IrlPlatform internal constructor(
         val advancing = recorded != null && !needsAccess && shouldAlertOverallMilestone(
             bucket, previousBucket, restore, usage.isUnlockedAndInteractive() == true,
         )
-        val intention = settings.intention.takeIf {
-            advancing && it != com.irl.app.data.PhoneIntention.NONE &&
-                intentionDue(settings.intentionStartedAt, prefs[DeliveryKeys.lastIntentionPrompt], now)
-        }
         val event = if (duration >= 60 * MILLIS_PER_MINUTE) MessageEvent.EXTENDED else MessageEvent.SCREEN
-        val values = NotificationValues(totalMinutes = (duration / MILLIS_PER_MINUTE).toInt(), intention = intention?.label)
-        val presentation = nextPresentation(event, settings, values, renderedSettings)
+        val values = NotificationValues(totalMinutes = (duration / MILLIS_PER_MINUTE).toInt())
+        val presentation = nextPresentation(event, settings, values, renderedSettings, feedbackWeights)
         val body = when {
             needsAccess -> "Allow Usage Access to show measured active time."
             recorded == null -> "Waiting for today’s screen-time records."
             fullDay -> "${presentation.text} • Daily goal: ${settings.dailyGoalMinutes} min"
             else -> "${presentation.text} • Recorded today; coverage may be partial."
         }
+        val canAlertHeadsUp = advancing && !suppressHeadsUp &&
+            AwarenessArbiter.canEmitHeadsUp(now, arbiterHistory(prefs)) &&
+            (!AwarenessArbiter.shouldSoftenRoutineMilestone(IrlSpace.fromId(settings.activeSpaceId)) ||
+                event == MessageEvent.EXTENDED)
         if (postScreenReminder(title, body, presentation.art.takeUnless { needsAccess })) {
-            if (advancing && !suppressHeadsUp) {
+            if (canAlertHeadsUp) {
                 publishMascotEvent(when {
-                    intention != null -> "usage_intention"
                     event == MessageEvent.EXTENDED -> MascotDialogueIds.USAGE_EXTENDED
                     duration >= 30 * MILLIS_PER_MINUTE -> "usage_intermission"
                     else -> MascotDialogueIds.USAGE_CHECKIN
@@ -651,13 +857,13 @@ class IrlPlatform internal constructor(
             }
             metadata.edit {
                 it[DeliveryKeys.overallMilestone] = bucket
-                if (intention != null) it[DeliveryKeys.lastIntentionPrompt] = settings.intentionStartedAt
                 it[DeliveryKeys.overallPublishedAt] = clock.millis()
                 it[DeliveryKeys.overallStyle] = style
                 it[DeliveryKeys.overallScope] = scope
+                if (canAlertHeadsUp) it[DeliveryKeys.lastGlobalHeadsUpAt] = now
                 if (restore) it.remove(DeliveryKeys.overallDismissed)
             }
-            if (advancing && !suppressHeadsUp) notifications.screenMilestone(
+            if (canAlertHeadsUp) notifications.screenMilestone(
                 title, body, presentation.art, silent = !settings.soundEffectsEnabled,
             )
         }
@@ -674,6 +880,8 @@ class IrlPlatform internal constructor(
         zone: ZoneId,
         actualState: Boolean?,
         detectLoop: Boolean,
+        boutSummary: String? = null,
+        feedbackWeights: Map<String, Double> = emptyMap(),
     ): Long? {
         if (!settings.appAwarenessEnabled || !notifications.canPostApp() || actualState != true) {
             notifications.clearApp()
@@ -700,10 +908,11 @@ class IrlPlatform internal constructor(
             notifications.clearApp()
             publishMascotEvent("app_left")
         }
+        val boutChanged = shown && sameApp && prefs[DeliveryKeys.appBoutSummary] != boutSummary
         val reason = eligibleAppNotice(
             sample, previous, now, DeliveryKeys.dismissedAppBucket(prefs, today.toString(), sample.packageName)
                 ?: previous.usageBucket.takeIf { sameApp && prefs[DeliveryKeys.appNoticeDismissed] == true },
-            allowRefresh = if (shown) style != prefs[DeliveryKeys.appNoticeStyle] else restoreAppOnNextSample,
+            allowRefresh = if (shown) style != prefs[DeliveryKeys.appNoticeStyle] || boutChanged else restoreAppOnNextSample,
             detectLoop = detectLoop, lastLoopAt = prefs[DeliveryKeys.lastLoopPrompt],
         )
         restoreAppOnNextSample = false
@@ -721,11 +930,12 @@ class IrlPlatform internal constructor(
                 recentOpenings = sample.recentOpenings.takeIf { reason == AppNoticeReason.LOOP },
             ),
             appearance,
+            feedbackWeights,
         )
         val token = UUID.randomUUID().toString()
         val title = "$label — ${formatAwarenessTime(sample.activeMillis)}"
         val icon = runCatching { info.loadIcon(app.packageManager) }.getOrNull()
-        if (notifications.appAwareness(title, "${copy.text} • Recorded here today.", icon, token, copy.art)) {
+        if (notifications.appAwareness(title, "${copy.text} • Recorded here today.", icon, token, copy.art, boutSummary)) {
             publishMascotEvent(when (reason) {
                 AppNoticeReason.LOOP -> "usage_repeat_open"
                 AppNoticeReason.RETURN -> MascotDialogueIds.APP_RETURN
@@ -739,6 +949,8 @@ class IrlPlatform internal constructor(
                 it[DeliveryKeys.appNoticeAt] = now
                 it[DeliveryKeys.appNoticeToken] = token
                 it[DeliveryKeys.appNoticeStyle] = style
+                if (boutSummary != null) it[DeliveryKeys.appBoutSummary] = boutSummary
+                else it.remove(DeliveryKeys.appBoutSummary)
                 it[DeliveryKeys.appNoticeDismissed] = false
             }
         } else {
@@ -749,7 +961,7 @@ class IrlPlatform internal constructor(
 
     private fun awarenessStyle(settings: IrlSettings, needsAccess: Boolean) =
         "${settings.notificationPersonality}|${settings.chaoticIntensity}|${settings.notificationImagesEnabled}|" +
-            "${settings.dailyGoalMinutes}|${settings.intentionStartedAt}|${settings.loopAwareness}|$needsAccess"
+            "${settings.dailyGoalMinutes}|${settings.loopAwareness}|$needsAccess"
 
     private fun awarenessAppInfo(packageName: String): ApplicationInfo? {
         if (packageName == app.packageName || packageName == "android" ||
@@ -959,6 +1171,7 @@ class IrlPlatform internal constructor(
         (previousIds - nextIds).forEach(::cancelAlarm)
         if (previousIds != nextIds) metadata.edit { it[DeliveryKeys.alarmIds] = nextIds }
         IrlWidgets.update(app, repository, WidgetKind.TASK)
+        IrlWidgets.update(app, repository, WidgetKind.BENTO)
     }
 
     private suspend fun showDraft(task: Task, settings: IrlSettings) {
@@ -971,6 +1184,7 @@ class IrlPlatform internal constructor(
         settings: IrlSettings,
         values: NotificationValues,
         appearance: IrlSettings? = null,
+        feedbackWeights: Map<String, Double> = emptyMap(),
     ): Presentation {
         val renderedSettings = (appearance ?: VariantFeatures.notificationSettings(app, settings)).copy(
             notificationPersonality = NotificationPersonality.CHAOTIC,
@@ -1012,6 +1226,7 @@ class IrlPlatform internal constructor(
             recentMessages = if (chaotic) emptySet() else recentMessages,
             recentTemplates = if (chaotic) recentMessages else emptySet(),
             intensity = renderedSettings.chaoticIntensity,
+            feedbackWeights = feedbackWeights,
         )
         usedMessages.addLast(if (chaotic) copy.template else copy.text)
         if (usedMessages.size > 4) usedMessages.removeFirst()

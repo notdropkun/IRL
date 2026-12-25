@@ -5,6 +5,7 @@ import android.app.ActivityManager
 import android.app.AlarmManager
 import android.app.AppOpsManager
 import android.app.NotificationManager
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -37,6 +38,23 @@ class AndroidAccess(private val context: Context) {
 
     fun isBatteryRestricted(): Boolean =
         context.getSystemService(ActivityManager::class.java)?.isBackgroundRestricted == true
+
+    fun hasOverlayAccess(): Boolean = Settings.canDrawOverlays(context)
+
+    fun isAccessibilityServiceEnabled(): Boolean {
+        val expected = ComponentName(context, IrlAccessibilityService::class.java)
+        val enabled = Settings.Secure.getString(
+            context.contentResolver,
+            Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
+        ).orEmpty()
+        return enabled.split(':').any { ComponentName.unflattenFromString(it) == expected }
+    }
+
+    val accessibilitySettingsIntent get() = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
+    val overlaySettingsIntent get() = Intent(
+        Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+        Uri.fromParts("package", context.packageName, null),
+    )
 
     val usageSettingsIntent get() = Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)
     val notificationSettingsIntent get() = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)

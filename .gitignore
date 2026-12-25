@@ -22,11 +22,12 @@
 /tools/mascot/audio-inbox/*.wav
 /tools/mascot/processed/
 
-# Heavy local artifacts and compiled APKs (upload APKs via GitHub Releases)
+# Heavy local artifacts and compiled APKs (keep only the latest signed release APK in repo)
 /artifacts/historical/
 /artifacts/verification/
 /releases/*.apk
 /releases/**/*.apk
+!/releases/IRL-1.0.1.apk
 
 # OS metadata
 Thumbs.db

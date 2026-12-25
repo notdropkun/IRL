@@ -71,7 +71,7 @@ IRL should ultimately succeed by reducing the need for users to interact with IR
 - No advertisements.
 - No subscriptions.
 - No cloud dependency.
-- No external AI API dependency.
+- No external cloud or API dependency.
 - All core features must work completely offline.
 - No unnecessary Android permissions.
 - No addictive engagement mechanics.
@@ -140,7 +140,7 @@ Design characteristics:
 - Accessible text contrast
 - Support for reduced motion and large text sizes
 
-Avoid excessive blur, neon colours, cluttered gradients, overdesigned cards, generic AI dashboard layouts and distracting animations.
+Avoid excessive blur, neon colours, cluttered gradients, overdesigned cards, generic template dashboard layouts and distracting animations.
 
 Use efficient approximations of glass effects on lower-powered devices where real-time blur would negatively affect performance.
 
@@ -437,7 +437,7 @@ The application interface should feel calm and premium.
 
 Notifications should feel humorous, slightly chaotic, witty, relatable and human.
 
-Avoid generic AI motivational language, repetitive messages, forced slang and robotic productivity advice.
+Avoid generic motivational language, repetitive messages, forced slang and robotic productivity advice.
 
 Use primarily short, lowercase conversational text.
 
@@ -1084,7 +1084,7 @@ Prioritize:
 
 Begin by inspecting the development environment, establishing the implementation plan and then immediately proceeding with development.
 
-The final result should be a genuinely usable Android application, not an AI-generated visual prototype.
+The final result should be a genuinely usable Android application, not a static visual prototype.
 
 ---
 
@@ -2120,19 +2120,19 @@ Do not claim this issue is fixed solely because the code compiles.
 
 Document the actual root cause, code changes and test results.
 
-## 2. Replace the entire AI-generated meme collection
+## 2. Replace the entire synthetic meme collection
 
 The existing meme assets do not meet my expectations.
 
-They look AI-generated and do not resemble authentic internet reaction memes.
+They look synthetic and do not resemble authentic internet reaction memes.
 
-Remove the existing AI-generated meme collection from the Chaotic notification image library.
+Remove the existing synthetic meme collection from the Chaotic notification image library.
 
-Do not generate replacement meme images using AI.
+Do not generate synthetic replacement meme images.
 
 Do not draw original illustrations intended to imitate popular memes.
 
-Do not use generic AI-generated animals, expressions or reaction characters.
+Do not use generic synthetic animals, expressions or reaction characters.
 
 I want authentic, existing internet reaction memes and actual photographs used in contemporary meme culture.
 
@@ -2297,7 +2297,7 @@ This update is complete when:
 - Monitoring does not stop merely because a notification was dismissed.
 - Dismissed screen-time notifications return at subsequent active usage milestones while monitoring remains enabled.
 - Notification restoration has been tested repeatedly.
-- The existing AI-generated meme collection has been removed.
+- The existing synthetic meme collection has been removed.
 - Authentic, legally reusable internet reaction images or creator-provided testing images replace the generated collection.
 - The professional notification images remain unchanged.
 - The +5 minutes notification action has been removed.

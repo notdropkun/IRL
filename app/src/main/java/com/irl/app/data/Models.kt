@@ -73,6 +73,70 @@ data class UnlockedReward(
     val unlockedAt: Long,
 )
 
+enum class AnchorTriggerKind { QR_IRL, NFC_NDEF, SHORTCUT }
+
+@Entity(tableName = "world_anchors")
+data class WorldAnchor(
+    @PrimaryKey val id: String,
+    val label: String,
+    val triggerKind: AnchorTriggerKind,
+    val spaceId: String,
+    val taskTitle: String = "",
+    val durationMinutes: Int = 25,
+    val createdAt: Long,
+    val lastTriggeredAt: Long = 0L,
+    val triggerCount: Int = 0,
+)
+
+@Entity(
+    tableName = "hourly_rhythm",
+    primaryKeys = ["date", "hour", "zoneId", "exclusionRevision"],
+)
+data class HourlyRhythm(
+    val date: String,
+    val hour: Int,
+    val zoneId: String,
+    val exclusionRevision: Long,
+    val activeMillis: Long,
+    val eligibleMillis: Long,
+    val emptyPickupCount: Int,
+    val scrollBoutCount: Int,
+    val hopCount: Int,
+    val longestSocialStreakMillis: Long,
+    val reconciledAt: Long,
+)
+
+@Entity(tableName = "awareness_feedback")
+data class AwarenessFeedback(
+    @PrimaryKey val id: String,
+    val patternKind: String,
+    val variantKey: String,
+    val helpful: Int,
+    val createdAt: Long,
+)
+
+enum class IrlSpace(
+    val id: String,
+    val label: String,
+    val defaultDurationMinutes: Int,
+) {
+    DEFAULT("default", "Default", 15),
+    DEEP_FOCUS("deep_focus", "Deep Focus", 30),
+    STUDY("study", "Learning", 25),
+    WIND_DOWN("wind_down", "Wind Down", 15);
+
+    companion object {
+        fun fromId(id: String?): IrlSpace = entries.firstOrNull { it.id == id } ?: DEFAULT
+    }
+}
+
+val ReelsTargetPackages: List<String> = listOf(
+    "com.instagram.android",
+    "com.google.android.youtube",
+    "com.facebook.katana",
+    "com.snapchat.android",
+)
+
 data class RewardState(
     val balanceXp: Int = 0,
     val evaluations: List<WeeklyEvaluation> = emptyList(),
@@ -93,27 +157,21 @@ internal enum class LauncherStyle(val alias: String) {
 }
 enum class NotificationPersonality { CHAOTIC, CASUAL, MINIMAL, COZY }
 enum class ChaoticIntensity(val label: String) { MILD("Mild"), UNHINGED("Unhinged"), MENACE("Menace") }
-enum class PhoneIntention(val label: String) {
-    NONE("None"), MESSAGES("Replying to messages"), STUDY("Studying"), ENTERTAINMENT("Entertainment"),
-    LOOKUP("Looking something up"), TASK("Completing a task"),
-}
 
 data class IrlSettings(
     val dailyGoalMinutes: Int = 180,
     val unstableGoalDates: Set<String> = emptySet(),
     val notificationPersonality: NotificationPersonality = NotificationPersonality.CASUAL,
     val chaoticIntensity: ChaoticIntensity = ChaoticIntensity.UNHINGED,
-    val loopAwareness: Boolean = false,
-    val intention: PhoneIntention = PhoneIntention.NONE,
-    val intentionStartedAt: Long = 0,
+    val loopAwareness: Boolean = true,
     val monitoringEnabled: Boolean = true,
     val overallAwarenessEnabled: Boolean = true,
     val appAwarenessEnabled: Boolean = true,
     val mutedAppPackages: Set<String> = emptySet(),
     val socialAppPackages: Set<String> = emptySet(),
     val socialAppSelectionInitialized: Boolean = false,
-    val notificationImagesEnabled: Boolean = false,
-    val taskFollowUpsEnabled: Boolean = false,
+    val notificationImagesEnabled: Boolean = true,
+    val taskFollowUpsEnabled: Boolean = true,
     val taskFollowUpMinutes: Int = 10,
     val weeklyCelebrationsEnabled: Boolean = true,
     val appearance: Appearance = Appearance.DARK,
@@ -127,12 +185,28 @@ data class IrlSettings(
     val trackingSince: Long? = null,
     val glassThemeEnabled: Boolean = false,
     val alternateIconEnabled: Boolean = false,
-    val dailyRecapEnabled: Boolean = false,
-    val momentsEnabled: Boolean = false,
+    val dailyRecapEnabled: Boolean = true,
+    val momentsEnabled: Boolean = true,
     val twilightEnabled: Boolean = false,
     val irisEnabled: Boolean = false,
     val duskIconEnabled: Boolean = false,
     val excludedPackages: Set<String> = emptySet(),
     val exclusionRevision: Long = 0,
     val exclusionsChangedAt: Long? = null,
+    val activeSpaceId: String = IrlSpace.DEFAULT.id,
+    val activeSpaceStartedAt: Long? = null,
+    val activeSpaceAnchorId: String? = null,
+    val activeAnchorTaskId: String? = null,
+    val radarHoppingEnabled: Boolean = true,
+    val radarEmptyPickupEnabled: Boolean = true,
+    val radarScrollBoutEnabled: Boolean = true,
+    val radarBedtimeEnabled: Boolean = true,
+    val bedtimeStartMinutes: Int? = 23 * 60,
+    val bedtimeEndMinutes: Int? = 7 * 60,
+    val unlockedRioMilestones: Set<String> = emptySet(),
+    val selectedRioCosmetic: String = "classic",
+    val phoneGateEnabled: Boolean = true,
+    val reelsCounterEnabled: Boolean = true,
+    val reelsDailyLimit: Int = 20,
+    val reelsAppPackages: Set<String> = ReelsTargetPackages.toSet(),
 )

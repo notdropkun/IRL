@@ -184,9 +184,27 @@ private fun drawText(
 }
 
 private fun shareRankCard(context: Context, bitmap: Bitmap) {
+    sharePngBitmap(
+        context = context,
+        bitmap = bitmap,
+        subdir = "rank-share",
+        filename = "irl-rank.png",
+        chooserTitle = "Share your IRL rank",
+        failureMessage = "The rank card could not be shared.",
+    )
+}
+
+internal fun sharePngBitmap(
+    context: Context,
+    bitmap: Bitmap,
+    subdir: String,
+    filename: String,
+    chooserTitle: String,
+    failureMessage: String,
+) {
     runCatching {
-        val directory = File(context.cacheDir, "rank-share").apply { mkdirs() }
-        val image = File(directory, "irl-rank.png")
+        val directory = File(context.cacheDir, subdir).apply { mkdirs() }
+        val image = File(directory, filename)
         image.outputStream().use { stream ->
             check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream))
         }
@@ -194,11 +212,11 @@ private fun shareRankCard(context: Context, bitmap: Bitmap) {
         val shareIntent = Intent(Intent.ACTION_SEND).apply {
             type = "image/png"
             putExtra(Intent.EXTRA_STREAM, uri)
-            clipData = ClipData.newUri(context.contentResolver, "IRL rank card", uri)
+            clipData = ClipData.newUri(context.contentResolver, chooserTitle, uri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        context.startActivity(Intent.createChooser(shareIntent, "Share your IRL rank"))
+        context.startActivity(Intent.createChooser(shareIntent, chooserTitle))
     }.onFailure {
-        Toast.makeText(context, "The rank card could not be shared.", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, failureMessage, Toast.LENGTH_SHORT).show()
     }
 }

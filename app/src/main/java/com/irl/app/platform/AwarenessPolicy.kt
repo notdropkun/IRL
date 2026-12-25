@@ -62,10 +62,6 @@ internal data class ForegroundAppUsage(
 internal fun loopDue(sample: ForegroundAppUsage, lastPromptAt: Long?, now: Long): Boolean =
     sample.recentOpenings >= 3 && (lastPromptAt == null || now - lastPromptAt >= 30 * MILLIS_PER_MINUTE)
 
-internal fun intentionDue(startedAt: Long, lastPromptFor: Long?, now: Long): Boolean =
-    startedAt > 0 && lastPromptFor != startedAt &&
-        now - startedAt in (10 * MILLIS_PER_MINUTE)..(120 * MILLIS_PER_MINUTE)
-
 /**
  * Samples are based on actual Android usage events, never a list of installed apps. Only one
  * foreground visit is attributed at a time. Split-screen participants can take turns, but never

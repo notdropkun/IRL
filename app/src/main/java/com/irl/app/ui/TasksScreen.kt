@@ -151,7 +151,7 @@ internal fun TasksScreen(
                 }
             }
         }
-        items(ongoing, key = { it.id }) { task ->
+        items(ongoing, key = { it.id }, contentType = { "ongoing_task" }) { task ->
             GlassCard(if (LocalIrlMotion.current) Modifier.animateItem() else Modifier) {
                 Text(task.title, style = MaterialTheme.typography.titleLarge)
                 TaskTiming(task) { status ->
@@ -181,7 +181,7 @@ internal fun TasksScreen(
                 }
             }
         }
-        items(history, key = { it.id }) { task ->
+        items(history, key = { it.id }, contentType = { "history_task" }) { task ->
             GlassCard(if (LocalIrlMotion.current) Modifier.animateItem() else Modifier) {
                 val completed = task.status == UiTaskStatus.Completed
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp)) {

@@ -34,6 +34,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fitInside
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
@@ -42,7 +43,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -53,8 +53,10 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -74,18 +76,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.layout.WindowInsetsRulers
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -93,6 +94,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
@@ -105,17 +107,19 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import kotlin.math.abs
 import kotlin.math.roundToInt
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 private enum class Tab(val route: String, val title: String, val icon: IrlIcon) {
     Home("home", "Home", IrlIcon.Home),
     Tasks("tasks", "Tasks", IrlIcon.Task),
+    Spaces("spaces", "Spaces", IrlIcon.Space),
     Ranked("rewards", "Ranked", IrlIcon.Reward),
 }
 
 internal const val SETTINGS_ROUTE = "settings"
+internal const val SETTINGS_REELS_ROUTE = "settings/reels"
 
 private val LocalDockClearance = staticCompositionLocalOf { 0.dp }
 internal val LocalIrlSounds = staticCompositionLocalOf<IrlSounds?> { null }
@@ -143,6 +147,23 @@ fun IrlApp(
             onAction(IrlAction.DismissMessage)
         }
     }
+    LaunchedEffect(state.anchorUndo?.id) {
+        val undo = state.anchorUndo ?: return@LaunchedEffect
+        val remaining = (undo.expiresAtMillis - System.currentTimeMillis()).coerceAtLeast(1L)
+        val result = withTimeoutOrNull(remaining) {
+            snackbar.showSnackbar(
+                message = "Ended ${undo.anchorLabel}",
+                actionLabel = "Undo",
+                duration = SnackbarDuration.Indefinite,
+            )
+        }
+        if (result == SnackbarResult.ActionPerformed) {
+            onAction(IrlAction.UndoAnchorToggle(undo.id))
+        } else {
+            snackbar.currentSnackbarData?.dismiss()
+            onAction(IrlAction.DismissAnchorUndo)
+        }
+    }
     CompositionLocalProvider(
         LocalIrlSounds provides sounds,
         LocalHapticsEnabled provides state.settings.hapticsEnabled,
@@ -154,12 +175,15 @@ fun IrlApp(
                 Box(Modifier.fillMaxSize()) {
                     when {
                         !state.ready -> Unit
-                        !state.settings.onboarded -> Box(
-                            Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding(),
-                        ) {
-                            IrlTutorial(state, onAction, firstRun = true) { result ->
-                                tutorialExit = result
-                                onAction(IrlAction.FinishOnboarding)
+                        !state.settings.onboarded -> {
+                            val onboardingNavBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+                            CompositionLocalProvider(LocalDockClearance provides onboardingNavBottom) {
+                                Box(Modifier.fillMaxSize().fitInside(WindowInsetsRulers.Ime.current)) {
+                                    IrlTutorial(state, onAction, firstRun = true) { result ->
+                                        tutorialExit = result
+                                        onAction(IrlAction.FinishOnboarding)
+                                    }
+                                }
                             }
                         }
                         else -> MainNavigation(state, onAction, creatorSettings, tutorialExit) { tutorialExit = null }
@@ -167,7 +191,9 @@ fun IrlApp(
                     SnackbarHost(
                         snackbar,
                         Modifier.align(Alignment.BottomCenter).widthIn(max = 590.dp).fillMaxWidth()
-                            .navigationBarsPadding().imePadding().padding(horizontal = 18.dp, vertical = 8.dp),
+                            .navigationBarsPadding().imePadding()
+                            .padding(horizontal = 18.dp)
+                            .padding(bottom = if (state.ready && state.settings.onboarded) 90.dp else 8.dp),
                     )
                     AnimatedVisibility(
                         visible = !state.ready || (!startupCompleted && motion),
@@ -222,8 +248,21 @@ private fun MainNavigation(
     val openSettings: () -> Unit = { nav.navigate(SETTINGS_ROUTE) { launchSingleTop = true } }
     var fullScreenMoment by remember { mutableStateOf(false) }
     var handledTaskRequest by rememberSaveable { mutableIntStateOf(0) }
+    var handledSpaceRequest by rememberSaveable { mutableIntStateOf(0) }
+    var handledScanRequest by rememberSaveable { mutableIntStateOf(0) }
     var handledWidgetRequest by rememberSaveable { mutableIntStateOf(0) }
+    var handledSettingsRequest by rememberSaveable { mutableIntStateOf(0) }
     val taskRequested = state.taskNavigationRequest > 0 && state.taskNavigationRequest != handledTaskRequest
+    val settingsRequested = state.settingsNavigationRequest > 0 &&
+        state.settingsNavigationRequest != handledSettingsRequest
+    LaunchedEffect(settingsRequested, state.settingsNavigationRequest) {
+        if (settingsRequested) {
+            handledSettingsRequest = state.settingsNavigationRequest
+            nav.navigate(SETTINGS_REELS_ROUTE) { launchSingleTop = true }
+        }
+    }
+    val spaceRequested = (state.spaceNavigationRequest > 0 && state.spaceNavigationRequest != handledSpaceRequest) ||
+        (state.scanQrRequest > 0 && state.scanQrRequest != handledScanRequest)
     val widgetRequested = state.widgetNavigationRequest > 0 && state.widgetNavigationRequest != handledWidgetRequest
     LaunchedEffect(widgetRequested, state.widgetNavigationRequest) {
         if (widgetRequested) {
@@ -237,10 +276,21 @@ private fun MainNavigation(
             handledTaskRequest = state.taskNavigationRequest
         }
     }
+    LaunchedEffect(spaceRequested, state.spaceNavigationRequest, state.scanQrRequest) {
+        if (spaceRequested) {
+            selectTab(Tab.Spaces)
+            if (state.spaceNavigationRequest > handledSpaceRequest) {
+                handledSpaceRequest = state.spaceNavigationRequest
+            }
+            if (state.scanQrRequest > handledScanRequest) {
+                handledScanRequest = state.scanQrRequest
+            }
+        }
+    }
     val backdrop = rememberGlassBackdrop()
     val greeting = rememberReturningMascotGreeting(
         homeVisible = destination?.let { it.route == Tab.Home.route },
-        hasEntryRequest = tutorialExit != null || widgetRequested || taskRequested,
+        hasEntryRequest = tutorialExit != null || widgetRequested || taskRequested || spaceRequested,
     )
     val requestedCaption = tutorialExit ?: state.widgetCaption.takeIf { widgetRequested }
     val entryCaption by rememberUpdatedState(requestedCaption ?: greeting.value)
@@ -256,7 +306,7 @@ private fun MainNavigation(
             LocalDockClearance provides (if (showTabs) 86.dp + navBottom else navBottom),
             LocalFullScreenMoment provides { active -> fullScreenMoment = active },
         ) {
-            Box(Modifier.fillMaxSize().then(backdrop?.takeIf { showTabs || destination?.route == SETTINGS_ROUTE }?.capture() ?: Modifier)) {
+            Box(Modifier.fillMaxSize().then(backdrop?.takeIf { showTabs || destination?.route?.startsWith("settings") == true }?.capture() ?: Modifier)) {
                 if (backdrop != null) {
                     val colors = irlColors
                     androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
@@ -301,9 +351,10 @@ private fun MainNavigation(
                                     homeLayout = header, onEntryCaptionDelivered = captionDelivered,
                                 )
                             } else header({ Box(Modifier.size(48.dp)) }, {})
-                        }) { openSettings() }
+                        }, onOpenSpaces = { selectTab(Tab.Spaces) }) { openSettings() }
                     }
                     composable(Tab.Tasks.route) { TasksScreen(currentState.tasks, dispatch, currentState.newTaskRequest) { openSettings() } }
+                    composable(Tab.Spaces.route) { SpacesScreen(currentState, dispatch) { openSettings() } }
                     composable(Tab.Ranked.route) { RewardsScreen(currentState, dispatch, celebration) { openSettings() } }
                     composable(SETTINGS_ROUTE) {
                         SettingsScreen(
@@ -312,9 +363,19 @@ private fun MainNavigation(
                             onBack = { if (!nav.popBackStack()) selectTab(Tab.Home) },
                         )
                     }
+                    composable(SETTINGS_REELS_ROUTE) {
+                        SettingsScreen(
+                            currentState, dispatch, creatorSettings = currentExtension,
+                            onTutorial = { nav.navigate("tutorial") { launchSingleTop = true } },
+                            onBack = { if (!nav.popBackStack()) selectTab(Tab.Home) },
+                            initialPanel = SettingsPanel.Reels,
+                        )
+                    }
                     composable("tutorial") {
-                        Box(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()) {
-                            IrlTutorial(currentState, dispatch, firstRun = false) { nav.popBackStack() }
+                        CompositionLocalProvider(LocalDockClearance provides navBottom) {
+                            Box(Modifier.fillMaxSize().fitInside(WindowInsetsRulers.Ime.current)) {
+                                IrlTutorial(currentState, dispatch, firstRun = false) { nav.popBackStack() }
+                            }
                         }
                     }
                 }
@@ -339,55 +400,109 @@ private fun MainNavigation(
 
 @Composable
 private fun StartupRevealOverlay(ready: Boolean, motion: Boolean, onDone: () -> Unit) {
-    val sweep = remember { Animatable(-0.6f) }
-    val taglineAlpha = remember { Animatable(0f) }
+    val timeline = remember { Animatable(if (motion) 0f else 1f) }
     val currentReady by rememberUpdatedState(ready)
     val currentOnDone by rememberUpdatedState(onDone)
     val colors = irlColors
     LaunchedEffect(motion) {
         if (motion) {
-            sweep.animateTo(1.6f, tween(920, easing = FastOutSlowInEasing))
-            taglineAlpha.animateTo(1f, tween(240, easing = FastOutSlowInEasing))
-            delay(160L)
+            timeline.animateTo(1f, tween(durationMillis = 560, easing = FastOutSlowInEasing))
         }
         snapshotFlow { currentReady }.first { it }
         currentOnDone()
     }
     Box(
-        Modifier.fillMaxSize().background(colors.background),
+        Modifier
+            .fillMaxSize()
+            .background(colors.background)
+            .drawWithCache {
+                val center = Offset(size.width * 0.5f, size.height * 0.5f)
+                val ringRadius = (size.minDimension * 0.18f).coerceIn(58.dp.toPx(), 96.dp.toPx())
+                val haloBrush = Brush.radialGradient(
+                    colors = listOf(
+                        LunarSilver.copy(alpha = 0.14f),
+                        LunarSilver.copy(alpha = 0.04f),
+                        Color.Transparent,
+                    ),
+                    center = center,
+                    radius = ringRadius * 2.2f,
+                )
+                val ringStroke = androidx.compose.ui.graphics.drawscope.Stroke(
+                    width = 1.25.dp.toPx(),
+                    cap = androidx.compose.ui.graphics.StrokeCap.Round,
+                )
+                onDrawBehind {
+                    val t = if (motion) timeline.value else 1f
+                    // Gentle atmospheric breath behind the focal lens ring
+                    val haloAlpha = (t * 1.4f).coerceIn(0f, 1f) * (1f - ((t - 0.72f) / 0.28f).coerceIn(0f, 1f) * 0.35f)
+                    drawCircle(
+                        brush = haloBrush,
+                        radius = ringRadius * (1.85f + 0.30f * t),
+                        center = center,
+                        alpha = haloAlpha,
+                    )
+                    // Subtle optical hairline ring contracting gently into place
+                    val r = ringRadius * (1.12f - 0.12f * t)
+                    val ringFade = ((t - 0.05f) / 0.45f).coerceIn(0f, 1f) * (1f - ((t - 0.78f) / 0.22f).coerceIn(0f, 1f) * 0.25f)
+                    drawCircle(
+                        color = LunarSilver.copy(alpha = 0.16f * ringFade),
+                        radius = r,
+                        center = center,
+                        style = ringStroke,
+                    )
+                    // Single quiet specular arc sweeping once across the top rim
+                    val arcProgress = ((t - 0.08f) / 0.76f).coerceIn(0f, 1f)
+                    if (arcProgress > 0f && arcProgress < 1f) {
+                        drawArc(
+                            color = LunarSilver.copy(alpha = 0.48f * kotlin.math.sin(arcProgress * Math.PI).toFloat()),
+                            startAngle = -140f + 180f * arcProgress,
+                            sweepAngle = 54f,
+                            useCenter = false,
+                            topLeft = Offset(center.x - r, center.y - r),
+                            size = androidx.compose.ui.geometry.Size(r * 2f, r * 2f),
+                            style = ringStroke,
+                        )
+                    }
+                }
+            },
         contentAlignment = Alignment.Center,
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Box(
-                Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                    .drawWithContent {
-                        drawContent()
-                        val pos = sweep.value
-                        val band = size.width * 0.45f
-                        val center = pos * size.width
-                        drawRect(
-                            Brush.linearGradient(
-                                colors = listOf(
-                                    Color.Transparent,
-                                    LunarSilver.copy(alpha = 0.72f),
-                                    Color.White.copy(alpha = 0.92f),
-                                    LunarSilver.copy(alpha = 0.72f),
-                                    Color.Transparent,
-                                ),
-                                start = Offset(center - band, 0f),
-                                end = Offset(center + band, size.height),
-                            ),
-                            blendMode = BlendMode.SrcAtop,
-                        )
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.Bottom) {
+                Text(
+                    "irl",
+                    color = LunarSilver,
+                    style = MaterialTheme.typography.displayLarge,
+                    modifier = Modifier.graphicsLayer {
+                        val t = if (motion) (timeline.value / 0.42f).coerceIn(0f, 1f) else 1f
+                        val ease = FastOutSlowInEasing.transform(t)
+                        alpha = ease
+                        translationY = (1f - ease) * 6.dp.toPx()
                     },
-            ) {
-                Text("irl.", color = colors.primaryText, style = MaterialTheme.typography.displayLarge)
+                )
+                Text(
+                    ".",
+                    color = LunarSilver,
+                    style = MaterialTheme.typography.displayLarge,
+                    modifier = Modifier.graphicsLayer {
+                        val t = if (motion) ((timeline.value - 0.22f) / 0.30f).coerceIn(0f, 1f) else 1f
+                        val ease = FastOutSlowInEasing.transform(t)
+                        alpha = ease
+                        scaleX = 0.75f + 0.25f * ease
+                        scaleY = 0.75f + 0.25f * ease
+                    },
+                )
             }
             Text(
                 "More life. Less scrolling.",
                 color = colors.secondaryText,
                 style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.alpha(if (motion) taglineAlpha.value else 1f),
+                modifier = Modifier.graphicsLayer {
+                    val t = if (motion) ((timeline.value - 0.46f) / 0.40f).coerceIn(0f, 1f) else 1f
+                    val ease = FastOutSlowInEasing.transform(t)
+                    alpha = ease
+                    translationY = (1f - ease) * 4.dp.toPx()
+                },
             )
         }
     }
@@ -544,7 +659,15 @@ private fun FloatingTabs(selected: Tab, reducedMotion: Boolean, backdrop: GlassB
                             verticalArrangement = Arrangement.spacedBy(3.dp),
                         ) {
                             IrlGlyph(tab.icon, ink, Modifier.size(23.dp))
-                            Text(tab.title, color = ink, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
+                            Text(
+                                tab.title,
+                                color = ink,
+                                style = MaterialTheme.typography.labelMedium,
+                                textAlign = TextAlign.Center,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
+                            )
                         }
                     }
                 }
@@ -560,7 +683,6 @@ internal fun Screen(
     headerTopPadding: Dp? = null,
     content: LazyListScope.() -> Unit,
 ) {
-    val backdrop = rememberGlassBackdrop()
     var headerHeight by remember(header != null) { mutableStateOf(if (header == null) 0.dp else 54.dp) }
     val density = LocalDensity.current
     val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
@@ -569,10 +691,9 @@ internal fun Screen(
     Box(Modifier.fillMaxSize()) {
         Box(
             Modifier.widthIn(max = 650.dp).fillMaxSize().align(Alignment.TopCenter)
-                .then(backdrop?.capture() ?: Modifier)
                 .gradualEdgeFade(
                     irlColors.background,
-                    topHeight = if (header == null) 0.dp else effectiveTopPadding + headerHeight * 0.78f,
+                    topHeight = if (header == null) 0.dp else effectiveTopPadding + headerHeight * 0.45f,
                     bottomHeight = dockClearance * 0.48f,
                 ),
         ) {
@@ -595,7 +716,7 @@ internal fun Screen(
                     .padding(horizontal = 20.dp).padding(top = effectiveTopPadding)
                     .onSizeChanged { headerHeight = with(density) { it.height.toDp() } },
             ) {
-                CompositionLocalProvider(LocalGlassBackdrop provides backdrop) { header() }
+                header()
             }
         }
     }

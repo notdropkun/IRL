@@ -2,8 +2,11 @@ package com.irl.app.ui
 
 import java.time.LocalDate
 import java.time.ZoneId
+import com.irl.app.data.AnchorTriggerKind
 import com.irl.app.data.ChaoticIntensity
-import com.irl.app.data.PhoneIntention
+import com.irl.app.data.DailyXpSummary
+import com.irl.app.data.IrlSpace
+import com.irl.app.data.ReelsTargetPackages
 
 data class IrlUiState(
     val ready: Boolean = false,
@@ -11,22 +14,74 @@ data class IrlUiState(
     val zoneId: String = ZoneId.systemDefault().id,
     val days: List<UiUsageDay> = emptyList(),
     val tasks: List<UiTask> = emptyList(),
+    val anchors: List<UiAnchor> = emptyList(),
+    val anchorUndo: UiAnchorUndo? = null,
+    val hourlyRhythm: List<UiHourlyRhythm> = emptyList(),
     val settings: UiSettings = UiSettings(),
     val permissions: UiPermissions = UiPermissions(),
     val rewards: UiRewards = UiRewards(),
     val eligibleApps: List<UiApp> = emptyList(),
+    val todayReels: Int = 0,
+    val todayReelsBonus: Int = 0,
+    val reelsUsesRemaining: Int = 5,
+    val reelsDailyUsesGrant: Int = 5,
+    val dailyXp: DailyXpSummary = DailyXpSummary(),
+    val activeGate: UiActiveGate? = null,
     val appVersion: String = "",
     val message: String? = null,
     val taskNavigationRequest: Int = 0,
     val newTaskRequest: Int = 0,
+    val spaceNavigationRequest: Int = 0,
+    val scanQrRequest: Int = 0,
     val widgetNavigationRequest: Int = 0,
     val widgetCaption: String? = null,
+    val settingsNavigationRequest: Int = 0,
     val resetCompleted: Boolean = false,
     /** Latest optional foreground mascot cue; ignore it after [MascotEvent.expiresAtMillis]. */
     val latestMascotEvent: UiMascotEvent? = null,
 )
 
+data class UiAnchor(
+    val id: String,
+    val label: String,
+    val triggerKind: AnchorTriggerKind,
+    val space: IrlSpace,
+    val taskTitle: String,
+    val durationMinutes: Int,
+    val triggerCount: Int,
+    val lastTriggeredAt: Long,
+)
+
+data class UiAnchorUndo(
+    val id: String,
+    val anchorLabel: String,
+    val expiresAtMillis: Long,
+)
+
+data class UiHourlyRhythm(
+    val date: String,
+    val hour: Int,
+    val zoneId: String,
+    val activeMillis: Long,
+    val eligibleMillis: Long,
+    val emptyPickupCount: Int,
+    val scrollBoutCount: Int,
+    val hopCount: Int,
+    val longestSocialStreakMillis: Long,
+)
+
 data class UiMascotEvent(val dialogueId: String, val emittedAtMillis: Long, val expiresAtMillis: Long)
+
+data class UiActiveGate(
+    val id: Long,
+    val topic: String,
+    val topicLabel: String,
+    val reason: String,
+    val startedAt: Long,
+    val endsAt: Long,
+    val phase: String,
+    val extraMinutes: Int,
+)
 
 data class UiUsageDay(
     val date: LocalDate,
@@ -57,11 +112,10 @@ data class UiSettings(
     val appAwarenessEnabled: Boolean = true,
     val personality: String = "Casual",
     val chaoticIntensity: ChaoticIntensity = ChaoticIntensity.UNHINGED,
-    val loopAwareness: Boolean = false,
-    val intention: PhoneIntention = PhoneIntention.NONE,
+    val loopAwareness: Boolean = true,
     val personalities: List<String> = listOf("Chaotic", "Casual", "Minimal"),
-    val notificationImagesEnabled: Boolean = false,
-    val followUpEnabled: Boolean = false,
+    val notificationImagesEnabled: Boolean = true,
+    val followUpEnabled: Boolean = true,
     val followUpMinutes: Int = 10,
     val weeklyCelebrationEnabled: Boolean = true,
     val appearance: String = "Dark",
@@ -72,14 +126,30 @@ data class UiSettings(
     val soundEffectsEnabled: Boolean = true,
     val cosmeticThemeEnabled: Boolean = false,
     val alternateIconEnabled: Boolean = false,
-    val dailyRecapEnabled: Boolean = false,
-    val momentsEnabled: Boolean = false,
+    val dailyRecapEnabled: Boolean = true,
+    val momentsEnabled: Boolean = true,
     val twilightEnabled: Boolean = false,
     val irisEnabled: Boolean = false,
     val duskIconEnabled: Boolean = false,
     val excludedPackages: Set<String> = emptySet(),
     val mutedAppPackages: Set<String> = emptySet(),
     val socialAppPackages: Set<String> = emptySet(),
+    val activeSpace: IrlSpace = IrlSpace.DEFAULT,
+    val activeSpaceStartedAt: Long? = null,
+    val activeSpaceAnchorId: String? = null,
+    val activeAnchorTaskId: String? = null,
+    val radarHoppingEnabled: Boolean = true,
+    val radarEmptyPickupEnabled: Boolean = true,
+    val radarScrollBoutEnabled: Boolean = true,
+    val radarBedtimeEnabled: Boolean = true,
+    val bedtimeStartMinutes: Int? = 23 * 60,
+    val bedtimeEndMinutes: Int? = 7 * 60,
+    val unlockedRioMilestones: Set<String> = emptySet(),
+    val selectedRioCosmetic: String = "classic",
+    val phoneGateEnabled: Boolean = true,
+    val reelsCounterEnabled: Boolean = true,
+    val reelsDailyLimit: Int = 20,
+    val reelsAppPackages: Set<String> = ReelsTargetPackages.toSet(),
 )
 
 data class UiPermissions(
@@ -88,6 +158,8 @@ data class UiPermissions(
     val batteryRestricted: Boolean = false,
     val preciseRemindersAvailable: Boolean = false,
     val preciseRemindersConfigurable: Boolean = false,
+    val accessibilityGranted: Boolean = false,
+    val overlayGranted: Boolean = false,
 )
 
 data class UiApp(val packageName: String, val label: String)
@@ -147,6 +219,12 @@ enum class UiToggle {
     Twilight,
     Iris,
     DuskIcon,
+    RadarHopping,
+    RadarEmptyPickup,
+    RadarScrollBout,
+    RadarBedtime,
+    PhoneGate,
+    ReelsCounter,
 }
 
 enum class UiInterval { Goal, FollowUp }
@@ -157,6 +235,8 @@ sealed interface IrlAction {
     data object RequestNotifications : IrlAction
     data object OpenBatterySettings : IrlAction
     data object OpenAlarmSettings : IrlAction
+    data object OpenAccessibilitySettings : IrlAction
+    data object OpenOverlaySettings : IrlAction
     data object LoadEligibleApps : IrlAction
     data object ExportData : IrlAction
     data object DeleteData : IrlAction
@@ -176,10 +256,28 @@ sealed interface IrlAction {
     data class SetAppearance(val appearance: String) : IrlAction
     data class SetPersonality(val personality: String) : IrlAction
     data class SetIntensity(val intensity: ChaoticIntensity) : IrlAction
-    data class SetIntention(val intention: PhoneIntention) : IrlAction
     data class SetLoopAwareness(val enabled: Boolean) : IrlAction
     data class SetExclusion(val packageName: String, val excluded: Boolean) : IrlAction
     data class SetMutedApp(val packageName: String, val muted: Boolean) : IrlAction
     data class SetSocialApp(val packageName: String, val selected: Boolean) : IrlAction
     data class UnlockReward(val id: String) : IrlAction
+    data class SetSpace(val space: IrlSpace) : IrlAction
+    data class SaveAnchor(
+        val id: String? = null,
+        val label: String,
+        val triggerKind: AnchorTriggerKind,
+        val space: IrlSpace,
+        val taskTitle: String,
+        val durationMinutes: Int,
+    ) : IrlAction
+    data class DeleteAnchor(val id: String) : IrlAction
+    data class TriggerAnchor(val id: String) : IrlAction
+    data class UndoAnchorToggle(val tokenId: String) : IrlAction
+    data object DismissAnchorUndo : IrlAction
+    data class SetBedtimeWindow(val startMinutes: Int?, val endMinutes: Int?) : IrlAction
+    data class SelectRioCosmetic(val cosmeticId: String) : IrlAction
+    data class SetReelsApp(val packageName: String, val selected: Boolean) : IrlAction
+    data class SetReelsDailyLimit(val limit: Int) : IrlAction
+    data object ResetReelsCount : IrlAction
+    data object EndPhoneGateSession : IrlAction
 }

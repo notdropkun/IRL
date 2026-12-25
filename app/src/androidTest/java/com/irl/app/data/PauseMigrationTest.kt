@@ -44,7 +44,7 @@ class PauseMigrationTest {
                 old.execSQL("""INSERT INTO reward_transactions (id,xpDelta,type,relatedId,timestamp)
                     VALUES ('week:sample',50,'WEEKLY_AWARD','sample',1)""")
             }
-            val db = Room.databaseBuilder(context, IrlDatabase::class.java, name).addMigrations(MIGRATION_2_3).build()
+            val db = Room.databaseBuilder(context, IrlDatabase::class.java, name).addMigrations(*ALL_IRL_MIGRATIONS).build()
             try {
                 val dao = db.records()
                 val task = requireNotNull(dao.task("sample"))
@@ -56,10 +56,10 @@ class PauseMigrationTest {
                 assertEquals(50, dao.balance())
             } finally { db.close() }
             SQLiteDatabase.openDatabase(context.getDatabasePath(name).path, null, SQLiteDatabase.OPEN_READONLY).use { migrated ->
-                assertEquals(3, migrated.version)
+                assertEquals(4, migrated.version)
                 migrated.rawQuery("SELECT identity_hash FROM room_master_table WHERE id=42", null).use { row ->
                     assertTrue(row.moveToFirst())
-                    assertEquals(exportedSchema(3).getString("identityHash"), row.getString(0))
+                    assertEquals(exportedSchema(4).getString("identityHash"), row.getString(0))
                 }
                 migrated.rawQuery("SELECT typeof(pausedRemainingMillis), typeof(dueAt) FROM tasks WHERE id='sample'", null).use { row ->
                     assertTrue(row.moveToFirst())
@@ -67,7 +67,7 @@ class PauseMigrationTest {
                     assertEquals("null", row.getString(1))
                 }
             }
-            val reopened = Room.databaseBuilder(context, IrlDatabase::class.java, name).addMigrations(MIGRATION_2_3).build()
+            val reopened = Room.databaseBuilder(context, IrlDatabase::class.java, name).addMigrations(*ALL_IRL_MIGRATIONS).build()
             try {
                 val dao = reopened.records()
                 val task = requireNotNull(dao.widgetTask())

@@ -53,12 +53,15 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.irl.app.data.RankRules
+import com.irl.app.data.RioCosmetic
+import com.irl.app.data.RioMilestones
 import java.text.NumberFormat
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
 internal const val FORGE_SEEN_KEY = "forge_seen_tier"
 internal const val FORGE_PENDING_KEY = "forge_pending_tier"
+internal const val RIO_MILESTONE_SEEN_KEY = "rio_milestones_seen"
 
 @Composable
 internal fun RewardsScreen(
@@ -73,6 +76,7 @@ internal fun RewardsScreen(
     val pack = rewards.cosmetics.firstOrNull { it.id == "meme_pack" }
     var pendingPackConfirmation by rememberSaveable { mutableStateOf(false) }
     var showSharePreview by rememberSaveable { mutableStateOf(false) }
+    var showWrappedPreview by rememberSaveable { mutableStateOf(false) }
     var showPastWeeks by rememberSaveable { mutableStateOf(false) }
     var showPastUnlocksHint by rememberSaveable { mutableStateOf(false) }
     val tiers = RankRules.tiers.map { it.name }
@@ -84,6 +88,12 @@ internal fun RewardsScreen(
     var revealIsInspection by remember { mutableStateOf(false) }
     var pendingReveal by remember { mutableStateOf<RankReveal?>(null) }
     var promptDismissed by rememberSaveable { mutableStateOf(false) }
+    var seenRioMilestones by remember {
+        mutableStateOf(prefs.getStringSet(RIO_MILESTONE_SEEN_KEY, emptySet()).orEmpty())
+    }
+    val bannerRioCosmetic = remember(state.settings.unlockedRioMilestones, seenRioMilestones) {
+        RioMilestones.newlyUnlocked(seenRioMilestones, state.settings.unlockedRioMilestones).lastOrNull()
+    }
     val setFullScreenMoment = LocalFullScreenMoment.current
     LaunchedEffect(reveal != null) { setFullScreenMoment(reveal != null) }
     DisposableEffect(Unit) { onDispose { setFullScreenMoment(false) } }
@@ -117,6 +127,46 @@ internal fun RewardsScreen(
     }) {
         if (celebration != null) item(key = "rank_celebration") {
             RankedCelebrationBanner(celebration)
+        }
+        if (bannerRioCosmetic != null) item(key = "rio_milestone_banner") {
+            GlassCard {
+                SectionLabel("New Rio finish")
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    RetroRobot(
+                        pose = MascotPose(eyes = "smile", gesture = "nod"),
+                        modifier = Modifier.size(54.dp),
+                    )
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(bannerRioCosmetic.title, style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            bannerRioCosmetic.description,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = irlColors.secondaryText,
+                        )
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    IrlButton(
+                        "Apply finish",
+                        {
+                            val nextSeen = seenRioMilestones + bannerRioCosmetic.id
+                            seenRioMilestones = nextSeen
+                            prefs.edit().putStringSet(RIO_MILESTONE_SEEN_KEY, nextSeen).apply()
+                            onAction(IrlAction.SelectRioCosmetic(bannerRioCosmetic.id))
+                        },
+                        filled = true,
+                    )
+                    IrlButton("Dismiss", {
+                        val nextSeen = seenRioMilestones + bannerRioCosmetic.id
+                        seenRioMilestones = nextSeen
+                        prefs.edit().putStringSet(RIO_MILESTONE_SEEN_KEY, nextSeen).apply()
+                    })
+                }
+            }
         }
         val pending = pendingReveal
         if (pending != null && !promptDismissed) item(key = "forge_prompt") {
@@ -159,6 +209,35 @@ internal fun RewardsScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text("Daily XP (last 7 days)", style = MaterialTheme.typography.bodyMedium, color = irlColors.secondaryText)
+                        Text(
+                            if (state.dailyXp.hasData) {
+                                "+${state.dailyXp.last7GainedXp} gained · -${state.dailyXp.last7LostXp} lost"
+                            } else {
+                                "Needs two consecutive complete days."
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = irlColors.secondaryText,
+                        )
+                    }
+                    val net = state.dailyXp.last7NetXp
+                    Text(
+                        when {
+                            !state.dailyXp.hasData -> "—"
+                            net > 0 -> "+$net XP"
+                            else -> "$net XP"
+                        },
+                        style = MaterialTheme.typography.titleMedium,
+                        color = if (net > 0) irlColors.accentText else irlColors.primaryText,
+                    )
+                }
+                HorizontalDivider(color = irlColors.rim)
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text("Legacy XP", style = MaterialTheme.typography.bodyMedium, color = irlColors.secondaryText)
                         Text(
                             "Kept from earlier weeks. Rank points never spend it.",
@@ -181,6 +260,7 @@ internal fun RewardsScreen(
                         modifier = Modifier.clickable(role = Role.Button) { showPastUnlocksHint = true },
                     )
                 }
+                IrlButton("IRL Wrapped", { showWrappedPreview = true }, icon = IrlIcon.Share)
             }
         }
         if (pack != null && !pack.unlocked) {
@@ -265,6 +345,9 @@ internal fun RewardsScreen(
     if (showSharePreview) {
         RankSharePreviewDialog(rewards.rank, onDismiss = { showSharePreview = false })
     }
+    if (showWrappedPreview) {
+        IrlWrappedPreviewDialog(state, onDismiss = { showWrappedPreview = false })
+    }
 }
 
 @Composable
@@ -323,7 +406,7 @@ private fun RankCard(rank: UiRankProgress, onShare: () -> Unit, onInspect: () ->
                 target = rank.points,
                 style = MaterialTheme.typography.bodyMedium,
                 color = colors.heroSecondary,
-                format = { "$it qualification points" },
+                format = { if (it == 1) "1 qualification point" else "$it qualification points" },
             )
             androidx.compose.material3.LinearProgressIndicator(
                 progress = { animatedProgress.coerceIn(0f, 1f) },

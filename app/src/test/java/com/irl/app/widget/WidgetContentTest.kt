@@ -58,4 +58,68 @@ class WidgetContentTest {
         assertEquals("Walk", items[1].title)
         assertEquals("Paused", items[1].meta)
     }
+
+    @Test fun heatmapBuildsTenAlignedWeeksAndMapsGoalHeatLevels() {
+        val goalMs = settings.dailyGoalMinutes * 60_000L // 3h
+        val days = listOf(
+            DailyUsage(date.minusDays(3).toString(), (goalMs * 0.3).toLong(), (goalMs * 0.3).toLong(), true, 0, "UTC"),
+            DailyUsage(date.minusDays(2).toString(), (goalMs * 0.8).toLong(), (goalMs * 0.8).toLong(), true, 0, "UTC"),
+            DailyUsage(date.minusDays(1).toString(), (goalMs * 1.2).toLong(), (goalMs * 1.2).toLong(), true, 0, "UTC"),
+            DailyUsage(date.toString(), (goalMs * 1.8).toLong(), (goalMs * 1.8).toLong(), false, 0, "UTC"),
+        )
+        val heatmap = heatmapWidget(days, date, zone, access = true, settings = settings)
+        assertEquals(70, heatmap.cells.size)
+        assertEquals(1, heatmap.cells.count { it.isToday })
+        val byDate = heatmap.cells.associateBy { it.date }
+        assertEquals(1, byDate[date.minusDays(3)]?.level)
+        assertEquals(2, byDate[date.minusDays(2)]?.level)
+        assertEquals(3, byDate[date.minusDays(1)]?.level)
+        assertEquals(4, byDate[date]?.level)
+        assertEquals(0, byDate[date.minusDays(10)]?.level)
+        assertTrue(heatmap.summary.contains("avg"))
+        assertEquals("Usage access needed", heatmapWidget(days, date, zone, access = false, settings = settings).summary)
+    }
+
+    @Test fun bentoCombinesDailyTimeReelsUsesAndTopTwoTasks() {
+        val today = DailyUsage(date.toString(), 90 * 60_000L, 90 * 60_000L, false, 0, "UTC")
+        val yesterday = today.copy(date = date.minusDays(1).toString(), totalMillis = 120 * 60_000L, isComplete = true)
+        val t1 = TaskRules.newTask("Read", "a", 15, 0)!!
+        val t2 = TaskRules.newTask("Walk", "b", 10, 0)!!
+        val t3 = TaskRules.newTask("Stretch", "c", 5, 0)!!
+        val reels = com.irl.app.platform.ReelsDailyState(date.toString(), count = 12, bonus = 0, usesRemaining = 5, dailyUsesGrant = 5)
+
+        val bento = bentoWidget(
+            days = listOf(today, yesterday),
+            today = date,
+            zone = zone,
+            access = true,
+            settings = settings,
+            tasks = listOf(t1, t2, t3),
+            now = 60_000L,
+            reels = reels,
+        )
+        assertEquals("1h 30m", bento.timeText)
+        assertEquals("of 3h goal", bento.goalText)
+        assertEquals(0.5f, bento.goalFraction, 0.01f)
+        assertEquals("Yesterday 2h", bento.dailyDetail)
+        assertEquals("REELS", bento.statusLabel)
+        assertEquals("12/20 · 5 uses", bento.statusValue)
+        assertTrue(bento.statusOpensReels)
+        assertEquals(2, bento.tasks.size)
+
+        val noReels = bentoWidget(
+            days = listOf(today),
+            today = date,
+            zone = zone,
+            access = true,
+            settings = settings.copy(reelsCounterEnabled = false, activeSpaceId = "deep_focus"),
+            tasks = emptyList(),
+            now = 60_000L,
+            reels = reels,
+        )
+        assertEquals("SPACE", noReels.statusLabel)
+        assertEquals("Deep Focus", noReels.statusValue)
+        assertFalse(noReels.statusOpensReels)
+        assertTrue(noReels.tasks.isEmpty())
+    }
 }

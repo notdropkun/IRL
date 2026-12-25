@@ -14,11 +14,13 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -30,6 +32,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Density
 import androidx.test.core.app.ApplicationProvider
+import com.irl.app.data.IrlSpace
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -400,9 +403,10 @@ class IrlNavigationTest {
             compose.onNodeWithTag("irl-screen").performScrollToNode(hasText("Daily recap"))
             compose.onNodeWithContentDescription("$fullDay, 1h").performClick()
             compose.onNodeWithText("$shortDay · 1h").performScrollTo().assertIsDisplayed()
-            compose.onNodeWithTag("irl-screen").performScrollToNode(hasText("Daily recap"))
+            compose.onNodeWithTag("irl-screen").performScrollToNode(hasText("Weekly progress will appear after a complete week."))
             compose.onNodeWithContentDescription("Dismiss recap").performClick()
             compose.onNodeWithText("Daily recap").assertDoesNotExist()
+            compose.onNodeWithText("Screen time today").assertExists()
             compose.runOnIdle {
                 assertTrue(yesterday.toString() in prefs.getStringSet(RECAP_DISMISSAL_KEY, emptySet()).orEmpty())
             }
@@ -412,13 +416,24 @@ class IrlNavigationTest {
     }
 
     @Test
-    fun dockHasThreeTabsAndSettingsFaqExpands() {
+    fun dockHasFourTabsIncludingSpacesAndSettingsFaqExpands() {
         compose.setContent { IrlApp(launched) {} }
         tab("Home").assertIsDisplayed()
         tab("Tasks").assertIsDisplayed()
+        tab("Spaces").assertIsDisplayed()
         tab("Ranked").assertIsDisplayed()
         compose.onNode(hasText("Settings") and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab))
             .assertDoesNotExist()
+        tab("Spaces").performClick()
+        compose.onNodeWithTag("irl-screen").performScrollToNode(hasText("Today's Rhythm"))
+        compose.onNodeWithText("Today's Rhythm").assertIsDisplayed()
+        compose.onNodeWithTag("irl-screen").performScrollToNode(hasText("Active Space"))
+        compose.onNodeWithText("Active Space").assertIsDisplayed()
+        compose.onNodeWithTag("irl-screen").performScrollToNode(hasText("Physical Anchors"))
+        compose.onNodeWithText("Physical Anchors").assertIsDisplayed()
+        compose.onNodeWithTag("irl-screen").performScrollToNode(hasText("Scan QR"))
+        compose.onNodeWithText("Scan QR").assertIsDisplayed()
+        compose.onNodeWithText("Create anchor").assertIsDisplayed()
         compose.onNodeWithContentDescription("Settings").performClick()
         settingsControl("Ranks and unlocks").performClick()
         settingsControl("What counts as screen time?").performClick()
@@ -479,6 +494,100 @@ class IrlNavigationTest {
                     true
                 }.getOrDefault(false)
         }
+    }
+
+    @Test fun homeSpaceBadgeOpensSpacesAndDeepFocusHidesMoments() {
+        val state = launched.copy(
+            settings = launched.settings.copy(
+                momentsEnabled = true,
+                activeSpace = IrlSpace.DEEP_FOCUS,
+            ),
+        )
+        compose.setContent { IrlApp(state) {} }
+        compose.onNodeWithText("IRL Moments").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Active space Deep Focus. Open Spaces tab").performClick()
+        tab("Spaces").assertIsSelected()
+        compose.onNodeWithTag("irl-screen").performScrollToNode(hasText("Active Space"))
+        compose.onNodeWithText("Active Space").assertIsDisplayed()
+    }
+
+    @Test fun monitoringSettingsExposeBehaviorRadarAndBedtimeHours() {
+        val actions = mutableListOf<IrlAction>()
+        compose.setContent { IrlApp(launched) { actions += it } }
+        compose.onNodeWithContentDescription("Settings").performClick()
+        settingsControl("Screen time").performClick()
+        settingsControl("App hopping").performClick()
+        settingsControl("Empty pickups").performClick()
+        settingsControl("Scroll bouts").performClick()
+        settingsControl("Bedtime hours").performClick()
+        compose.onNodeWithText("Save hours").performClick()
+        assertTrue(IrlAction.Toggle(UiToggle.RadarHopping, false) in actions)
+        assertTrue(IrlAction.Toggle(UiToggle.RadarEmptyPickup, false) in actions)
+        assertTrue(IrlAction.Toggle(UiToggle.RadarScrollBout, false) in actions)
+        assertTrue(actions.any { it is IrlAction.SetBedtimeWindow && it.startMinutes == 23 * 60 && it.endMinutes == 7 * 60 })
+    }
+
+    @Test fun onboardingSpacesStepShowcasesSpacesAnchorsAndHardwareDisclosure() {
+        val state = launched.copy(settings = UiSettings(reducedMotion = true))
+        compose.setContent { IrlApp(state) {} }
+        repeat(5) { settingsControl("Next").performClick() }
+        compose.onNodeWithText("Switch context with Spaces").assertIsDisplayed()
+        compose.onNodeWithText("IRL Anchor card · NFC or QR").assertIsDisplayed()
+        compose.onAllNodesWithText("Open Spaces").assertCountEquals(0)
+        repeat(3) { settingsControl("Next").performClick() }
+        settingsControl("Optional Android settings").performClick()
+        compose.onNodeWithTag("irl-screen").performScrollToNode(hasText("Camera and NFC (optional)"))
+        compose.onNodeWithText("Camera and NFC (optional)").assertIsDisplayed()
+    }
+
+    @Test fun rewardsOpensIrlWrappedWithPrivacyToggleOffByDefault() {
+        val day = java.time.LocalDate.of(2026, 12, 20)
+        val state = launched.copy(
+            today = day.plusDays(1),
+            days = listOf(UiUsageDay(day, 90 * 60_000L, 90 * 60_000L, complete = true, zoneId = "UTC")),
+            rewards = UiRewards(
+                recaps = listOf(
+                    UiWeeklyRecap(day.minusDays(6), valid = true, reclaimedMillis = 45 * 60_000L, improvementPercent = 12.0),
+                ),
+            ),
+        )
+        compose.setContent { IrlApp(state) {} }
+        tab("Ranked").performClick()
+        compose.onNodeWithTag("irl-screen").performScrollToNode(hasText("IRL Wrapped"))
+        compose.onNodeWithText("IRL Wrapped").performClick()
+        compose.onNodeWithContentDescription("1080 by 1080 IRL Wrapped card preview").assertIsDisplayed()
+        compose.onNodeWithText("1h 30m daily average", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Include exact screen time").performClick()
+        compose.onNodeWithText("1h 30m daily average", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Story (9:16)").performClick()
+        compose.onNodeWithContentDescription("1080 by 1920 IRL Wrapped card preview").assertIsDisplayed()
+    }
+
+    @Test fun appearanceSettingsPreviewAllRioStylesAndRespectLocks() {
+        val actions = mutableListOf<IrlAction>()
+        val state = launched.copy(
+            settings = launched.settings.copy(
+                unlockedRioMilestones = setOf("classic", "sage_visor"),
+                selectedRioCosmetic = "classic",
+            ),
+        )
+        compose.setContent { IrlApp(state) { actions += it } }
+        compose.onNodeWithContentDescription("Settings").performClick()
+        settingsControl("Appearance").performClick()
+        settingsControl("Rio style").performClick()
+        compose.onNodeWithTag("irl-screen").performScrollToNode(hasText("Legend Halo (Locked)"))
+        compose.onNodeWithText("Legend Halo (Locked)").performClick()
+        compose.onNodeWithTag("irl-screen").performScrollToNode(hasText("Locked: Reach Silver rank or 5 rank points"))
+        compose.onNodeWithText("Locked: Reach Silver rank or 5 rank points").assertIsDisplayed()
+        compose.onNodeWithTag("irl-screen").performScrollToNode(hasText("Apply Legend Halo"))
+        compose.onNodeWithText("Apply Legend Halo").performClick()
+        assertTrue(actions.isEmpty())
+
+        compose.onNodeWithTag("irl-screen").performScrollToNode(hasText("Sage Visor"))
+        compose.onNodeWithText("Sage Visor").performClick()
+        compose.onNodeWithTag("irl-screen").performScrollToNode(hasText("Apply Sage Visor"))
+        compose.onNodeWithText("Apply Sage Visor").performClick()
+        assertTrue(IrlAction.SelectRioCosmetic("sage_visor") in actions)
     }
 
     private fun backAtTop() {

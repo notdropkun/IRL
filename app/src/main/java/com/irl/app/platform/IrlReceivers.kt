@@ -29,6 +29,26 @@ class TaskNotificationReceiver : BroadcastReceiver() {
         if (uri.scheme != "irl" || uri.authority != "delivery") return
         val segments = uri.pathSegments
         val id = segments.firstOrNull()?.takeIf(taskIdPattern::matches) ?: return
+        if (action == Delivery.RADAR_FEEDBACK) {
+            if (segments.size != 4) return
+            val pattern = RadarPattern.entries.firstOrNull { it.name == segments[1] } ?: return
+            val variantKey = segments[2].takeIf(variantKeyPattern::matches) ?: return
+            val helpfulFlag = segments[3].takeIf { it == "0" || it == "1" } ?: return
+            val platform = (context.applicationContext as? PlatformOwner)?.platform ?: return
+            val result = goAsync()
+            CoroutineScope(Dispatchers.IO).launch {
+                try {
+                    withTimeout(8_000) {
+                        platform.receiveRadarFeedback(pattern, variantKey, helpful = helpfulFlag == "1")
+                    }
+                } catch (failure: IOException) {
+                    Log.w("IrlReceiver", "Radar feedback could not read local data", failure)
+                } finally {
+                    result.finish()
+                }
+            }
+            return
+        }
         val minutes = if (action == Delivery.START) {
             if (segments.size != 2) return
             segments[1].toIntOrNull()?.takeIf(::isNotificationDuration) ?: return
@@ -54,9 +74,10 @@ class TaskNotificationReceiver : BroadcastReceiver() {
 
     private companion object {
         val taskIdPattern = Regex("[0-9a-fA-F-]{36}")
+        val variantKeyPattern = Regex("[A-Za-z0-9_|:-]{1,64}")
         val allowedActions = setOf(Delivery.REPLY, Delivery.START, Delivery.COMPLETE, Delivery.CANCEL,
             Delivery.DISMISS, Delivery.DISMISS_ACTIVE_TASK, Delivery.RESTORE_TASK, Delivery.DISMISS_DRAFT, Delivery.TIMER,
-            Delivery.DISMISS_OVERALL, Delivery.DISMISS_APP)
+            Delivery.DISMISS_OVERALL, Delivery.DISMISS_APP, Delivery.RADAR_FEEDBACK)
     }
 }
 

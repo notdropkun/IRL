@@ -39,6 +39,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.irl.app.data.RankRules
+import com.irl.app.data.RioCosmetic
 import com.irl.app.platform.AndroidAccess
 import com.irl.app.platform.IrlNotifications
 import com.irl.app.ui.AnchoredSpeechBubble
@@ -194,6 +195,7 @@ internal fun CreatorTools(app: IrlApplication, model: IrlViewModel) {
                         modifier = Modifier.size(robotSize),
                         extraTilt = rioController.moveTilt.value,
                         extraGazeX = rioController.gazeOverride.value,
+                        cosmetic = uiState.settings.selectedRioCosmetic,
                     ) {
                         rioExpressionIndex++
                     }
@@ -207,6 +209,15 @@ internal fun CreatorTools(app: IrlApplication, model: IrlViewModel) {
                     IrlButton(movement.label, { rioController.trigger(movement, !motion, sounds) })
                 }
                 IrlButton("Cycle expression", { rioExpressionIndex++ })
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                RioCosmetic.entries.forEach { cosmetic ->
+                    IrlButton(
+                        cosmetic.title,
+                        { scope.launch { VariantFeatures.setRioCosmetic(app, cosmetic.id) } },
+                        filled = uiState.settings.selectedRioCosmetic == cosmetic.id,
+                    )
+                }
             }
         }
 

@@ -70,7 +70,7 @@ internal fun rememberGlassRefraction(
     backdrop: GlassBackdrop?,
     selection: Boolean = false,
     cornerRadius: Dp = 28.dp,
-    frost: Float = if (selection) 0.04f else 0.08f,
+    frost: Float = if (selection) 0.09f else 0.18f,
     magnification: Float = if (selection) 0.08f else 0.045f,
     dispersion: Float = if (selection) 0.28f else 0.16f,
     touchPos: Offset = Offset(-1f, -1f),
@@ -161,21 +161,24 @@ internal fun LiquidGlassContainer(
 ) {
     val colors = irlColors
     val darkMode = colors.background.luminance() < 0.5f
-    val tint = if (backdrop == null) {
-        colors.glass.copy(alpha = if (darkMode) 0.56f else 0.72f)
-    } else if (selection) {
-        if (darkMode) Color(0x109CB2C9) else Color(0x16FFFFFF)
-    } else {
-        if (darkMode) Color(0x12080C10) else Color(0x10FFFFFF)
+    val hasBackdrop = backdrop != null
+    val edge = remember(colors, selection) { liquidGlassEdge(colors, selection) }
+    val specularFill = remember(colors, darkMode, selection, hasBackdrop) {
+        val topTint = when {
+            !hasBackdrop -> colors.glass.copy(alpha = if (darkMode) 0.56f else 0.76f)
+            selection -> if (darkMode) Color(0x309CB2C9) else Color(0x48FFFFFF)
+            else -> if (darkMode) Color(0x780E141B) else Color(0x88F1F4F8)
+        }
+        val midTint = when {
+            !hasBackdrop -> colors.glass.copy(alpha = if (darkMode) 0.36f else 0.54f)
+            else -> Color.Transparent
+        }
+        val bottomTint = when {
+            !hasBackdrop -> colors.rim.copy(alpha = if (darkMode) 0.18f else 0.24f)
+            else -> if (darkMode) Color(0x3806090D) else Color(0x288FA3B8)
+        }
+        Brush.verticalGradient(colors = listOf(topTint, midTint, bottomTint))
     }
-    val edge = liquidGlassEdge(colors, selection)
-    val specularFill = Brush.verticalGradient(
-        colors = listOf(
-            tint,
-            Color.Transparent,
-            if (darkMode) Color(0x1206090D) else Color(0x0C8FA3B8),
-        ),
-    )
     Box(modifier.clip(shape).border(0.75.dp, edge, shape)) {
         Box(
             Modifier.matchParentSize().then(
@@ -204,20 +207,23 @@ internal fun BoxScope.LiquidGlassBacking(
 ) {
     val colors = irlColors
     val darkMode = colors.background.luminance() < 0.5f
-    val tint = if (backdrop == null) {
-        colors.glass.copy(alpha = if (darkMode) 0.56f else 0.72f)
-    } else if (selection) {
-        if (darkMode) Color(0x109CB2C9) else Color(0x16FFFFFF)
-    } else {
-        if (darkMode) Color(0x12080C10) else Color(0x10FFFFFF)
+    val hasBackdrop = backdrop != null
+    val specularFill = remember(colors, darkMode, selection, hasBackdrop) {
+        val topTint = when {
+            !hasBackdrop -> colors.glass.copy(alpha = if (darkMode) 0.56f else 0.76f)
+            selection -> if (darkMode) Color(0x309CB2C9) else Color(0x48FFFFFF)
+            else -> if (darkMode) Color(0x780E141B) else Color(0x88F1F4F8)
+        }
+        val midTint = when {
+            !hasBackdrop -> colors.glass.copy(alpha = if (darkMode) 0.36f else 0.54f)
+            else -> Color.Transparent
+        }
+        val bottomTint = when {
+            !hasBackdrop -> colors.rim.copy(alpha = if (darkMode) 0.18f else 0.24f)
+            else -> if (darkMode) Color(0x3806090D) else Color(0x288FA3B8)
+        }
+        Brush.verticalGradient(colors = listOf(topTint, midTint, bottomTint))
     }
-    val specularFill = Brush.verticalGradient(
-        colors = listOf(
-            tint,
-            Color.Transparent,
-            if (darkMode) Color(0x1206090D) else Color(0x0C8FA3B8),
-        ),
-    )
     Box(
         Modifier.matchParentSize().then(
             rememberGlassRefraction(

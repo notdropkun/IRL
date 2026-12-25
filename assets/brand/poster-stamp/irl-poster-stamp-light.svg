@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="1024" height="1024" role="img" aria-label="IRL Poster Stamp Logo (Light)">
+  <title>IRL Poster Stamp — Light Primary</title>
+  <rect width="108" height="108" fill="#DCE5EE"/>
+  <!-- I block -->
+  <rect x="30" y="30" width="16.5" height="22.5" rx="2.4" fill="#0E1318"/>
+  <!-- R block -->
+  <path d="M51 30 H69 A7.8 7.8 0 0 1 76.8 37.8 V39.2 A7 7 0 0 1 72 45.8 L77.5 52.5 H65 L60.8 46.2 H60.4 V52.5 H51 Z" fill="#0E1318"/>
+  <!-- L block -->
+  <path d="M30 56.5 H44.8 V69.5 H59 V78 H30 Z" fill="#0E1318"/>
+  <!-- Brutalist square period -->
+  <rect x="63.5" y="61.5" width="14" height="16.5" rx="2.8" fill="#D97245"/>
+</svg>

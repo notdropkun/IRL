@@ -19,6 +19,7 @@ import com.irl.app.data.IrlSettings
 import com.irl.app.data.NotificationPersonality
 import com.irl.app.data.RewardCatalog
 import com.irl.app.data.RewardState
+import com.irl.app.data.RioCosmetic
 import com.irl.app.data.UnlockedReward
 import com.irl.app.ui.UiToggle
 import kotlinx.coroutines.flow.Flow
@@ -43,6 +44,8 @@ internal object VariantFeatures {
     private val appearance = stringPreferencesKey("test_appearance")
     private val tone = stringPreferencesKey("test_tone")
     private val intensity = stringPreferencesKey("test_chaotic_intensity")
+    private val rioUnlocked = booleanPreferencesKey("test_rio_unlocked")
+    private val rioStyle = stringPreferencesKey("test_rio_style")
 
     private fun store(context: Context) = context.applicationContext.creatorPreferences
 
@@ -93,6 +96,10 @@ internal object VariantFeatures {
             tone = NotificationPersonality.entries.firstOrNull { it.name == preferences[tone] },
             intensity = ChaoticIntensity.entries.firstOrNull { it.name == preferences[intensity] },
             images = preferences[images],
+            rioUnlockedIds = if (active && preferences[rioUnlocked] == true && !showLocked) {
+                RioCosmetic.entries.mapTo(mutableSetOf()) { it.id }
+            } else null,
+            selectedRioCosmetic = if (active) preferences[rioStyle] else null,
         )
     }
 
@@ -151,6 +158,15 @@ internal object VariantFeatures {
 
     suspend fun setIntensity(context: Context, value: ChaoticIntensity): Boolean =
         whenEnabled(context) { this[intensity] = value.name }
+
+    suspend fun setRioCosmetic(context: Context, cosmeticId: String): Boolean =
+        whenEnabled(context) {
+            this[rioUnlocked] = true
+            this[rioStyle] = RioCosmetic.fromId(cosmeticId).id
+        }
+
+    suspend fun unlockAllRio(context: Context) =
+        whenEnabled(context) { this[rioUnlocked] = true }
 
     suspend fun redeem(context: Context, id: String): Boolean? {
         var result: Boolean? = null

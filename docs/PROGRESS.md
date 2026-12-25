@@ -1,5 +1,15 @@
 # IRL development progress
 
+## IRL 1.0.1
+
+- Unified movable liquid-glass `DynamicIslandOverlay` (edge-snapping, drag persistence, expand/collapse, API 31+ blur behind + frost fallback) and translucent blurred Phone Gate / Reels blocker cards with abbreviation badges.
+- Replaced Focus Tokens permanently with stackable daily Reels extra-timer uses (`+5/day` standard, `+10/day` for `Immortal`/`IRL Legend`, 30-day catch-up cap, clock-rollback safe).
+- Added `DailyXpRules` (`Today` vs `Yesterday` complete days, `±10 XP/hr`, capped `±100 XP/day`, `50 net XP = 1 rank point`) across Rank calculations, Rio milestone sync, Home **The last 7 days**, Ranked **Weekly recap**, and Settings **How ranks work**.
+- Enabled all optional features ON by default via one-time `allFeaturesOnV1Migration` (`loopAwareness`, `notificationImagesEnabled`, `taskFollowUpsEnabled`, `dailyRecapEnabled`, `momentsEnabled`, `radarBedtimeEnabled` `23:00–07:00`).
+- Rebuilt `StartupRevealOverlay` (`560ms` optical aperture ring reveal) and `IrlTutorial` (`TutorialStages.kt`: 9-step animated feature walkthrough with tab-opening buttons removed).
+- Added **Screen time heatmap** (`4×2`, 70-day Mon–Sun goal-relative bitmap) and **Magic Bento · Today & Tasks** (`4×2`, modular rimmed glass cells) widgets while keeping the existing **Tasks** widget unchanged.
+- Verified with `124` Consumer / `128` Creator unit tests, lint, both debug APKs, and live physical Android 14 device checks.
+
 ## IRL 2.0 Creator implementation
 
 - Integrated Midnight Glass, free Soft Glass and legacy appearance options, the native glass dock, and an animated Retro Robot tour through live screens and permission explanations.

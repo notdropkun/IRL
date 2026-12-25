@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
@@ -55,6 +56,8 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.irl.app.data.DailyXpSummary
+import com.irl.app.data.IrlSpace
 import kotlinx.coroutines.delay
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -65,6 +68,7 @@ internal fun HomeScreen(
     state: IrlUiState,
     onAction: (IrlAction) -> Unit,
     mascot: @Composable (HomeMascotLayout) -> Unit = { header -> header({}, {}) },
+    onOpenSpaces: () -> Unit = {},
     onSettings: () -> Unit,
 ) {
     var creating by rememberSaveable { mutableStateOf(false) }
@@ -105,7 +109,10 @@ internal fun HomeScreen(
         }
     }) {
         item {
-            PageTitle("Today", state.today.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL)))
+            val todayFormatter = remember { DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL) }
+            PageTitle("Today", state.today.format(todayFormatter)) {
+                SpaceStatusBadge(settings.activeSpace, onOpenSpaces)
+            }
         }
         item {
             ScreenTimeCard(
@@ -120,10 +127,11 @@ internal fun HomeScreen(
                 week = week,
                 goalMillis = settings.goalMinutes * 60_000L,
                 recap = if (settings.comparisonsEnabled) recap else null,
+                dailyXp = state.dailyXp,
                 comparisonsEnabled = settings.comparisonsEnabled,
             )
         }
-        if (settings.momentsEnabled) item(key = "moments") { MomentsCard(state.today) }
+        if (settings.momentsEnabled && settings.activeSpace != IrlSpace.DEEP_FOCUS) item(key = "moments") { MomentsCard(state.today) }
         val showRecap = settings.dailyRecapEnabled && !recapDismissed && daily.hasNewData
         if (settings.dailyRecapEnabled && daily.hasNewData) {
             item(key = "daily_recap_$recapDate") {
@@ -152,6 +160,34 @@ internal fun HomeScreen(
             onAction(IrlAction.SetInterval(UiInterval.Goal, it))
             editingGoal = false
         }
+    }
+}
+
+@Composable
+private fun SpaceStatusBadge(space: IrlSpace, onClick: () -> Unit) {
+    val colors = irlColors
+    val active = space != IrlSpace.DEFAULT
+    Row(
+        Modifier
+            .heightIn(min = 48.dp)
+            .clip(CircleShape)
+            .background(if (active) colors.action else colors.mutedFill)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = "Active space ${space.label}. Open Spaces tab" }
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IrlGlyph(
+            IrlIcon.Space,
+            if (active) colors.onAction else colors.accentText,
+            Modifier.size(16.dp),
+        )
+        Text(
+            space.label,
+            style = MaterialTheme.typography.labelLarge,
+            color = if (active) colors.onAction else colors.accentText,
+        )
     }
 }
 
@@ -252,13 +288,14 @@ private fun WeekCard(
     week: List<Pair<LocalDate, UiUsageDay?>>,
     goalMillis: Long,
     recap: UiWeeklyRecap?,
+    dailyXp: DailyXpSummary,
     comparisonsEnabled: Boolean,
 ) {
     val available = week.mapNotNull { it.second }
     val scale = maxOf(available.maxOfOrNull { it.totalMillis } ?: 0L, goalMillis).coerceAtLeast(1L)
-    val dateFormatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL)
-    val shortDateFormatter = DateTimeFormatter.ofPattern("EEE, MMM d")
-    val letterFormatter = DateTimeFormatter.ofPattern("EEEEE")
+    val dateFormatter = remember { DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL) }
+    val shortDateFormatter = remember { DateTimeFormatter.ofPattern("EEE, MMM d") }
+    val letterFormatter = remember { DateTimeFormatter.ofPattern("EEEEE") }
     val motion = LocalIrlMotion.current
     val view = LocalView.current
     val haptics = LocalHapticsEnabled.current
@@ -369,6 +406,29 @@ private fun WeekCard(
             }
         }
         if (comparisonsEnabled) {
+            if (dailyXp.hasData) {
+                val gained = dailyXp.last7GainedXp
+                val lost = dailyXp.last7LostXp
+                Row(
+                    Modifier.fillMaxWidth()
+                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
+                        .background(irlColors.mutedFill)
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        "Daily XP (7 days)",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = irlColors.secondaryText,
+                    )
+                    Text(
+                        "+$gained XP gained · -$lost XP lost",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = irlColors.accentText,
+                    )
+                }
+            }
             val text = when {
                 recap == null -> "Time reclaimed will show after two comparable weeks."
                 recap.reclaimedMillis > 0 -> "${formatUsage(recap.reclaimedMillis)} reclaimed in your latest comparable week"

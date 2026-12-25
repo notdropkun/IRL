@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -67,12 +68,18 @@ internal fun DailyRecapCard(recap: DailyRecap, onDismiss: (() -> Unit)? = null) 
             Box(Modifier.weight(1f)) { SectionLabel("Daily recap") }
             if (onDismiss != null) {
                 Box(
-                    Modifier.size(34.dp).clip(CircleShape).background(irlColors.mutedFill)
+                    Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                        .clip(CircleShape)
                         .clickable(role = Role.Button, onClick = onDismiss)
                         .semantics { contentDescription = "Dismiss recap" },
                     contentAlignment = Alignment.Center,
                 ) {
-                    IrlGlyph(IrlIcon.Close, irlColors.secondaryText, Modifier.size(14.dp))
+                    Box(
+                        Modifier.size(34.dp).clip(CircleShape).background(irlColors.mutedFill),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        IrlGlyph(IrlIcon.Close, irlColors.secondaryText, Modifier.size(14.dp))
+                    }
                 }
             }
         }
@@ -111,7 +118,7 @@ private val moments = listOf(
     "Take a short walk and look for something you haven’t noticed before.",
     "Hum the chorus of a song you know by heart.",
     "Write down one thing you want to remember about today.",
-    "Pick one small piece of something you’ve been meaning to study.",
+    "Pick one small piece of something you’ve been meaning to learn.",
     "Ask someone nearby how their day is going.",
     "Listen to a whole song with the screen turned over.",
 )

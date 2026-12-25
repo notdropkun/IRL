@@ -26,15 +26,6 @@ class ContextualAwarenessTest {
         assertFalse(loopDue(later, null, 11 * minute))
     }
 
-    @Test fun intentionHasOneEligibleWindowPerSelection() {
-        val start = 1000L
-        assertFalse(intentionDue(start, null, start - 1))
-        assertFalse(intentionDue(start, null, start + 9 * MILLIS_PER_MINUTE))
-        assertTrue(intentionDue(start, null, start + 10 * MILLIS_PER_MINUTE))
-        assertFalse(intentionDue(start, start, start + 30 * MILLIS_PER_MINUTE))
-        assertFalse(intentionDue(start, null, start + 121 * MILLIS_PER_MINUTE))
-    }
-
     @Test fun aLoopUsesOneIndividualCardAndRespectsItsThresholdSwipeAndCooldown() {
         val now = 60 * MILLIS_PER_MINUTE
         val sample = ForegroundAppUsage("feed", 6 * MILLIS_PER_MINUTE, now, null, recentOpenings = 4)
@@ -53,7 +44,7 @@ class ContextualAwarenessTest {
             reason(current = sample.copy(activeMillis = 10 * MILLIS_PER_MINUTE), last = now))
     }
 
-    @Test fun usesObservedLoopCountIntentionAndCompatibleMeme() {
+    @Test fun usesObservedLoopCountAndCompatibleMeme() {
         val event = MessageEvent.APP_RETURN
         val loop = NotificationValues(appName = "Photos", recentOpenings = 4)
         val lines = ChaoticIntensity.entries.map {
@@ -66,8 +57,6 @@ class ContextualAwarenessTest {
             preferredReaction = NotificationArt.preferredReaction(event, loop, ChaoticIntensity.MENACE))
         assertTrue("side-eye" in requireNotNull(image).reactionTags)
         for (tone in NotificationPersonality.entries) {
-            val text = NotificationCopy.message(MessageEvent.SCREEN, tone, 0, NotificationValues(intention = "Studying"))
-            assertTrue("Studying" in text)
             for (scenario in MessageEvent.entries) for (level in ChaoticIntensity.entries) {
                 val fallback = NotificationCopy.message(scenario, tone, 0, intensity = level)
                 assertTrue(fallback.isNotBlank() && "{{" !in fallback)

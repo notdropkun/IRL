@@ -52,7 +52,7 @@ class RankPointMigrationTest {
             }
 
             val db = Room.databaseBuilder(context, IrlDatabase::class.java, name)
-                .addMigrations(MIGRATION_2_3)
+                .addMigrations(*ALL_IRL_MIGRATIONS)
                 .build()
             try {
                 val migrated = db.records().evaluations().associateBy(WeeklyEvaluation::periodStart)

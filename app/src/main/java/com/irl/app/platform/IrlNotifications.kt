@@ -37,6 +37,7 @@ internal object Delivery {
     const val DISMISS_DRAFT = "com.irl.app.action.DISMISS_DRAFT"
     const val DISMISS_OVERALL = "com.irl.app.action.DISMISS_OVERALL"
     const val DISMISS_APP = "com.irl.app.action.DISMISS_APP"
+    const val RADAR_FEEDBACK = "com.irl.app.action.RADAR_FEEDBACK"
     const val TIMER = "com.irl.app.action.TIMER"
 
     fun pending(
@@ -45,7 +46,33 @@ internal object Delivery {
         id: String,
         minutes: Int? = null,
         reply: Boolean = false,
-    ): PendingIntent = requireNotNull(pendingIntent(context, action, id, minutes, reply, 0))
+    ): PendingIntent = requireNotNull(pendingIntent(context, action, id, minutes, reply, PendingIntent.FLAG_UPDATE_CURRENT))
+
+    fun radarFeedbackPending(
+        context: Context,
+        feedbackId: String,
+        pattern: RadarPattern,
+        variantKey: String,
+        helpful: Boolean,
+    ): PendingIntent {
+        val intent = Intent(context, TaskNotificationReceiver::class.java).apply {
+            action = RADAR_FEEDBACK
+            data = Uri.Builder()
+                .scheme("irl")
+                .authority("delivery")
+                .appendPath(feedbackId)
+                .appendPath(pattern.name)
+                .appendPath(variantKey)
+                .appendPath(if (helpful) "1" else "0")
+                .build()
+        }
+        return PendingIntent.getBroadcast(
+            context,
+            0,
+            intent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+    }
 
     fun existing(context: Context, action: String, id: String): PendingIntent? =
         pendingIntent(context, action, id, null, false, PendingIntent.FLAG_NO_CREATE)
@@ -96,6 +123,8 @@ internal class IrlNotifications(private val context: Context, private val access
                     .apply { description = "Optional follow-ups for unfinished tasks" },
                 NotificationChannel(REWARD_CHANNEL, "Weekly recaps", NotificationManager.IMPORTANCE_DEFAULT)
                     .apply { description = "Optional weekly celebrations and achievements" },
+                NotificationChannel(RADAR_CHANNEL, "Habit radar", NotificationManager.IMPORTANCE_DEFAULT)
+                    .apply { description = "Quiet check-ins for hopping, empty pickups, scroll bouts, and bedtime drift" },
             )
         )
     }
@@ -105,6 +134,7 @@ internal class IrlNotifications(private val context: Context, private val access
     fun canPostTask(): Boolean = canPost(TASK_CHANNEL)
     fun canPostFollowUp(): Boolean = canPost(FOLLOW_UP_CHANNEL)
     fun canPostWeekly(): Boolean = canPost(REWARD_CHANNEL)
+    fun canPostRadar(): Boolean = canPost(RADAR_CHANNEL)
     fun screenChannelEnabled(): Boolean = channelEnabled(SCREEN_CHANNEL)
     fun appChannelEnabled(): Boolean = channelEnabled(APP_CHANNEL)
 
@@ -128,17 +158,54 @@ internal class IrlNotifications(private val context: Context, private val access
         return post(SCREEN_TAG, SCREEN_CHANNEL, notification.build())
     }
 
-    fun appAwareness(title: String, body: String, icon: Drawable?, tagToken: String, art: Bitmap?): Boolean {
-        val notification = builder(APP_CHANNEL, title, body)
+    fun appAwareness(
+        title: String,
+        body: String,
+        icon: Drawable?,
+        tagToken: String,
+        art: Bitmap?,
+        boutSummary: String? = null,
+    ): Boolean {
+        val fullBody = if (boutSummary != null) "$boutSummary\n$body" else body
+        val notification = builder(APP_CHANNEL, title, fullBody)
             .setSubText("IRL · App awareness")
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setSilent(true)
             .setDeleteIntent(Delivery.pending(context, Delivery.DISMISS_APP, tagToken))
-            .withArt(art, body)
+            .withArt(art, fullBody)
         icon?.let { notification.setLargeIcon(renderIcon(it)) }
         return post(APP_TAG, APP_CHANNEL, notification.build(), APP_NOTIFICATION_ID)
     }
+
+    fun radarHint(
+        feedbackId: String,
+        pattern: RadarPattern,
+        variantKey: String,
+        title: String,
+        body: String,
+        silent: Boolean,
+    ): Boolean {
+        val notification = builder(RADAR_CHANNEL, title, body)
+            .setSubText("IRL · Habit radar")
+            .setSilent(silent)
+            .setAutoCancel(true)
+            .setTimeoutAfter(TimeUnit.MINUTES.toMillis(20))
+            .addAction(
+                0,
+                "Helpful",
+                Delivery.radarFeedbackPending(context, feedbackId, pattern, variantKey, helpful = true),
+            )
+            .addAction(
+                0,
+                "Less like this",
+                Delivery.radarFeedbackPending(context, feedbackId, pattern, variantKey, helpful = false),
+            )
+            .build()
+        return post(RADAR_TAG, RADAR_CHANNEL, notification, RADAR_NOTIFICATION_ID)
+    }
+
+    fun clearRadarHint() { manager?.cancel(RADAR_TAG, RADAR_NOTIFICATION_ID) }
 
     fun screenMilestone(title: String, body: String, art: Bitmap?, silent: Boolean = false): Boolean = post(
         SCREEN_MILESTONE_TAG, SCREEN_MILESTONE_CHANNEL,
@@ -326,15 +393,18 @@ internal class IrlNotifications(private val context: Context, private val access
         const val TASK_CHANNEL = "task_timers"
         const val FOLLOW_UP_CHANNEL = "task_follow_ups"
         const val REWARD_CHANNEL = "weekly_rewards"
+        const val RADAR_CHANNEL = "radar_checkins"
         const val SCREEN_TAG = "screen"
         const val SCREEN_MILESTONE_TAG = "screen_milestone"
         const val APP_TAG = "app_awareness"
+        const val RADAR_TAG = "radar_hint"
         const val DRAFT_TAG = "draft"
         const val WEEKLY_TAG = "weekly"
         const val COMPLETION_TAG = "task_completed"
         const val TASK_PREFIX = "task/"
         const val NOTIFICATION_ID = 1
         const val APP_NOTIFICATION_ID = 2
+        const val RADAR_NOTIFICATION_ID = 3
         const val FINGERPRINT = "com.irl.app.task.fingerprint"
         val TASK_EXPIRY_PATTERN = longArrayOf(0L, 30L, 70L, 30L, 70L, 30L, 70L, 30L, 70L, 30L)
     }

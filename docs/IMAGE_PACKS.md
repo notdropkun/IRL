@@ -30,7 +30,7 @@ The source index documents where a candidate uses a published variant or an alte
 
 ## Professional Image Pack
 
-Time Awareness, Take a Break, Intentional Focus, Task Progress, and Weekly Achievement retain their five original files and notification styles. They were created for IRL with OpenAI ImageGen under the service terms. [OpenAI Terms of Use](https://openai.com/policies/terms-of-use/)
+Time Awareness, Take a Break, Intentional Focus, Task Progress, and Weekly Achievement retain their five original custom illustrations and notification styles created for IRL.
 
 ## Private Creator imports
 

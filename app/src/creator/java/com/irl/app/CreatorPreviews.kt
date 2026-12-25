@@ -28,7 +28,6 @@ internal object CreatorPreviews {
         imported: NotificationPicture? = null,
         intensity: ChaoticIntensity = ChaoticIntensity.UNHINGED,
         recentOpenings: Int? = null,
-        intention: String? = null,
     ): Boolean {
         if (!AndroidAccess(context).canNotify()) return false
         val manager = context.getSystemService(NotificationManager::class.java) ?: return false
@@ -49,7 +48,6 @@ internal object CreatorPreviews {
                 taskName = "Read a chapter",
                 xpEarned = sampleXp,
                 recentOpenings = recentOpenings,
-                intention = intention,
         )
         val copy = NotificationCopy.message(event, tone, 0, values, intensity = intensity)
         val builder = NotificationCompat.Builder(context, CHANNEL)

@@ -13,7 +13,7 @@ internal fun Context.applyLauncherIcon(style: LauncherStyle) {
     val disabled = PackageManager.COMPONENT_ENABLED_STATE_DISABLED
     val flags = PackageManager.DONT_KILL_APP
     val target = (listOf(style) + (LauncherStyle.entries - style)).associate {
-        ComponentName(this, "$packageName.${it.alias}") to if (it == style) enabled else disabled
+        ComponentName(this, "com.irl.app.${it.alias}") to if (it == style) enabled else disabled
     }
     if (target.all { (component, value) -> manager.getComponentEnabledSetting(component) == value }) return
     if (Build.VERSION.SDK_INT >= 33) {

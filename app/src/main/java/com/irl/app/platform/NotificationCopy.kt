@@ -1,7 +1,8 @@
 package com.irl.app.platform
 
-import com.irl.app.data.NotificationPersonality
+import com.irl.app.data.AwarenessFeedback
 import com.irl.app.data.ChaoticIntensity
+import com.irl.app.data.NotificationPersonality
 
 internal enum class MessageEvent {
     SCREEN, EXTENDED, APP_USAGE, APP_RETURN, TASK_CREATED, ELAPSED, FOLLOW_UP,
@@ -19,7 +20,6 @@ internal data class NotificationValues(
     val observedAppOpenings: Int? = null,
     val taskMinutesRemaining: Int? = null,
     val recentOpenings: Int? = null,
-    val intention: String? = null,
 ) {
     fun resolve(token: String): String? = when (token) {
         "total" -> totalMinutes?.toString()
@@ -32,7 +32,6 @@ internal data class NotificationValues(
         "opens" -> observedAppOpenings?.takeIf { it >= 2 }?.toString()
         "remaining" -> taskMinutesRemaining?.toString()
         "visits" -> recentOpenings?.takeIf { it >= 3 }?.toString()
-        "intention" -> intention
         else -> null
     }
 }
@@ -40,7 +39,14 @@ internal data class NotificationValues(
 internal object NotificationCopy {
     private val placeholder = Regex("\\{\\{([a-zA-Z]+)\\}\\}")
 
-    data class Selection(val text: String, val template: String)
+    data class Selection(val text: String, val template: String, val variantKey: String = "")
+    data class RadarSelection(val title: String, val body: String, val variantKey: String)
+
+    fun feedbackWeights(entries: List<AwarenessFeedback>): Map<String, Double> =
+        entries.groupBy { it.variantKey }
+            .mapValues { (_, items) ->
+                (items.sumOf { it.helpful }.toDouble() / items.size.coerceAtLeast(1)).coerceIn(-1.0, 1.0)
+            }
 
     fun message(
         event: MessageEvent,
@@ -49,7 +55,16 @@ internal object NotificationCopy {
         values: NotificationValues = NotificationValues(),
         recentMessages: Set<String> = emptySet(),
         intensity: ChaoticIntensity = ChaoticIntensity.UNHINGED,
-    ): String = select(event, personality, index, values, recentMessages, intensity = intensity).text
+        feedbackWeights: Map<String, Double> = emptyMap(),
+    ): String = select(
+        event = event,
+        personality = personality,
+        index = index,
+        values = values,
+        recentMessages = recentMessages,
+        intensity = intensity,
+        feedbackWeights = feedbackWeights,
+    ).text
 
     fun select(
         event: MessageEvent,
@@ -59,6 +74,7 @@ internal object NotificationCopy {
         recentMessages: Set<String> = emptySet(),
         recentTemplates: Set<String> = emptySet(),
         intensity: ChaoticIntensity = ChaoticIntensity.UNHINGED,
+        feedbackWeights: Map<String, Double> = emptyMap(),
     ): Selection {
         val templates = contextualChoices(values, personality, intensity) ?: when {
             personality != NotificationPersonality.CHAOTIC -> choices(event, personality)
@@ -67,28 +83,138 @@ internal object NotificationCopy {
             else -> choices(event, personality)
         }
         val first = Math.floorMod(index, templates.size)
-        val ordered = templates.drop(first) + templates.take(first)
-        val rendered = ordered.mapNotNull { template ->
+        val indexed = templates.indices.map { offset ->
+            val slot = (first + offset) % templates.size
+            slot to templates[slot]
+        }
+        val rendered = indexed.mapNotNull { (slot, template) ->
             if (placeholder.findAll(template).any { values.resolve(it.groupValues[1]) == null }) {
                 null
             } else {
-                Selection(placeholder.replace(template) { values.resolve(it.groupValues[1]).orEmpty() }, template)
+                Selection(
+                    text = placeholder.replace(template) { values.resolve(it.groupValues[1]).orEmpty() },
+                    template = template,
+                    variantKey = "${event.name}|${personality.name}|$slot",
+                )
             }
         }
-        return rendered.firstOrNull { it.text !in recentMessages && it.template !in recentTemplates } ?: rendered.first()
+        val explore = Math.floorMod(index, 5) == 0 || feedbackWeights.isEmpty()
+        val ordered = if (explore) {
+            rendered
+        } else {
+            rendered.sortedByDescending { feedbackWeights[it.variantKey] ?: 0.0 }
+        }
+        return ordered.firstOrNull { it.text !in recentMessages && it.template !in recentTemplates } ?: ordered.first()
     }
 
-    private fun contextualChoices(v: NotificationValues, tone: NotificationPersonality, intensity: ChaoticIntensity): List<String>? {
-        if (v.intention != null) return when (tone) {
-            NotificationPersonality.MINIMAL -> listOf("Your intention: {{intention}}.")
-            NotificationPersonality.CASUAL -> listOf("You picked “{{intention}}”. Still what you want to do?")
-            NotificationPersonality.COZY -> listOf("A little bookmark from earlier: {{intention}}.")
-            NotificationPersonality.CHAOTIC -> when (intensity) {
-                ChaoticIntensity.MILD -> listOf("“{{intention}}.” just holding your place.", "you left yourself a note: {{intention}}.")
-                ChaoticIntensity.UNHINGED -> listOf("the minutes from our last meeting say “{{intention}}.” any amendments?", "found the original script: {{intention}}. are we improvising?")
-                ChaoticIntensity.MENACE -> listOf("“{{intention}}.” i kept the receipt.", "opening statement: {{intention}}. the feed can call its next witness.")
+    fun selectRadarHint(
+        pattern: RadarPattern,
+        personality: NotificationPersonality,
+        index: Int,
+        count: Int,
+        minutes: Int,
+        appName: String? = null,
+        recentMessages: Set<String> = emptySet(),
+        feedbackWeights: Map<String, Double> = emptyMap(),
+    ): RadarSelection {
+        val templates = radarTemplates(pattern, personality)
+        val first = Math.floorMod(index, templates.size)
+        val options = templates.indices.map { offset ->
+            val slot = (first + offset) % templates.size
+            val (titleTpl, bodyTpl) = templates[slot]
+            val fill: (String) -> String = { raw ->
+                raw.replace("{{count}}", count.toString())
+                    .replace("{{minutes}}", minutes.toString())
+                    .replace("{{app}}", appName ?: "social apps")
+            }
+            RadarSelection(
+                title = fill(titleTpl),
+                body = fill(bodyTpl),
+                variantKey = "${pattern.name}|${personality.name}|$slot",
+            )
+        }
+        val explore = Math.floorMod(index, 5) == 0 || feedbackWeights.isEmpty()
+        val ordered = if (explore) options else options.sortedByDescending { feedbackWeights[it.variantKey] ?: 0.0 }
+        return ordered.firstOrNull { it.body !in recentMessages } ?: ordered.first()
+    }
+
+    private fun radarTemplates(pattern: RadarPattern, personality: NotificationPersonality): List<Pair<String, String>> =
+        when (pattern) {
+            RadarPattern.PING_PONG -> when (personality) {
+                NotificationPersonality.MINIMAL -> listOf(
+                    "App hopping noticed" to "{{count}} switches across social apps in 10 min.",
+                    "Frequent switching" to "{{count}} app switches in the last 10 minutes.",
+                )
+                NotificationPersonality.COZY -> listOf(
+                    "Quiet check-in" to "You moved between social apps {{count}} times in 10 minutes. Want to pause for a breath?",
+                    "A gentle pause" to "{{count}} quick app switches just passed. Pick one calm task if you are ready.",
+                )
+                NotificationPersonality.CHAOTIC -> listOf(
+                    "Turnstile check-in" to "{{count}} switches between social apps in 10 minutes. Looking for something specific?",
+                    "Tab ping-pong" to "That was {{count}} app hops in 10 minutes. You can step out whenever.",
+                )
+                NotificationPersonality.CASUAL -> listOf(
+                    "App hopping" to "You switched between social apps {{count}} times in 10 minutes.",
+                    "Quick check-in" to "{{count}} switches in 10 minutes. Ready to set the phone down?",
+                )
+            }
+            RadarPattern.EMPTY_PICKUP -> when (personality) {
+                NotificationPersonality.MINIMAL -> listOf(
+                    "Quick pickups" to "{{count}} brief unlocks in the past hour.",
+                    "Short unlocks" to "{{count}} unlocks under 30 seconds in 60 min.",
+                )
+                NotificationPersonality.COZY -> listOf(
+                    "Restless pocket check" to "That was {{count}} brief pickups in an hour. Take a slow minute if you want.",
+                    "Gentle notice" to "You checked the screen {{count}} times in an hour without staying long.",
+                )
+                NotificationPersonality.CHAOTIC -> listOf(
+                    "Ghost check-ins" to "{{count}} brief unlocks in an hour with nothing to show for it.",
+                    "Doorbell check" to "You checked the phone {{count}} times this hour just to lock it again.",
+                )
+                NotificationPersonality.CASUAL -> listOf(
+                    "Empty pickups" to "You unlocked your phone {{count}} times briefly in the past hour.",
+                    "Check-in" to "{{count}} quick pickups in an hour. Need a 5-minute break from checking?",
+                )
+            }
+            RadarPattern.SCROLL_BOUT -> when (personality) {
+                NotificationPersonality.MINIMAL -> listOf(
+                    "Scroll bout" to "{{minutes}} min unbroken in {{app}} (bout #{{count}} today).",
+                    "Long session" to "{{minutes}} min continuous social scrolling today.",
+                )
+                NotificationPersonality.COZY -> listOf(
+                    "Soft pause" to "You have been in {{app}} for {{minutes}} minutes straight. Stretch your eyes if you can.",
+                    "Check-in" to "{{minutes}} unbroken minutes here. Your day is still waiting whenever you step back.",
+                )
+                NotificationPersonality.CHAOTIC -> listOf(
+                    "Deep scroll" to "{{minutes}} unbroken minutes in {{app}} (bout #{{count}} today). Still finding what you came for?",
+                    "Time check" to "{{minutes}} straight minutes in {{app}}. The feed has plenty more; your day does not.",
+                )
+                NotificationPersonality.CASUAL -> listOf(
+                    "Scroll bout check-in" to "{{minutes}} unbroken minutes in {{app}} (bout #{{count}} today).",
+                    "Take a pause" to "You have spent {{minutes}} minutes straight scrolling {{app}}.",
+                )
+            }
+            RadarPattern.BEDTIME -> when (personality) {
+                NotificationPersonality.MINIMAL -> listOf(
+                    "Bedtime window" to "{{minutes}} min active during your bedtime hours.",
+                    "Late screen time" to "{{minutes}} min recorded past bedtime.",
+                )
+                NotificationPersonality.COZY -> listOf(
+                    "Time to wind down" to "You have been on your phone {{minutes}} minutes into your bedtime hours.",
+                    "Evening rest" to "{{minutes}} active minutes during bedtime. Ready to set it aside for the night?",
+                )
+                NotificationPersonality.CHAOTIC -> listOf(
+                    "Past bedtime" to "{{minutes}} active minutes during your bedtime window. Tomorrow will appreciate tonight's pause.",
+                    "Late shift" to "Your phone is {{minutes}} minutes into bedtime hours. Wrap up when you can.",
+                )
+                NotificationPersonality.CASUAL -> listOf(
+                    "Bedtime drift" to "You have been active {{minutes}} minutes past your bedtime start.",
+                    "Wind down" to "{{minutes}} min recorded during your bedtime window.",
+                )
             }
         }
+
+    private fun contextualChoices(v: NotificationValues, tone: NotificationPersonality, intensity: ChaoticIntensity): List<String>? {
         if (v.appName == null) return null
         if (tone == NotificationPersonality.CHAOTIC && (v.appMinutes ?: 0) >= 20) {
             return when {

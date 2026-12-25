@@ -4,6 +4,7 @@ import com.irl.app.data.Appearance
 import com.irl.app.data.ChaoticIntensity
 import com.irl.app.data.IrlSettings
 import com.irl.app.data.NotificationPersonality
+import com.irl.app.data.RioCosmetic
 
 internal data class CosmeticOverrides(
     val enabled: Boolean = false,
@@ -19,6 +20,8 @@ internal data class CosmeticOverrides(
     val tone: NotificationPersonality? = null,
     val intensity: ChaoticIntensity? = null,
     val images: Boolean? = null,
+    val rioUnlockedIds: Set<String>? = null,
+    val selectedRioCosmetic: String? = null,
 ) {
     fun applyTo(settings: IrlSettings): IrlSettings = if (!enabled) settings else settings.copy(
         glassThemeEnabled = !previewLocks("glass_theme") && (glass ?: settings.glassThemeEnabled),
@@ -32,6 +35,15 @@ internal data class CosmeticOverrides(
         },
         notificationImagesEnabled = images ?: settings.notificationImagesEnabled,
         chaoticIntensity = intensity ?: settings.chaoticIntensity,
+        unlockedRioMilestones = if (hideGenuineUnlocks) {
+            emptySet()
+        } else {
+            rioUnlockedIds ?: settings.unlockedRioMilestones
+        },
+        selectedRioCosmetic = when {
+            hideGenuineUnlocks -> RioCosmetic.CLASSIC.id
+            else -> selectedRioCosmetic ?: settings.selectedRioCosmetic
+        },
     )
 
     private fun previewLocks(id: String) = hideGenuineUnlocks && id !in unlockedIds

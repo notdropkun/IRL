@@ -2,15 +2,19 @@ package com.irl.app.ui
 
 import android.content.Context
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -95,16 +99,15 @@ internal val OnboardingInterests = listOf(
 private enum class TutorialPage(
     val title: String,
     val clip: String,
-    val destination: String? = null,
-    val guideClip: String? = null,
 ) {
     Name("What should I call you?", ""),
     Interests("Make time for life.", ""),
     Welcome("More life. Less scrolling.", "welcome_intro"),
-    Awareness("See where time goes", "onboarding_awareness", "Home", "tab_home"),
-    Tasks("Make time for a task", "onboarding_tasks", "Tasks", "tab_tasks"),
-    Ranked("See your progress", "onboarding_rewards", "Ranked", "tab_ranked"),
-    Settings("Make IRL yours", "onboarding_settings", "Settings", "tab_settings"),
+    Awareness("See where time goes", "onboarding_awareness"),
+    Tasks("Make time for a task", "onboarding_tasks"),
+    Spaces("Switch context with Spaces", "onboarding_spaces"),
+    Guards("Phone Gate & Reels", "onboarding_awareness"),
+    Ranked("Daily XP & Ranked", "onboarding_rewards"),
     Access("Set up Android access", "onboarding_permissions"),
 }
 
@@ -148,6 +151,22 @@ private enum class TutorialAccess(
         "permission_battery",
         IrlAction.OpenBatterySettings,
     ),
+    Accessibility(
+        "Phone Gate & Reels service",
+        "Lets IRL notice unlocks and Reels/Shorts viewer names only, never text or media.",
+        IrlIcon.Check,
+        "Open accessibility settings",
+        "permission_accessibility",
+        IrlAction.OpenAccessibilitySettings,
+    ),
+    Overlay(
+        "Display over other apps",
+        "Keeps the movable Dynamic Island pill visible above other apps.",
+        IrlIcon.Spark,
+        "Open overlay settings",
+        "permission_overlay",
+        IrlAction.OpenOverlaySettings,
+    ),
 }
 
 @Composable
@@ -164,11 +183,10 @@ internal fun IrlTutorial(
     val interestPrefs = remember(context) { context.getSharedPreferences(PREFS_INTERESTS, Context.MODE_PRIVATE) }
 
     var index by rememberSaveable { mutableIntStateOf(0) }
+    var slideDirection by rememberSaveable { mutableIntStateOf(1) }
     var replay by rememberSaveable { mutableIntStateOf(0) }
     var sampleDone by rememberSaveable { mutableStateOf(false) }
     var sampleReaction by rememberSaveable { mutableStateOf(false) }
-    var visiting by rememberSaveable { mutableStateOf<String?>(null) }
-    var reviewingAccess by rememberSaveable { mutableStateOf<TutorialAccess?>(null) }
     var optionalAccess by rememberSaveable { mutableStateOf(false) }
     var focusedPermission by rememberSaveable { mutableStateOf<String?>(null) }
     var pendingPermission by rememberSaveable { mutableStateOf<String?>(null) }
@@ -214,11 +232,6 @@ internal fun IrlTutorial(
         onAction(permission.action)
     }
 
-    fun endVisit() {
-        visiting = null
-        permissionOutcome = null
-    }
-
     val pages = TutorialPage.entries
     val page = pages[index]
     val motion = LocalIrlMotion.current
@@ -231,18 +244,17 @@ internal fun IrlTutorial(
     )
     val rioController = rememberRioMotionController()
 
-    BackHandler(enabled = visiting != null || index > 0) {
-        if (visiting != null) endVisit()
-        else if (focusedPermission != null) {
+    BackHandler(enabled = index > 0) {
+        if (focusedPermission != null) {
             focusedPermission = null
             permissionOutcome = null
         } else {
             sampleReaction = false
+            slideDirection = -1
             index--
         }
     }
 
-    val visit = visiting?.let { destination -> pages.firstOrNull { it.destination == destination } }
     val playback = rememberMascotPlayback(
         id = when {
             page == TutorialPage.Name || page == TutorialPage.Interests -> null
@@ -254,64 +266,9 @@ internal fun IrlTutorial(
         },
         request = replay,
         fallbackCaption = page.title,
-        muted = muted || visit != null,
+        muted = muted,
         reducedMotion = !motion,
     )
-
-    if (visit != null) {
-        val permission = reviewingAccess
-        val guide = rememberMascotPlayback(
-            id = permissionOutcome ?: visit.guideClip,
-            request = replay,
-            muted = muted || permission != null,
-            reducedMotion = !motion,
-        )
-        val visitAction: (IrlAction) -> Unit = { action ->
-            val explanation = TutorialAccess.entries.firstOrNull { it.action == action }
-            if (explanation == null) onAction(action) else reviewingAccess = explanation
-        }
-        Column(Modifier.fillMaxSize()) {
-            GlassCard(Modifier.padding(horizontal = 18.dp, vertical = 8.dp)) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    IrlButton("Back to tutorial", ::endVisit, icon = IrlIcon.Back)
-                    Text("IRL walkthrough", Modifier.align(Alignment.CenterVertically), style = MaterialTheme.typography.labelLarge)
-                }
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    RetroRobot(guide.pose, Modifier.size(54.dp),
-                        gestureForMs = if (guide.isSpeaking) 0 else guide.gestureUntilMs, request = index)
-                    TutorialCaption(guide.caption)
-                }
-            }
-            Box(Modifier.weight(1f)) {
-                when (visit) {
-                    TutorialPage.Awareness -> HomeScreen(state, visitAction) {
-                        permissionOutcome = null
-                        visiting = TutorialPage.Settings.destination
-                    }
-                    TutorialPage.Tasks -> TasksScreen(state.tasks, visitAction)
-                    TutorialPage.Ranked -> RewardsScreen(state, visitAction)
-                    TutorialPage.Settings -> SettingsScreen(state, visitAction, null, onTutorial = null, onBack = ::endVisit)
-                    else -> Unit
-                }
-            }
-        }
-        if (permission != null) {
-            val explanation = rememberMascotPlayback(
-                permission.clip, request = replay, fallbackCaption = permission.detail,
-                muted = muted, reducedMotion = !motion,
-            )
-            IrlDialog(permission.title, null, onDismiss = { reviewingAccess = null }) {
-                RetroRobot(explanation.pose, Modifier.size(72.dp),
-                    gestureForMs = if (explanation.isSpeaking) 0 else explanation.gestureUntilMs, request = index)
-                TutorialCaption(explanation.caption)
-                DialogActions(permission.button, onDismiss = { reviewingAccess = null }) {
-                    reviewingAccess = null
-                    requestAccess(permission)
-                }
-            }
-        }
-        return
-    }
 
     val effectivePose = when {
         rioController.activeMovement != null -> MascotPose(eyes = "wide", mouth = "wide", gesture = "none")
@@ -320,128 +277,175 @@ internal fun IrlTutorial(
     }
     val lookOffset = if (page == TutorialPage.Name && nameFieldFocused) Offset(0f, 2.8f) else Offset.Zero
 
-    val anchoredBubbleText = when {
-        rioController.reactionLine != null && rioController.activeMovement != null -> rioController.reactionLine!!
-        page == TutorialPage.Name && nameFieldFocused ->
-            if (mascotName.isBlank()) "I’m Rio — tell me what to call you." else "Nice ring to that, ${mascotName.trim()}."
-        page == TutorialPage.Name -> "Hi, I’m Rio. Tap me anytime."
-        page == TutorialPage.Interests -> when (selectedInterests.size) {
-            0 -> "Pick anything you’d enjoy spending more time on — completely optional."
-            else -> "${selectedInterests.size} picked. Everything stays only on your phone."
-        }
-        else -> playback.caption
-    }
-
     Screen(header = {
-        HeaderBar {
-            Wordmark()
-            Spacer(Modifier.weight(1f))
-            IrlButton(if (firstRun) "Skip tutorial" else "Close tutorial", {
-                finish(if (firstRun) "tutorial_skip" else null)
-            })
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            HeaderBar {
+                Wordmark()
+                Spacer(Modifier.weight(1f))
+                IrlButton(if (firstRun) "Skip tutorial" else "Close tutorial", {
+                    finish(if (firstRun) "tutorial_skip" else null)
+                })
+            }
+            TutorialProgressBar(currentIndex = index, totalSteps = pages.size)
         }
     }) {
         item {
-            GlassCard {
-                BoxWithConstraints(
-                    Modifier.fillMaxWidth().height(124.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    val robotSize = minOf(116.dp, maxWidth * 0.40f)
-                    val safeTravelX = (maxWidth - robotSize) * 0.48f
-                    val safeTravelY = 26.dp
-                    Box(
-                        Modifier.offset {
-                            IntOffset(
-                                (safeTravelX.toPx() * rioController.normX.value + robotSize.toPx() * entrance).roundToInt(),
-                                (safeTravelY.toPx() * rioController.normY.value).roundToInt(),
-                            )
-                        },
+            AnimatedContent(
+                targetState = page,
+                transitionSpec = {
+                    if (!motion) EnterTransition.None togetherWith ExitTransition.None
+                    else {
+                        val dir = if (slideDirection >= 0) 1 else -1
+                        (fadeIn(tween(240, easing = FastOutSlowInEasing)) +
+                            slideInHorizontally(tween(260, easing = FastOutSlowInEasing)) { it / 6 * dir }) togetherWith
+                            (fadeOut(tween(150)) +
+                                slideOutHorizontally(tween(180, easing = FastOutSlowInEasing)) { -it / 8 * dir })
+                    }
+                },
+                label = "TutorialStepTransition",
+            ) { activePage ->
+                GlassCard {
+                    BoxWithConstraints(
+                        Modifier.fillMaxWidth().height(if (activePage == TutorialPage.Name || activePage == TutorialPage.Welcome) 118.dp else 94.dp),
+                        contentAlignment = Alignment.Center,
                     ) {
-                        RetroRobot(
-                            pose = effectivePose,
-                            modifier = Modifier.size(robotSize),
-                            gestureForMs = if (playback.isSpeaking) 0 else playback.gestureUntilMs,
-                            request = replay + index,
-                            lookOffset = if (nameFieldFocused && page == TutorialPage.Name) Offset(0f, 2.8f) else lookOffset,
-                            extraTilt = rioController.moveTilt.value,
-                            extraGazeX = rioController.gazeOverride.value,
+                        if (activePage == TutorialPage.Name) {
+                            FocusHalo(
+                                active = nameFieldFocused,
+                                modifier = Modifier.size(136.dp),
+                            )
+                        }
+                        val baseSize = if (activePage == TutorialPage.Name || activePage == TutorialPage.Welcome) 108.dp else 86.dp
+                        val robotSize = minOf(baseSize, maxWidth * 0.36f)
+                        val safeTravelX = (maxWidth - robotSize) * 0.46f
+                        val safeTravelY = 18.dp
+                        Box(
+                            Modifier.offset {
+                                IntOffset(
+                                    (safeTravelX.toPx() * rioController.normX.value + robotSize.toPx() * entrance).roundToInt(),
+                                    (safeTravelY.toPx() * rioController.normY.value).roundToInt(),
+                                )
+                            },
                         ) {
-                            view.performLightClick(haptics)
-                            rioController.triggerRandom(!motion, sounds)
-                            replay++
+                            RetroRobot(
+                                pose = effectivePose,
+                                modifier = Modifier.size(robotSize),
+                                gestureForMs = if (playback.isSpeaking) 0 else playback.gestureUntilMs,
+                                request = replay + index,
+                                lookOffset = if (nameFieldFocused && activePage == TutorialPage.Name) Offset(0f, 2.8f) else lookOffset,
+                                extraTilt = rioController.moveTilt.value,
+                                extraGazeX = rioController.gazeOverride.value,
+                            ) {
+                                view.performLightClick(haptics)
+                                rioController.triggerRandom(!motion, sounds)
+                                replay++
+                            }
                         }
                     }
-                }
-                if (anchoredBubbleText.isNotBlank()) {
-                    AnchoredSpeechBubble(
-                        text = anchoredBubbleText,
-                        tail = BubbleTailPosition.TopCenter,
-                        backdrop = null,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-                PageTitle(
-                    when {
-                        page == TutorialPage.Welcome && mascotName.isNotBlank() ->
-                            "Nice to meet you, ${mascotName.trim()}."
-                        else -> page.title
-                    },
-                )
-                if (page == TutorialPage.Name) {
-                    Text(
-                        "Optional. Kept on this device, and you can change it by replaying the tutorial.",
-                        color = irlColors.secondaryText,
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                    OutlinedTextField(
-                        value = mascotName,
-                        onValueChange = { mascotName = it.take(24) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .onFocusChanged { nameFieldFocused = it.isFocused },
-                        label = { Text("Name or nickname") },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                    )
-                }
-                if (page == TutorialPage.Interests) {
-                    Text(
-                        "Pick what you want more room for. Optional and kept locally.",
-                        color = irlColors.secondaryText,
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                    InterestsGrid(
-                        selectedIds = selectedInterests,
-                        onToggle = { id ->
-                            view.performLightClick(haptics)
-                            sounds?.play(IrlSoundCue.CONFIRM)
-                            selectedInterests = if (id in selectedInterests) selectedInterests - id else selectedInterests + id
-                            interestPrefs.edit().putStringSet(KEY_INTERESTS, selectedInterests).apply()
+                    val bubbleText = when {
+                        rioController.reactionLine != null && rioController.activeMovement != null -> rioController.reactionLine!!
+                        activePage == TutorialPage.Name && nameFieldFocused ->
+                            if (mascotName.isBlank()) "I’m Rio — tell me what to call you." else "Nice ring to that, ${mascotName.trim()}."
+                        activePage == TutorialPage.Name -> "Hi, I’m Rio. Tap me anytime."
+                        activePage == TutorialPage.Interests -> when (selectedInterests.size) {
+                            0 -> "Pick anything you’d enjoy spending more time on — completely optional."
+                            else -> "${selectedInterests.size} picked. Everything stays only on your phone."
+                        }
+                        activePage == TutorialPage.Guards -> "Unlock with intent, track reels live, and stack +5 extra uses every midnight."
+                        activePage == TutorialPage.Ranked -> "Less screen time than yesterday earns +10 XP per hour saved. Immortal gets 10 uses/day."
+                        activePage == page -> playback.caption
+                        else -> activePage.title
+                    }
+                    if (bubbleText.isNotBlank()) {
+                        AnchoredSpeechBubble(
+                            text = bubbleText,
+                            tail = BubbleTailPosition.TopCenter,
+                            backdrop = null,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                    PageTitle(
+                        when {
+                            activePage == TutorialPage.Welcome && mascotName.isNotBlank() ->
+                                "Nice to meet you, ${mascotName.trim()}."
+                            else -> activePage.title
                         },
                     )
-                }
-                if (page == TutorialPage.Tasks) {
-                    if (sampleDone) {
-                        Text(
-                            "Sample task completed",
-                            color = irlColors.accentText,
-                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                        )
-                    } else {
-                        IrlButton("Try marking a task done", {
-                            sampleDone = true
-                            sampleReaction = true
-                        }, icon = IrlIcon.Check)
+                    when (activePage) {
+                        TutorialPage.Welcome -> WelcomeStage()
+                        TutorialPage.Awareness -> AwarenessStage()
+                        TutorialPage.Tasks -> TasksStage(done = sampleDone)
+                        TutorialPage.Spaces -> SpacesStage()
+                        TutorialPage.Guards -> GuardsStage()
+                        TutorialPage.Ranked -> RankedStage()
+                        else -> Unit
                     }
-                }
-                page.destination?.let { destination ->
-                    IrlButton("Open $destination", { visiting = destination }, icon = IrlIcon.Arrow)
+                    if (activePage == TutorialPage.Name) {
+                        Text(
+                            "Optional. Kept on this device, and you can change it by replaying the tutorial.",
+                            color = irlColors.secondaryText,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        OutlinedTextField(
+                            value = mascotName,
+                            onValueChange = { mascotName = it.take(24) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .onFocusChanged { nameFieldFocused = it.isFocused },
+                            label = { Text("Name or nickname") },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                        )
+                    }
+                    if (activePage == TutorialPage.Interests) {
+                        Text(
+                            "Pick what you want more room for. Optional and kept locally.",
+                            color = irlColors.secondaryText,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        InterestsGrid(
+                            selectedIds = selectedInterests,
+                            onToggle = { id ->
+                                view.performLightClick(haptics)
+                                sounds?.play(IrlSoundCue.CONFIRM)
+                                selectedInterests = if (id in selectedInterests) selectedInterests - id else selectedInterests + id
+                                interestPrefs.edit().putStringSet(KEY_INTERESTS, selectedInterests).apply()
+                            },
+                        )
+                    }
+                    if (activePage == TutorialPage.Guards) {
+                        Text(
+                            "Phone Gate asks why you unlocked and keeps a movable Dynamic Island timer above apps. Reels counts IG, YT, FB, and SC feeds with stackable daily extra uses.",
+                            color = irlColors.secondaryText,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                    if (activePage == TutorialPage.Tasks) {
+                        if (sampleDone) {
+                            Text(
+                                "Sample task completed",
+                                color = irlColors.accentText,
+                                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                            )
+                        } else {
+                            IrlButton("Try marking a task done", {
+                                view.performLightClick(haptics)
+                                sounds?.play(IrlSoundCue.CONFIRM)
+                                sampleDone = true
+                                sampleReaction = true
+                            }, icon = IrlIcon.Check)
+                        }
+                    }
                 }
             }
         }
         if (page == TutorialPage.Access) item {
             GlassCard {
+                Text(
+                    "Habit Radar, Bedtime (11 PM to 7 AM), Daily Recap, and IRL Moments start ON by default. Turn any feature off anytime in Settings.",
+                    color = irlColors.secondaryText,
+                    style = MaterialTheme.typography.bodySmall,
+                )
                 TutorialPermission(
                     TutorialAccess.Usage, state.permissions.usageGranted, focusedPermission, ::focusPermission, ::requestAccess,
                 )
@@ -452,13 +456,32 @@ internal fun IrlTutorial(
                     optionalAccess = !optionalAccess
                 }, icon = if (optionalAccess) IrlIcon.Collapse else IrlIcon.Expand)
                 if (optionalAccess) {
+                    TutorialPermission(
+                        TutorialAccess.Accessibility, state.permissions.accessibilityGranted, focusedPermission, ::focusPermission, ::requestAccess,
+                    )
+                    TutorialPermission(
+                        TutorialAccess.Overlay, state.permissions.overlayGranted, focusedPermission, ::focusPermission, ::requestAccess,
+                    )
                     if (state.permissions.preciseRemindersConfigurable) TutorialPermission(
                         TutorialAccess.Precise, state.permissions.preciseRemindersAvailable, focusedPermission, ::focusPermission, ::requestAccess,
                     )
                     TutorialPermission(
                         TutorialAccess.Battery, false, focusedPermission, ::focusPermission, ::requestAccess,
                     )
+                    Column(Modifier.padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("Camera and NFC (optional)", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            "Requested only when you scan an anchor QR card or write an NFC sticker. No photos or network access.",
+                            color = irlColors.secondaryText,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
                 }
+                Text(
+                    "Tune reminders, behavior radar, and Rio anytime in Settings.",
+                    color = irlColors.secondaryText,
+                    style = MaterialTheme.typography.bodySmall,
+                )
             }
         }
         item {
@@ -473,6 +496,7 @@ internal fun IrlTutorial(
                         sampleReaction = false
                         focusedPermission = null
                         permissionOutcome = null
+                        slideDirection = -1
                         index--
                     }, icon = IrlIcon.Back)
                     if (page != TutorialPage.Access) {
@@ -480,6 +504,7 @@ internal fun IrlTutorial(
                             label = "Next",
                             onClick = {
                                 sampleReaction = false
+                                slideDirection = 1
                                 index++
                             },
                             filled = true,
@@ -632,16 +657,6 @@ private fun InterestGlyph(id: String, color: Color, modifier: Modifier = Modifie
             }
         }
     }
-}
-
-@Composable
-private fun TutorialCaption(caption: String) {
-    Text(
-        caption,
-        color = irlColors.secondaryText,
-        style = MaterialTheme.typography.bodyMedium,
-        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-    )
 }
 
 @Composable

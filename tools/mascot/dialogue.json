@@ -28,6 +28,15 @@
       "voice_status": "planned"
     },
     {
+      "id": "onboarding_spaces",
+      "trigger": "onboarding_spaces",
+      "filename": "onboarding_spaces.wav",
+      "subtitle": "Spaces adapt IRL to what you’re doing, with offline QR or NFC anchors and an hourly rhythm view.",
+      "expression": "smile",
+      "gesture": "point",
+      "voice_status": "planned"
+    },
+    {
       "id": "onboarding_rewards",
       "trigger": "onboarding_rewards",
       "filename": "onboarding_rewards.wav",
@@ -122,6 +131,15 @@
       "trigger": "tab_tasks",
       "filename": "tab_tasks.wav",
       "subtitle": "Tasks keeps a name and a timer together. Turns out a plan is easier to find when it has a label.",
+      "expression": "smile",
+      "gesture": "point",
+      "voice_status": "planned"
+    },
+    {
+      "id": "tab_spaces",
+      "trigger": "tab_spaces",
+      "filename": "tab_spaces.wav",
+      "subtitle": "Switch between Default, Deep Focus, Study, or Wind Down, or tap a physical QR or NFC anchor.",
       "expression": "smile",
       "gesture": "point",
       "voice_status": "planned"

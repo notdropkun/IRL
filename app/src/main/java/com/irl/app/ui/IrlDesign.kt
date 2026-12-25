@@ -223,8 +223,12 @@ internal fun IrlTheme(settings: UiSettings, content: @Composable () -> Unit) {
             }
         }
     }
-    CompositionLocalProvider(LocalIrlColors provides colors, LocalContentColor provides colors.primaryText,
-        LocalIrlMotion provides (!settings.reducedMotion && ValueAnimator.areAnimatorsEnabled()),) {
+    CompositionLocalProvider(
+        LocalIrlColors provides colors,
+        LocalContentColor provides colors.primaryText,
+        LocalIrlMotion provides (!settings.reducedMotion && ValueAnimator.areAnimatorsEnabled()),
+        LocalRioCosmetic provides settings.selectedRioCosmetic,
+    ) {
         MaterialTheme(
             colorScheme = scheme.copy(
                 background = colors.background,
@@ -379,7 +383,7 @@ internal fun PageTitle(title: String, description: String? = null, action: @Comp
     }
 }
 
-internal enum class IrlIcon { Home, Task, Reward, Settings, Plus, Back, Usage, Notification, Battery, Time, Arrow, Check, Close, Spark, Expand, Collapse, Share }
+internal enum class IrlIcon { Home, Task, Space, Reward, Settings, Plus, Back, Usage, Notification, Battery, Time, Arrow, Check, Close, Spark, Expand, Collapse, Share }
 
 @Composable
 internal fun IrlGlyph(icon: IrlIcon, color: Color, modifier: Modifier = Modifier) {
@@ -406,6 +410,11 @@ internal fun IrlGlyph(icon: IrlIcon, color: Color, modifier: Modifier = Modifier
             IrlIcon.Task -> {
                 drawRoundRect(color, point(4f, 4f), Size(unit * 16, unit * 16), CornerRadius(unit * 4), style = outline)
                 chain(8f, 12f, 11f, 15f, 16f, 9f)
+            }
+            IrlIcon.Space -> {
+                drawRoundRect(color, point(4f, 5f), Size(unit * 16, unit * 14), CornerRadius(unit * 3), style = outline)
+                segment(10.5f, 5f, 10.5f, 19f)
+                segment(10.5f, 12f, 20f, 12f)
             }
             IrlIcon.Reward -> chain(12f, 2.7f, 15.1f, 8.5f, 21.8f, 9.6f, 17.2f, 14.7f, 17.9f, 21f, 12f, 18.3f, 6.1f, 21f, 6.8f, 14.7f, 2.2f, 9.6f, 8.9f, 8.5f, closed = true)
             IrlIcon.Settings -> {

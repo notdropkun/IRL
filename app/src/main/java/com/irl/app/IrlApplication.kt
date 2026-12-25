@@ -3,8 +3,10 @@ package com.irl.app
 import android.app.Application
 import android.util.Log
 import com.irl.app.data.IrlRepository
+import com.irl.app.data.IrlSpace
 import com.irl.app.platform.IrlPlatform
 import com.irl.app.platform.PlatformOwner
+import com.irl.app.platform.RitualShortcuts
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -23,6 +25,13 @@ class IrlApplication : Application(), PlatformOwner {
             VariantFeatures.launcherIconState(this@IrlApplication, repository.settings).distinctUntilChanged().collect { style ->
                 try {
                     applyLauncherIcon(style)
+                    val settings = repository.settingsSnapshot()
+                    RitualShortcuts.sync(
+                        this@IrlApplication,
+                        style,
+                        IrlSpace.fromId(settings.activeSpaceId),
+                        repository.widgetTask(),
+                    )
                 } catch (error: SecurityException) {
                     Log.w("IrlApplication", "Android prevented changing the launcher icon", error)
                 }

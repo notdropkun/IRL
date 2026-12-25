@@ -69,7 +69,6 @@ internal object NotificationArt {
     }
 
     fun preferredReaction(event: MessageEvent, values: NotificationValues, intensity: ChaoticIntensity): String? = when {
-        values.intention != null -> "disbelief"
         values.recentOpenings != null -> if (intensity == ChaoticIntensity.MILD) "deadpan" else "side-eye"
         event == MessageEvent.TASK_COMPLETED -> if (intensity == ChaoticIntensity.MENACE) "mic drop" else "small win"
         event == MessageEvent.EXTENDED && intensity == ChaoticIntensity.MENACE -> "side-eye"

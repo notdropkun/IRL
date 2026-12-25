@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="irl_new_task"
+        android:enabled="true"
+        android:icon="@drawable/irl_notification_icon"
+        android:shortcutShortLabel="@string/shortcut_new_task_short"
+        android:shortcutLongLabel="@string/shortcut_new_task_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.irl.app.creator"
+            android:targetClass="com.irl.app.MainActivity">
+            <extra android:name="irl_destination" android:value="new_task" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="irl_spaces"
+        android:enabled="true"
+        android:icon="@drawable/irl_notification_icon"
+        android:shortcutShortLabel="@string/shortcut_spaces_short"
+        android:shortcutLongLabel="@string/shortcut_spaces_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.irl.app.creator"
+            android:targetClass="com.irl.app.MainActivity">
+            <extra android:name="irl_destination" android:value="spaces" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="irl_scan_qr"
+        android:enabled="true"
+        android:icon="@drawable/irl_notification_icon"
+        android:shortcutShortLabel="@string/shortcut_scan_qr_short"
+        android:shortcutLongLabel="@string/shortcut_scan_qr_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.irl.app.creator"
+            android:targetClass="com.irl.app.MainActivity">
+            <extra android:name="irl_destination" android:value="scan_qr" />
+        </intent>
+    </shortcut>
+</shortcuts>

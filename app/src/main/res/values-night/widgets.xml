@@ -2,6 +2,12 @@
     <color name="widget_top">#6B19232E</color>
     <color name="widget_bottom">#5211171F</color>
     <color name="widget_border">#66D2DCE6</color>
+    <color name="widget_bento_tile_top">#731D2835</color>
+    <color name="widget_bento_tile_bottom">#5C111821</color>
+    <color name="widget_bento_tile_border">#45D2DCE6</color>
+    <color name="widget_bento_hero_top">#8C263646</color>
+    <color name="widget_bento_hero_bottom">#6B131C26</color>
+    <color name="widget_bento_hero_border">#66D2DCE6</color>
     <color name="widget_text">#F3F6FA</color>
     <color name="widget_secondary">#B4C1CF</color>
     <color name="widget_accent">#D2DCE6</color>

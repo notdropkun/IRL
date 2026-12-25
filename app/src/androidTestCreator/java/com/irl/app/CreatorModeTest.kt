@@ -99,8 +99,9 @@ class CreatorModeTest {
             assertTrue(cosmetics.twilightEnabled && cosmetics.irisEnabled && cosmetics.duskIconEnabled)
             assertFalse(cosmetics.glassThemeEnabled || cosmetics.alternateIconEnabled)
             withTimeout(10_000) {
+                // Manifest aliases resolve against the shared namespace (`com.irl.app`), not `applicationId`.
                 while (app.packageManager.getLaunchIntentForPackage(app.packageName)?.component?.className !=
-                    "${app.packageName}.DuskLauncher") delay(50)
+                    "com.irl.app.DuskLauncher") delay(50)
             }
             assertEquals(genuineExport, repository.exportJson())
 
@@ -125,6 +126,8 @@ class CreatorModeTest {
 
             VariantFeatures.unlockAll(app)
             assertEquals(RewardCatalog.items.map { it.id }.toSet(), displayed.first().second.unlocked.map { it.id }.toSet())
+            assertTrue(VariantFeatures.setRioCosmetic(app, "legend_halo"))
+            assertEquals("legend_halo", displayed.first().first.selectedRioCosmetic)
             assertEquals(genuineExport, repository.exportJson())
 
             VariantFeatures.activate(app, false)

@@ -19,6 +19,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -36,9 +38,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
@@ -47,16 +52,27 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.irl.app.BuildConfig
-import com.irl.app.data.PhoneIntention
 import com.irl.app.data.RankRules
+import com.irl.app.data.RioCosmetic
+import com.irl.app.data.RioMilestones
+import com.irl.app.platform.PhoneGateRules
+import com.irl.app.platform.ReelsApp
+import com.irl.app.platform.ReelsQuota
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import kotlinx.coroutines.delay
 
-private enum class SettingsPanel(val title: String, val icon: IrlIcon, val summary: String? = null) {
-    Monitoring("Screen time", IrlIcon.Usage, "Goal, awareness and intentions"),
+internal enum class SettingsPanel(val title: String, val icon: IrlIcon, val summary: String? = null) {
+    Monitoring("Screen time", IrlIcon.Usage, "Goal, awareness, radar and timers"),
     Notifications("Notifications", IrlIcon.Notification, "App reminders, images and follow-ups"),
     Home("Home preferences", IrlIcon.Home, "Recap and activity suggestions"),
     Appearance("Appearance", IrlIcon.Spark, "Theme, motion and icons"),
+    PhoneGate("Phone Gate", IrlIcon.Time, "Unlock check-in and floating timer"),
+    Reels("Reels", IrlIcon.Usage, "Daily reel count and pause"),
     Ranks("Ranks and unlocks", IrlIcon.Reward, "How ranks work, earlier unlocks and answers"),
     Android("Android access", IrlIcon.Battery, "Permissions and battery"),
     Privacy("Privacy and data", IrlIcon.Check, "Export or delete local data"),
@@ -81,17 +97,21 @@ internal fun SettingsScreen(
     creatorSettings: (@Composable () -> Unit)?,
     onTutorial: (() -> Unit)?,
     onBack: () -> Unit,
+    initialPanel: SettingsPanel? = null,
 ) {
     val settings = state.settings
     val permissions = state.permissions
     val scrollState = rememberLazyListState()
     var interval by rememberSaveable { mutableStateOf<UiInterval?>(null) }
     var deleting by rememberSaveable { mutableStateOf(false) }
-    var panel by rememberSaveable { mutableStateOf<SettingsPanel?>(null) }
+    var panel by rememberSaveable { mutableStateOf(initialPanel) }
     var previewing by rememberSaveable { mutableStateOf(false) }
-    var choosingIntention by rememberSaveable { mutableStateOf(false) }
+    var editingBedtime by rememberSaveable { mutableStateOf(false) }
+    var editingReelsLimit by rememberSaveable { mutableStateOf(false) }
     var updateMessage by rememberSaveable { mutableStateOf<String?>(null) }
     var showCosmetics by rememberSaveable { mutableStateOf(false) }
+    var showRioStyle by rememberSaveable { mutableStateOf(false) }
+    var previewRioId by rememberSaveable(settings.selectedRioCosmetic) { mutableStateOf(settings.selectedRioCosmetic) }
     var followUpsWereEnabled by remember { mutableStateOf(settings.followUpEnabled) }
     var showFollowUpsOff by remember { mutableStateOf(false) }
     var voiceWasMuted by remember { mutableStateOf(settings.mascotVoiceMuted) }
@@ -107,14 +127,21 @@ internal fun SettingsScreen(
     val uriHandler = LocalUriHandler.current
     val extendedPackUnlocked = state.rewards.cosmetics.any { it.id == "meme_pack" && it.unlocked }
     BackHandler(enabled = panel != null) { panel = panel?.parent() }
-    if (choosingIntention) {
-        IrlDialog("Phone intention", "Get one check-in at an overall usage milestone after ten minutes. Expires after two hours.", { choosingIntention = false }) {
-            Presets(PhoneIntention.entries, settings.intention, { it.label }) {
-                onAction(IrlAction.SetIntention(it))
-                choosingIntention = false
-            }
-            IrlButton("Close", { choosingIntention = false })
-        }
+    if (editingReelsLimit) {
+        ReelsLimitDialog(
+            initial = settings.reelsDailyLimit,
+            onDismiss = { editingReelsLimit = false },
+            onSave = { onAction(IrlAction.SetReelsDailyLimit(it)) },
+        )
+    }
+    if (editingBedtime) {
+        BedtimeWindowDialog(
+            initialStart = settings.bedtimeStartMinutes,
+            initialEnd = settings.bedtimeEndMinutes,
+            onDismiss = { editingBedtime = false },
+            onSave = { start, end -> onAction(IrlAction.SetBedtimeWindow(start, end)) },
+            onClear = { onAction(IrlAction.SetBedtimeWindow(null, null)) },
+        )
     }
     val motion = LocalIrlMotion.current
     AnimatedContent(
@@ -141,7 +168,11 @@ internal fun SettingsScreen(
                     if (current == null) {
                         item {
                             GlassCard(spacing = 0.dp) {
-                                listOf(SettingsPanel.Monitoring, SettingsPanel.Notifications, SettingsPanel.Home, SettingsPanel.Appearance, SettingsPanel.Ranks)
+                                listOf(
+                                    SettingsPanel.Monitoring, SettingsPanel.Notifications, SettingsPanel.Home,
+                                    SettingsPanel.Appearance, SettingsPanel.PhoneGate, SettingsPanel.Reels,
+                                    SettingsPanel.Ranks,
+                                )
                                     .forEachIndexed { index, destination ->
                                         AnimatedListEntry(index) {
                                             SettingLink(destination.title, destination.summary, destination.icon) { panel = destination }
@@ -159,7 +190,7 @@ internal fun SettingsScreen(
                                 }
                                 listOf(SettingsPanel.Android, SettingsPanel.Privacy, SettingsPanel.About)
                                     .forEachIndexed { index, destination ->
-                                        AnimatedListEntry(index + 5) {
+                                        AnimatedListEntry(index + 7) {
                                             SettingLink(destination.title, destination.summary, destination.icon) { panel = destination }
                                         }
                                     }
@@ -197,7 +228,39 @@ internal fun SettingsScreen(
                             ToggleRow("Scrolling loops", "Flag repeated visits on the app awareness card.", settings.loopAwareness) {
                                 onAction(IrlAction.SetLoopAwareness(it))
                             }
-                            SettingLink("Phone intention", settings.intention.label) { choosingIntention = true }
+                            SettingsDivider()
+                            SectionLabel("Behavior radar")
+                            ToggleRow(
+                                "App hopping",
+                                "Quietly notice rapid switching between social apps.",
+                                settings.radarHoppingEnabled,
+                            ) { onAction(IrlAction.Toggle(UiToggle.RadarHopping, it)) }
+                            ToggleRow(
+                                "Empty pickups",
+                                "Flag repeated brief unlocks where no app stays open.",
+                                settings.radarEmptyPickupEnabled,
+                            ) { onAction(IrlAction.Toggle(UiToggle.RadarEmptyPickup, it)) }
+                            ToggleRow(
+                                "Scroll bouts",
+                                "Count unbroken social sessions of five minutes or more.",
+                                settings.radarScrollBoutEnabled,
+                            ) { onAction(IrlAction.Toggle(UiToggle.RadarScrollBout, it)) }
+                            val hasBedtimeWindow = settings.bedtimeStartMinutes != null &&
+                                settings.bedtimeEndMinutes != null &&
+                                settings.bedtimeStartMinutes != settings.bedtimeEndMinutes
+                            ToggleRow(
+                                "Bedtime nudge",
+                                if (hasBedtimeWindow) "Notice active use inside your saved sleep hours."
+                                else "Set bedtime hours below before turning this on.",
+                                settings.radarBedtimeEnabled,
+                            ) { enabled ->
+                                if (enabled && !hasBedtimeWindow) editingBedtime = true
+                                else onAction(IrlAction.Toggle(UiToggle.RadarBedtime, enabled))
+                            }
+                            SettingLink(
+                                "Bedtime hours",
+                                formatBedtimeWindow(settings.bedtimeStartMinutes, settings.bedtimeEndMinutes),
+                            ) { editingBedtime = true }
                             SettingsDivider()
                             ToggleRow("Show weekly comparisons", null, settings.comparisonsEnabled) {
                                 onAction(IrlAction.Toggle(UiToggle.Comparisons, it))
@@ -225,6 +288,14 @@ internal fun SettingsScreen(
                                 else mascotCaption("notification_control", "Android controls notification access.")) {
                                 onAction(IrlAction.RequestNotifications)
                             }
+                            SettingLink(
+                                "Accessibility service",
+                                if (permissions.accessibilityGranted) "Enabled" else "Needed for Phone Gate and Reels",
+                            ) { onAction(IrlAction.OpenAccessibilitySettings) }
+                            SettingLink(
+                                "Display over other apps",
+                                if (permissions.overlayGranted) "Enabled" else "Needed for floating timers and the Reels pause",
+                            ) { onAction(IrlAction.OpenOverlaySettings) }
                             SettingLink(
                                 "Battery settings",
                                 if (permissions.batteryRestricted) "Android is limiting background activity." else "Manage background activity.",
@@ -336,6 +407,149 @@ internal fun SettingsScreen(
                                     }
                                 }
                             }
+                            SettingsDivider()
+                            val equippedRio = RioCosmetic.fromId(settings.selectedRioCosmetic)
+                            SettingLink(
+                                "Rio style",
+                                "Equipped: ${equippedRio.title}",
+                                IrlIcon.Spark,
+                                expanded = showRioStyle,
+                            ) { showRioStyle = !showRioStyle }
+                            AnimatedVisibility(
+                                visible = showRioStyle,
+                                enter = if (motion) fadeIn(tween(150)) + expandVertically(tween(180)) else EnterTransition.None,
+                                exit = if (motion) fadeOut(tween(100)) + shrinkVertically(tween(150)) else ExitTransition.None,
+                            ) {
+                                RioStyleGallery(
+                                    selectedId = previewRioId,
+                                    equippedId = equippedRio.id,
+                                    unlockedMilestones = settings.unlockedRioMilestones,
+                                    onPreview = { previewRioId = it.id },
+                                    onEquip = { onAction(IrlAction.SelectRioCosmetic(it.id)) },
+                                )
+                            }
+                        }
+                    }
+                    if (current == SettingsPanel.PhoneGate) {
+                        item(key = "phone_gate") {
+                            GlassCard {
+                                ToggleRow(
+                                    "Phone Gate",
+                                    "Ask why you opened your phone whenever you unlock without an active timer, then keep a floating timer pill on screen.",
+                                    settings.phoneGateEnabled,
+                                ) { onAction(IrlAction.Toggle(UiToggle.PhoneGate, it)) }
+                                SettingsDivider()
+                                SectionLabel("Permissions")
+                                Text(
+                                    "The accessibility service lets IRL notice unlocks and show the floating pill. \"Display over other apps\" keeps the pill visible above other apps.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = irlColors.secondaryText,
+                                )
+                                SettingLink(
+                                    "Accessibility service",
+                                    if (permissions.accessibilityGranted) "Enabled" else "Needed for the Phone Gate",
+                                    IrlIcon.Check,
+                                ) { onAction(IrlAction.OpenAccessibilitySettings) }
+                                SettingLink(
+                                    "Display over other apps",
+                                    if (permissions.overlayGranted) "Enabled" else "Recommended for floating timers",
+                                    IrlIcon.Spark,
+                                ) { onAction(IrlAction.OpenOverlaySettings) }
+                            }
+                        }
+                        item(key = "phone_gate_how") {
+                            GlassCard {
+                                SectionLabel("How it works")
+                                Text(
+                                    "Unlock your phone and a full-screen question asks why you opened it.\n" +
+                                        "Pick Calling (5 min), Messages (3 min), Urgent (10 min), Entertainment (2 min) or write your own reason (5 min).\n" +
+                                        "A translucent pill counts down over any app. If you lock the phone the pill hides, the timer keeps running, and the pill returns when you unlock.\n" +
+                                        "When time is up, IRL asks whether the task is done. Yes reminds you to close or keep going; No adds 5 minutes.",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = irlColors.secondaryText,
+                                )
+                            }
+                        }
+                        val gate = state.activeGate
+                        if (settings.phoneGateEnabled && gate != null) item(key = "phone_gate_active") {
+                            PhoneGateActiveCard(gate) { onAction(IrlAction.EndPhoneGateSession) }
+                        }
+                    }
+                    if (current == SettingsPanel.Reels) {
+                        item(key = "reels") {
+                            GlassCard {
+                                ToggleRow(
+                                    "Reels counter",
+                                    "Count reels and Shorts while you scroll and show the count inside the app.",
+                                    settings.reelsCounterEnabled,
+                                ) { onAction(IrlAction.Toggle(UiToggle.ReelsCounter, it)) }
+                                SettingsDivider()
+                                SectionLabel("Permissions")
+                                Text(
+                                    "The accessibility service lets IRL notice the Reels or Shorts viewer. It reads only view names, never the text or content on your screen.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = irlColors.secondaryText,
+                                )
+                                SettingLink(
+                                    "Accessibility service",
+                                    if (permissions.accessibilityGranted) "Enabled" else "Needed for the Reels counter",
+                                    IrlIcon.Check,
+                                ) { onAction(IrlAction.OpenAccessibilitySettings) }
+                                SettingLink(
+                                    "Display over other apps",
+                                    if (permissions.overlayGranted) "Enabled" else "Recommended for the floating count",
+                                    IrlIcon.Spark,
+                                ) { onAction(IrlAction.OpenOverlaySettings) }
+                            }
+                        }
+                        item(key = "reels_today") {
+                            GlassCard {
+                                SectionLabel("Today")
+                                val limit = settings.reelsDailyLimit
+                                val limitSummary = when {
+                                    limit <= 0 -> "No limit"
+                                    state.todayReelsBonus > 0 -> "${limit + state.todayReelsBonus} reels (${limit} + ${state.todayReelsBonus} bonus)"
+                                    else -> "$limit reels"
+                                }
+                                Text("${state.todayReels} reels counted today", style = MaterialTheme.typography.titleLarge)
+                                Text(
+                                    if (limit <= 0) "No daily limit is set, so the pause screen stays off."
+                                    else "Daily limit: $limitSummary",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = irlColors.secondaryText,
+                                )
+                                Text(
+                                    "Extra-timer uses: ${state.reelsUsesRemaining} (+${state.reelsDailyUsesGrant}/day, stacks daily)",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = irlColors.accentText,
+                                )
+                                Text(
+                                    "Unused uses never expire. Immortal and IRL Legend earn 10 uses per day at midnight.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = irlColors.secondaryText,
+                                )
+                                SettingLink("Daily reel limit", limitSummary) { editingReelsLimit = true }
+                                IrlButton("Reset today's count", { onAction(IrlAction.ResetReelsCount) })
+                            }
+                        }
+                        item(key = "reels_apps") {
+                            GlassCard {
+                                SectionLabel("Count in these apps")
+                                ReelsApp.entries.forEach { reelsApp ->
+                                    ToggleRow(
+                                        reelsApp.label,
+                                        reelsApp.packageName,
+                                        reelsApp.packageName in settings.reelsAppPackages,
+                                    ) { checked ->
+                                        onAction(IrlAction.SetReelsApp(reelsApp.packageName, checked))
+                                    }
+                                }
+                                Text(
+                                    "Only the dedicated Reels, Shorts and Spotlight feeds are counted. Scrolling the home feed is ignored.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = irlColors.secondaryText,
+                                )
+                            }
                         }
                     }
                     if (current == SettingsPanel.Privacy) item(key = "privacy") {
@@ -379,7 +593,7 @@ internal fun SettingsScreen(
                             GlassCard {
                                 SectionLabel("How ranks work")
                                 Text(
-                                    "A rank point needs a complete comparable week where you also met one stable personal goal. A sustainable improvement of 5% or more over your comparable week earns one more point. Points never go down.",
+                                    "Every day after midnight, IRL compares today's complete screen time with yesterday's. Using less time earns +10 XP per hour saved; using more loses -10 XP per hour added (capped at +/-100 XP/day). Every 50 net XP counts as 1 rank point. Complete comparable weeks with a stable goal or 5%+ reduction also add rank points.",
                                     style = MaterialTheme.typography.bodyMedium, color = irlColors.secondaryText,
                                 )
                                 RankRules.tiers.forEach { tier ->
@@ -489,7 +703,7 @@ private fun AppSelectionScreen(panel: SettingsPanel, state: IrlUiState, onAction
         if (visible.isEmpty()) {
             item { Text("No matching apps are available.", style = MaterialTheme.typography.bodyMedium, color = irlColors.secondaryText) }
         }
-        items(visible, key = { it.packageName }) { app ->
+        items(visible, key = { it.packageName }, contentType = { "app_row" }) { app ->
             val packages = when (panel) {
                 SettingsPanel.MutedApps -> state.settings.mutedAppPackages
                 SettingsPanel.SocialApps -> state.settings.socialAppPackages
@@ -517,7 +731,7 @@ internal fun SectionLabel(label: String) {
 }
 
 @Composable
-private fun SettingsDivider() = HorizontalDivider(color = irlColors.rim)
+internal fun SettingsDivider() = HorizontalDivider(color = irlColors.rim)
 
 private data class CosmeticOption(val label: String, val toggle: UiToggle, val checked: Boolean)
 
@@ -660,6 +874,221 @@ private fun FaqCard() {
                     }
                 }
             }
+        }
+    }
+}
+
+private fun formatBedtimeWindow(startMinutes: Int?, endMinutes: Int?): String {
+    if (startMinutes == null || endMinutes == null || startMinutes == endMinutes) return "Not set"
+    val formatter = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
+    val start = LocalTime.of(startMinutes / 60, startMinutes % 60).format(formatter)
+    val end = LocalTime.of(endMinutes / 60, endMinutes % 60).format(formatter)
+    return "$start to $end"
+}
+
+private fun shiftClockMinutes(minutes: Int, delta: Int): Int {
+    val total = (minutes + delta) % 1_440
+    return if (total < 0) total + 1_440 else total
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun BedtimeWindowDialog(
+    initialStart: Int?,
+    initialEnd: Int?,
+    onDismiss: () -> Unit,
+    onSave: (Int, Int) -> Unit,
+    onClear: () -> Unit,
+) {
+    val hasExisting = initialStart != null && initialEnd != null && initialStart != initialEnd
+    var startMinutes by rememberSaveable { mutableIntStateOf(initialStart ?: 23 * 60) }
+    var endMinutes by rememberSaveable { mutableIntStateOf(initialEnd ?: 7 * 60) }
+    val formatter = remember { DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT) }
+    val startLabel = LocalTime.of(startMinutes / 60, startMinutes % 60).format(formatter)
+    val endLabel = LocalTime.of(endMinutes / 60, endMinutes % 60).format(formatter)
+
+    IrlDialog(
+        "Bedtime hours",
+        "Show a calm reminder when you stay active during these hours.",
+        onDismiss,
+    ) {
+        Text("Common schedules", style = MaterialTheme.typography.titleMedium)
+        val commonWindows = remember {
+            listOf(
+                Pair(22 * 60 + 30, 6 * 60 + 30),
+                Pair(23 * 60, 7 * 60),
+                Pair(0, 8 * 60),
+            )
+        }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            commonWindows.forEach { preset ->
+                val label = formatBedtimeWindow(preset.first, preset.second)
+                val selected = startMinutes == preset.first && endMinutes == preset.second
+                IrlButton(label, {
+                    startMinutes = preset.first
+                    endMinutes = preset.second
+                }, filled = selected)
+            }
+        }
+        Text("Bedtime starts: $startLabel", style = MaterialTheme.typography.titleMedium)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            IrlButton("-30m", { startMinutes = shiftClockMinutes(startMinutes, -30) }, Modifier.weight(1f))
+            IrlButton("+30m", { startMinutes = shiftClockMinutes(startMinutes, 30) }, Modifier.weight(1f))
+        }
+        Text("Wake up: $endLabel", style = MaterialTheme.typography.titleMedium)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            IrlButton("-30m", { endMinutes = shiftClockMinutes(endMinutes, -30) }, Modifier.weight(1f))
+            IrlButton("+30m", { endMinutes = shiftClockMinutes(endMinutes, 30) }, Modifier.weight(1f))
+        }
+        if (startMinutes == endMinutes) {
+            Text(
+                "Pick different bedtime and wake up times.",
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+        if (hasExisting) {
+            IrlButton("Clear bedtime hours", {
+                onClear()
+                onDismiss()
+            }, Modifier.fillMaxWidth())
+        }
+        DialogActions("Save hours", onDismiss, enabled = startMinutes != endMinutes) {
+            onSave(startMinutes, endMinutes)
+            onDismiss()
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun RioStyleGallery(
+    selectedId: String,
+    equippedId: String,
+    unlockedMilestones: Set<String>,
+    onPreview: (RioCosmetic) -> Unit,
+    onEquip: (RioCosmetic) -> Unit,
+) {
+    val preview = RioCosmetic.fromId(selectedId)
+    val unlocked = RioMilestones.isUnlocked(preview.id, unlockedMilestones)
+    val equipped = preview.id == equippedId
+    val colors = irlColors
+
+    Column(
+        Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            RetroRobot(
+                pose = MascotPose(eyes = "smile", gesture = "nod"),
+                modifier = Modifier.size(84.dp),
+                cosmetic = preview.id,
+            )
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(preview.title, style = MaterialTheme.typography.titleMedium)
+                Text(preview.description, style = MaterialTheme.typography.bodySmall, color = colors.secondaryText)
+                Text(
+                    when {
+                        equipped -> "Equipped · shown everywhere Rio appears"
+                        unlocked -> "Preview only · tap Apply to equip"
+                        else -> "Locked preview · ${preview.requirementLabel}"
+                    },
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (unlocked) colors.accentText else colors.secondaryText,
+                )
+            }
+        }
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            RioCosmetic.entries.forEach { option ->
+                val activePreview = option == preview
+                val optionUnlocked = RioMilestones.isUnlocked(option.id, unlockedMilestones)
+                val optionLabel = if (optionUnlocked) option.title else "${option.title} (Locked)"
+                IrlButton(
+                    label = optionLabel,
+                    onClick = { onPreview(option) },
+                    filled = activePreview,
+                )
+            }
+        }
+        IrlButton(
+            label = when {
+                equipped -> "Currently equipped"
+                else -> "Apply ${preview.title}"
+            },
+            onClick = { onEquip(preview) },
+            filled = unlocked && !equipped,
+            enabled = unlocked && !equipped,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
+
+@Composable
+private fun PhoneGateActiveCard(gate: UiActiveGate, onEnd: () -> Unit) {
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(gate.id, gate.phase, gate.endsAt) {
+        while (true) {
+            now = System.currentTimeMillis()
+            delay(1_000L)
+        }
+    }
+    GlassCard {
+        SectionLabel("Active Phone Gate")
+        Text("${gate.topicLabel} · ${gate.reason}", style = MaterialTheme.typography.titleMedium)
+        Text(
+            when (gate.phase) {
+                "ACTIVE" -> "Time left: ${PhoneGateRules.formatRemaining((gate.endsAt - now).coerceAtLeast(0L))}"
+                "ASKING" -> "Timer ended. Answer Yes or No on the floating pill."
+                else -> "Task done. Close the phone or keep going on the floating pill."
+            },
+            style = MaterialTheme.typography.bodyMedium,
+            color = irlColors.accentText,
+        )
+        if (gate.extraMinutes > 0) {
+            Text(
+                "Extra time granted: ${gate.extraMinutes} min",
+                style = MaterialTheme.typography.bodySmall,
+                color = irlColors.secondaryText,
+            )
+        }
+        IrlButton("End Phone Gate session", onEnd)
+    }
+}
+
+@Composable
+private fun ReelsLimitDialog(initial: Int, onDismiss: () -> Unit, onSave: (Int) -> Unit) {
+    var text by rememberSaveable { mutableStateOf(initial.coerceAtLeast(0).toString()) }
+    val parsed = text.trim().toIntOrNull()
+    val valid = parsed != null && parsed in ReelsQuota.MIN_LIMIT..ReelsQuota.MAX_LIMIT
+    IrlDialog(
+        "Daily reel limit",
+        "Choose how many reels or Shorts you allow per day. Enter 0 for no limit. The pause screen lets you add 5 more.",
+        onDismiss,
+    ) {
+        OutlinedTextField(
+            value = text,
+            onValueChange = { text = it.filter { ch -> ch.isDigit() }.take(3) },
+            label = { Text("Reels per day") },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        )
+        if (!valid) {
+            Text(
+                "Enter a number from ${ReelsQuota.MIN_LIMIT} to ${ReelsQuota.MAX_LIMIT}.",
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+        DialogActions("Save limit", onDismiss, enabled = valid) {
+            parsed?.let(onSave)
         }
     }
 }

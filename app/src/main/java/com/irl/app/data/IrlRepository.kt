@@ -8,7 +8,9 @@ import androidx.datastore.preferences.preferencesDataStore
 import androidx.room.Room
 import androidx.room.withTransaction
 import java.time.Clock
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 import java.util.UUID
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
@@ -21,7 +23,7 @@ import kotlinx.coroutines.withContext
 
 private val Context.irlPreferences by preferencesDataStore(
     name = "irl_preferences",
-    produceMigrations = { listOf(SettingsStore.awarenessMigration) },
+    produceMigrations = { listOf(SettingsStore.awarenessMigration, SettingsStore.allFeaturesOnV1Migration) },
 )
 
 class IrlRepository internal constructor(
@@ -31,7 +33,7 @@ class IrlRepository internal constructor(
 ) {
     constructor(context: Context, clock: Clock = Clock.systemUTC()) : this(
         Room.databaseBuilder(context.applicationContext, IrlDatabase::class.java, "irl.db")
-            .addMigrations(MIGRATION_2_3)
+            .addMigrations(*ALL_IRL_MIGRATIONS)
             .build(),
         context.applicationContext.irlPreferences,
         clock,
@@ -52,6 +54,9 @@ class IrlRepository internal constructor(
         .createFlow("weekly_evaluations", "reward_transactions", "achievements", "unlocked_rewards")
         .map { database.withTransaction { rewardSnapshot() } }
         .distinctUntilChanged()
+    val anchors: Flow<List<WorldAnchor>> = dao.observeAnchors().distinctUntilChanged()
+    val hourlyRhythm: Flow<List<HourlyRhythm>> = dao.observeHourlyRhythm().distinctUntilChanged()
+    val awarenessFeedback: Flow<List<AwarenessFeedback>> = dao.observeAwarenessFeedback().distinctUntilChanged()
 
     suspend fun settingsSnapshot(): IrlSettings = settings.first()
 
@@ -100,6 +105,8 @@ class IrlRepository internal constructor(
     internal suspend fun widgetTask() = dao.widgetTask()
     internal suspend fun widgetTasks() = dao.widgetTasks()
     internal suspend fun widgetDays(today: LocalDate) = usageOnDates(listOf(today.toString(), today.minusDays(1).toString()))
+    internal suspend fun widgetHeatmapDays(today: LocalDate, count: Int = 70) =
+        dao.usageSince(today.minusDays((count - 1).coerceAtLeast(0).toLong()).toString()).filter(RewardRules::validDay)
     internal suspend fun widgetWeek(today: LocalDate) = dao.latestWidgetWeek(today.toString())
 
     suspend fun startDraft(id: String, minutes: Int): Task? = changeTask(id) {
@@ -110,7 +117,13 @@ class IrlRepository internal constructor(
         TaskRules.edit(it, title, minutes, clock.millis())
     }
 
-    suspend fun completeTask(id: String): Task? = changeTask(id) { TaskRules.complete(it, clock.millis()) }
+    suspend fun completeTask(id: String): Task? = write {
+        val completed = dao.task(id)?.let { TaskRules.complete(it, clock.millis()) }?.also {
+            dao.updateTask(it)
+        }
+        if (completed != null) syncRioMilestonesInWrite()
+        completed
+    }
 
     suspend fun pauseTask(id: String): Task? = changeTask(id) { TaskRules.pause(it, clock.millis()) }
 
@@ -136,10 +149,107 @@ class IrlRepository internal constructor(
 
     suspend fun deleteTask(id: String): Boolean = write { dao.deleteTask(id) == 1 }
 
+    suspend fun anchorsList(): List<WorldAnchor> = dao.anchors()
+
+    suspend fun getAnchor(id: String): WorldAnchor? = dao.anchor(id)
+
+    suspend fun saveAnchor(anchor: WorldAnchor): WorldAnchor? {
+        val cleanLabel = anchor.label.trim().take(40)
+        if (cleanLabel.isEmpty() || anchor.id.isBlank()) return null
+        val sanitized = anchor.copy(
+            label = cleanLabel,
+            spaceId = IrlSpace.fromId(anchor.spaceId).id,
+            taskTitle = anchor.taskTitle.trim().take(120),
+            durationMinutes = anchor.durationMinutes.coerceIn(1, 1_440),
+        )
+        return write {
+            dao.upsertAnchor(sanitized)
+            sanitized
+        }
+    }
+
+    suspend fun deleteAnchor(id: String): Boolean = write { dao.deleteAnchor(id) == 1 }
+
+    suspend fun recordAnchorTrigger(id: String, now: Long = clock.millis()): WorldAnchor? = write {
+        val existing = dao.anchor(id) ?: return@write null
+        val updated = existing.copy(lastTriggeredAt = now, triggerCount = existing.triggerCount + 1)
+        dao.upsertAnchor(updated)
+        syncRioMilestonesInWrite()
+        updated
+    }
+
+    suspend fun syncRioMilestones(): Set<String> = write { syncRioMilestonesInWrite() }
+
+    suspend fun replaceHourlyRhythm(
+        date: String,
+        zoneId: String,
+        exclusionRevision: Long,
+        rows: List<HourlyRhythm>,
+    ) {
+        val valid = rows.filter {
+            it.date == date && it.zoneId == zoneId && it.exclusionRevision == exclusionRevision && it.hour in 0..23
+        }
+        write {
+            dao.clearHourlyRhythmForScope(date, zoneId, exclusionRevision)
+            if (valid.isNotEmpty()) dao.upsertHourlyRhythm(valid)
+        }
+    }
+
+    suspend fun hourlyRhythmForDate(date: String): List<HourlyRhythm> = dao.hourlyRhythmForDate(date)
+
+    suspend fun hourlyRhythmBetween(startDate: String, endDate: String): List<HourlyRhythm> =
+        dao.hourlyRhythmBetween(startDate, endDate)
+
+    suspend fun recordAwarenessFeedback(
+        patternKind: String,
+        variantKey: String,
+        helpful: Boolean,
+        now: Long = clock.millis(),
+    ): AwarenessFeedback {
+        val entry = AwarenessFeedback(
+            id = UUID.randomUUID().toString(),
+            patternKind = patternKind,
+            variantKey = variantKey,
+            helpful = if (helpful) 1 else -1,
+            createdAt = now,
+        )
+        write { dao.upsertAwarenessFeedback(entry) }
+        return entry
+    }
+
+    suspend fun awarenessFeedbackSnapshot(): List<AwarenessFeedback> = dao.awarenessFeedback()
+
+    internal suspend fun <T> withAnchorTransition(
+        action: suspend (
+            settings: IrlSettings,
+            updateSettings: suspend ((IrlSettings) -> IrlSettings) -> IrlSettings,
+            dao: IrlDao,
+            now: Long,
+        ) -> T,
+    ): T = writes.withLock {
+        val now = clock.millis()
+        database.withTransaction {
+            var current = settings.first()
+            action(
+                current,
+                { transform ->
+                    preferences.edit { values ->
+                        val previous = SettingsStore.read(values)
+                        current = transform(previous)
+                        SettingsStore.write(values, previous, current, now)
+                    }
+                    current
+                },
+                dao,
+                now,
+            )
+        }
+    }
+
     suspend fun evaluateWeeks(today: LocalDate): List<WeeklyEvaluation> = write {
         val now = clock.millis()
         val pending = RewardRules.pendingWeeks(dao.usage(), dao.evaluations(), today)
-        pending.filter { week ->
+        val persisted = pending.filter { week ->
             if (dao.insertEvaluation(week) == -1L) return@filter false
             if (week.xpAwarded > 0) {
                 dao.insertTransaction(
@@ -158,6 +268,8 @@ class IrlRepository internal constructor(
             }
             true
         }
+        if (persisted.isNotEmpty()) syncRioMilestonesInWrite()
+        persisted
     }
 
     suspend fun redeemReward(id: String): Boolean = write {
@@ -181,6 +293,9 @@ class IrlRepository internal constructor(
                 dao.clearTransactions()
                 dao.clearAchievements()
                 dao.clearUnlockedRewards()
+                dao.clearAnchors()
+                dao.clearHourlyRhythm()
+                dao.clearAwarenessFeedback()
             }
             preferences.edit { it.clear() }
             Unit
@@ -197,6 +312,9 @@ class IrlRepository internal constructor(
                 tasks = dao.tasks(),
                 rewards = rewardSnapshot(),
                 transactions = dao.transactions(),
+                anchors = dao.anchors(),
+                hourlyRhythm = dao.hourlyRhythm(),
+                awarenessFeedback = dao.awarenessFeedback(),
             )
         }
     }
@@ -210,6 +328,36 @@ class IrlRepository internal constructor(
 
     private suspend fun changeTask(id: String, change: (Task) -> Task?): Task? = write {
         dao.task(id)?.let(change)?.also { dao.updateTask(it) }
+    }
+
+    private suspend fun syncRioMilestonesInWrite(): Set<String> {
+        val completedTasks = dao.tasks().count { it.status == TaskStatus.COMPLETED }
+        val anchorTriggers = dao.anchors().sumOf { it.triggerCount.coerceAtLeast(0) }
+        val evaluations = dao.evaluations()
+        val completeWeeks = evaluations.count { it.isValid }
+        val today = Instant.ofEpochMilli(clock.millis()).atZone(ZoneId.systemDefault()).toLocalDate()
+        val dailyXpNet = DailyXpRules.compute(dao.usage(), today).allTimeNetXp
+        val rankPoints = RankRules.summarize(evaluations, dailyXpNet).points
+        var updatedSet = emptySet<String>()
+        preferences.edit { values ->
+            val previous = SettingsStore.read(values)
+            updatedSet = RioMilestones.resolveUnlocked(
+                existing = previous.unlockedRioMilestones,
+                completedTasks = completedTasks,
+                anchorTriggers = anchorTriggers,
+                completeWeeks = completeWeeks,
+                rankPoints = rankPoints,
+            )
+            if (updatedSet != previous.unlockedRioMilestones) {
+                SettingsStore.write(
+                    values,
+                    previous,
+                    previous.copy(unlockedRioMilestones = updatedSet),
+                    clock.millis(),
+                )
+            }
+        }
+        return updatedSet
     }
 
     private suspend fun <T> write(action: suspend () -> T): T =

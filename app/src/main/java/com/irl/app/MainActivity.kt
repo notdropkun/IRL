@@ -86,6 +86,8 @@ class MainActivity : ComponentActivity() {
         when (action) {
             IrlAction.OpenUsageAccess -> openSystemSettings(access.usageSettingsIntent)
             IrlAction.RequestNotifications -> requestNotifications()
+            IrlAction.OpenAccessibilitySettings -> openSystemSettings(access.accessibilitySettingsIntent)
+            IrlAction.OpenOverlaySettings -> openSystemSettings(access.overlaySettingsIntent)
             IrlAction.OpenBatterySettings -> openSystemSettings(access.batterySettingsIntent)
             IrlAction.OpenAlarmSettings -> if (Build.VERSION.SDK_INT >= 31) {
                 openSystemSettings(access.exactAlarmSettingsIntent)
@@ -99,7 +101,10 @@ class MainActivity : ComponentActivity() {
         when (intent.getStringExtra("irl_destination")) {
             "tasks" -> model.openTasks()
             "new_task" -> model.openNewTask()
+            "spaces" -> model.openSpaces()
+            "scan_qr" -> model.openQrScanner()
             "reclaimed_widget" -> model.openReclaimedWidget()
+            "settings_reels" -> model.openSettingsReels()
         }
     }
 

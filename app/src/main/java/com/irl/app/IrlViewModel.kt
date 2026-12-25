@@ -1,23 +1,40 @@
 package com.irl.app
 
 import android.app.Application
+import android.content.SharedPreferences
 import android.net.Uri
 import android.os.Build
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.irl.app.data.Appearance
+import com.irl.app.data.DailyXpRules
+import com.irl.app.data.HourlyRhythm
 import com.irl.app.data.IrlSettings
+import com.irl.app.data.IrlSpace
 import com.irl.app.data.NotificationPersonality
 import com.irl.app.data.RewardCatalog
 import com.irl.app.data.RankRules
 import com.irl.app.data.RewardState
+import com.irl.app.data.RioCosmetic
+import com.irl.app.data.RioMilestones
 import com.irl.app.data.Task
 import com.irl.app.data.TaskStatus
+import com.irl.app.data.WorldAnchor
+import com.irl.app.platform.AnchorTriggerOutcome
+import com.irl.app.platform.AnchorUndoToken
 import com.irl.app.platform.AndroidAccess
+import com.irl.app.platform.PhoneGateRules
+import com.irl.app.platform.PhoneGateStore
+import com.irl.app.platform.ReelsQuota
+import com.irl.app.platform.ReelsStore
 import com.irl.app.ui.IrlAction
 import com.irl.app.ui.IrlUiState
+import com.irl.app.ui.UiActiveGate
+import com.irl.app.ui.UiAnchor
+import com.irl.app.ui.UiAnchorUndo
 import com.irl.app.ui.UiApp
 import com.irl.app.ui.UiCosmetic
+import com.irl.app.ui.UiHourlyRhythm
 import com.irl.app.ui.UiInterval
 import com.irl.app.ui.UiPermissions
 import com.irl.app.ui.UiRewards
@@ -38,6 +55,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -48,12 +67,19 @@ class IrlViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = app.repository
     private val platform = app.platform
     private val access = AndroidAccess(app)
+    private val phoneGateStore = PhoneGateStore(app)
+    private val reelsStore = ReelsStore(app)
+    private val gateListener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> syncGateAndReels() }
+    private val reelsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> syncGateAndReels() }
     private val screen = MutableStateFlow(IrlUiState(appVersion = BuildConfig.VERSION_NAME))
     private var refreshJob: Job? = null
     private var refreshRequested = false
     var notificationPromptAttempted = false
 
     init {
+        phoneGateStore.registerListener(gateListener)
+        reelsStore.registerListener(reelsListener)
+        syncGateAndReels()
         // Events are never replayed; this collector only exposes cues produced while this app
         // process is alive. Compose remains responsible for route, mute and foreground checks.
         viewModelScope.launch {
@@ -72,25 +98,45 @@ class IrlViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private val displayConfiguration = VariantFeatures.displayConfiguration(app, repository.settings, repository.rewards)
+    private val irl3Streams = combine(repository.anchors, repository.hourlyRhythm, platform.anchorUndo) { anchors, rhythm, undo ->
+        Triple(anchors, rhythm, undo)
+    }
 
     val state = combine(
-        displayConfiguration, repository.tasks, repository.dailyUsage, screen,
-    ) { (settings, rewards), tasks, usage, transient ->
+        displayConfiguration, repository.tasks, repository.dailyUsage, irl3Streams, screen,
+    ) { (settings, rewards), tasks, usage, (anchors, rhythm, undo), transient ->
+        val filteredUsage = usage.filter {
+            val date = LocalDate.parse(it.date)
+            !(date == transient.today && it.zoneId != transient.zoneId)
+        }
+        val dailyXp = DailyXpRules.compute(filteredUsage, transient.today)
         transient.copy(
             ready = true,
             settings = settings.toUi(rewards),
             tasks = tasks.map(Task::toUi),
-            days = usage.mapNotNull {
-                val date = LocalDate.parse(it.date)
-                if (date == transient.today && it.zoneId != transient.zoneId) return@mapNotNull null
-                UiUsageDay(date, it.totalMillis, it.eligibleMillis, it.isComplete, it.zoneId)
+            anchors = anchors.map(WorldAnchor::toUi),
+            anchorUndo = undo?.takeIf { it.expiresAtMillis > System.currentTimeMillis() }?.toUi(),
+            hourlyRhythm = rhythm.map(HourlyRhythm::toUi),
+            days = filteredUsage.map {
+                UiUsageDay(LocalDate.parse(it.date), it.totalMillis, it.eligibleMillis, it.isComplete, it.zoneId)
             },
-            rewards = rewards.toUi(),
+            dailyXp = dailyXp,
+            rewards = rewards.toUi(dailyXp.allTimeNetXp),
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), screen.value)
 
+    init {
+        viewModelScope.launch {
+            state.map { it.rewards.rank.tierName }.distinctUntilChanged().collect { tierName ->
+                reelsStore.updateRankTier(tierName)
+                syncGateAndReels()
+            }
+        }
+    }
+
     fun refresh() {
         val zone = ZoneId.systemDefault()
+        syncGateAndReels()
         screen.update { it.copy(permissions = currentPermissions(), today = LocalDate.now(zone), zoneId = zone.id) }
         refreshRequested = true
         if (refreshJob?.isActive == true) return
@@ -113,6 +159,9 @@ class IrlViewModel(application: Application) : AndroidViewModel(application) {
                 IrlAction.DeleteData -> {
                     platform.resetLocalData()
                     VariantFeatures.reset(app)
+                    phoneGateStore.clear()
+                    reelsStore.clear()
+                    syncGateAndReels()
                     app.getSharedPreferences("mascot_greetings", android.content.Context.MODE_PRIVATE).edit().clear().apply()
                     app.getSharedPreferences(com.irl.app.ui.RANKED_CELEBRATION_PREFS, android.content.Context.MODE_PRIVATE)
                         .edit().clear().apply()
@@ -152,9 +201,6 @@ class IrlViewModel(application: Application) : AndroidViewModel(application) {
                     saveSettings { it.copy(chaoticIntensity = action.intensity) }
                 }
                 is IrlAction.SetLoopAwareness -> saveSettings { it.copy(loopAwareness = action.enabled) }
-                is IrlAction.SetIntention -> saveSettings {
-                    it.copy(intention = action.intention, intentionStartedAt = System.currentTimeMillis())
-                }
                 is IrlAction.SetExclusion -> saveSettings {
                     val packages = if (action.excluded) it.excludedPackages + action.packageName
                     else it.excludedPackages - action.packageName
@@ -179,8 +225,121 @@ class IrlViewModel(application: Application) : AndroidViewModel(application) {
                     if (redeemed) showMessage("Reward unlocked")
                     else showMessage("This reward is unavailable with your current XP.")
                 }
+                is IrlAction.SetSpace -> {
+                    saveSettings { current ->
+                        val now = System.currentTimeMillis()
+                        if (action.space == IrlSpace.DEFAULT) {
+                            current.copy(
+                                activeSpaceId = IrlSpace.DEFAULT.id,
+                                activeSpaceStartedAt = null,
+                                activeSpaceAnchorId = null,
+                                activeAnchorTaskId = null,
+                            )
+                        } else {
+                            current.copy(
+                                activeSpaceId = action.space.id,
+                                activeSpaceStartedAt = now,
+                                activeSpaceAnchorId = null,
+                                activeAnchorTaskId = null,
+                            )
+                        }
+                    }
+                    com.irl.app.platform.IrlTileService.requestRefresh(app)
+                    val updatedSettings = repository.settingsSnapshot()
+                    com.irl.app.platform.RitualShortcuts.sync(
+                        app,
+                        com.irl.app.data.LauncherStyle.from(updatedSettings),
+                        action.space,
+                        repository.widgetTask(),
+                    )
+                }
+                is IrlAction.SaveAnchor -> {
+                    val id = action.id ?: java.util.UUID.randomUUID().toString()
+                    val saved = repository.saveAnchor(
+                        WorldAnchor(
+                            id = id,
+                            label = action.label,
+                            triggerKind = action.triggerKind,
+                            spaceId = action.space.id,
+                            taskTitle = action.taskTitle,
+                            durationMinutes = action.durationMinutes,
+                            createdAt = System.currentTimeMillis(),
+                        ),
+                    )
+                    if (saved != null) showMessage("Anchor saved")
+                    else showMessage("Enter an anchor name to save.")
+                }
+                is IrlAction.DeleteAnchor -> {
+                    if (repository.deleteAnchor(action.id)) {
+                        saveSettings { current ->
+                            if (current.activeSpaceAnchorId == action.id) {
+                                current.copy(activeSpaceAnchorId = null, activeAnchorTaskId = null)
+                            } else current
+                        }
+                        showMessage("Anchor removed")
+                    }
+                }
+                is IrlAction.TriggerAnchor -> {
+                    when (val outcome = platform.triggerAnchor(action.id)) {
+                        AnchorTriggerOutcome.UnknownAnchor -> showMessage("This anchor is no longer saved.")
+                        is AnchorTriggerOutcome.Debounced -> showMessage("Wait a few seconds before scanning again.")
+                        is AnchorTriggerOutcome.Activated -> showMessage("${outcome.space.label} active.")
+                        is AnchorTriggerOutcome.ToggledOff -> Unit
+                    }
+                }
+                is IrlAction.UndoAnchorToggle -> {
+                    val activeToken = platform.anchorUndo.value
+                    if (activeToken != null && activeToken.id == action.tokenId) {
+                        if (platform.undoAnchorToggle(activeToken)) {
+                            showMessage("Anchor restored")
+                        } else {
+                            showMessage("Undo window expired.")
+                        }
+                    }
+                }
+                IrlAction.DismissAnchorUndo -> platform.clearAnchorUndo()
+                is IrlAction.SetBedtimeWindow -> {
+                    saveSettings { current ->
+                        val start = action.startMinutes?.coerceIn(0, 1_439)
+                        val end = action.endMinutes?.coerceIn(0, 1_439)
+                        val valid = start != null && end != null && start != end
+                        current.copy(
+                            bedtimeStartMinutes = if (valid) start else null,
+                            bedtimeEndMinutes = if (valid) end else null,
+                            radarBedtimeEnabled = valid,
+                        )
+                    }
+                }
+                is IrlAction.SelectRioCosmetic -> {
+                    val cosmetic = RioCosmetic.fromId(action.cosmeticId)
+                    if (!VariantFeatures.setRioCosmetic(app, cosmetic.id)) {
+                        val current = repository.settingsSnapshot()
+                        if (RioMilestones.isUnlocked(cosmetic.id, current.unlockedRioMilestones)) {
+                            saveSettings { it.copy(selectedRioCosmetic = cosmetic.id) }
+                        } else {
+                            showMessage("Locked: ${cosmetic.requirementLabel}.")
+                        }
+                    }
+                }
+                is IrlAction.SetReelsApp -> saveSettings {
+                    it.copy(reelsAppPackages = it.reelsAppPackages.withSelection(action.packageName, action.selected))
+                }
+                is IrlAction.SetReelsDailyLimit -> saveSettings {
+                    it.copy(reelsDailyLimit = ReelsQuota.normalizeLimit(action.limit))
+                }
+                IrlAction.ResetReelsCount -> {
+                    reelsStore.reset()
+                    syncGateAndReels()
+                    showMessage("Reels count reset for today")
+                }
+                IrlAction.EndPhoneGateSession -> {
+                    phoneGateStore.clear()
+                    syncGateAndReels()
+                    showMessage("Phone Gate session ended")
+                }
                 IrlAction.OpenUsageAccess, IrlAction.RequestNotifications, IrlAction.OpenBatterySettings,
-                IrlAction.OpenAlarmSettings, IrlAction.ExportData -> Unit
+                IrlAction.OpenAlarmSettings, IrlAction.OpenAccessibilitySettings, IrlAction.OpenOverlaySettings,
+                IrlAction.ExportData -> Unit
             }
         }
     }
@@ -213,6 +372,23 @@ class IrlViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun openSpaces() {
+        screen.update { it.copy(spaceNavigationRequest = it.spaceNavigationRequest + 1) }
+    }
+
+    fun openSettingsReels() {
+        screen.update { it.copy(settingsNavigationRequest = it.settingsNavigationRequest + 1) }
+    }
+
+    fun openQrScanner() {
+        screen.update {
+            it.copy(
+                spaceNavigationRequest = it.spaceNavigationRequest + 1,
+                scanQrRequest = it.scanQrRequest + 1,
+            )
+        }
+    }
+
     fun openReclaimedWidget() {
         perform {
             val settings = repository.settingsSnapshot()
@@ -240,12 +416,50 @@ class IrlViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    override fun onCleared() {
+        phoneGateStore.unregisterListener(gateListener)
+        reelsStore.unregisterListener(reelsListener)
+        super.onCleared()
+    }
+
+    private fun syncGateAndReels() {
+        val now = System.currentTimeMillis()
+        val raw = phoneGateStore.read()
+        val ticked = raw?.let { PhoneGateRules.tick(it, now) }
+        if (raw != null && ticked != null && ticked != raw) phoneGateStore.save(ticked)
+        val gate = ticked?.let {
+            UiActiveGate(
+                id = it.id,
+                topic = it.topic.name,
+                topicLabel = it.topic.label,
+                reason = it.reason,
+                startedAt = it.startedAt,
+                endsAt = it.endsAt,
+                phase = it.phase.name,
+                extraMinutes = it.extraMinutes,
+            )
+        }
+        val reels = reelsStore.read(now)
+        screen.update {
+            it.copy(
+                activeGate = gate,
+                todayReels = reels.count,
+                todayReelsBonus = reels.bonus,
+                reelsUsesRemaining = reels.usesRemaining,
+                reelsDailyUsesGrant = reels.dailyUsesGrant,
+                today = LocalDate.now(),
+            )
+        }
+    }
+
     private fun currentPermissions() = UiPermissions(
         usageGranted = access.hasUsageAccess(),
         notificationsGranted = access.canNotify(),
         batteryRestricted = access.isBatteryRestricted(),
         preciseRemindersAvailable = access.hasExactAlarms(),
         preciseRemindersConfigurable = Build.VERSION.SDK_INT >= 31,
+        accessibilityGranted = access.isAccessibilityServiceEnabled(),
+        overlayGranted = access.hasOverlayAccess(),
     )
 
     private suspend fun updateTask(dialogueId: String? = null, mutation: suspend () -> Boolean) {
@@ -263,6 +477,10 @@ class IrlViewModel(application: Application) : AndroidViewModel(application) {
 
     private suspend fun toggle(setting: UiToggle, enabled: Boolean) {
         if (VariantFeatures.setToggle(app, setting, enabled)) return
+        if (setting == UiToggle.PhoneGate && !enabled) {
+            phoneGateStore.clear()
+            syncGateAndReels()
+        }
         saveSettings {
             when (setting) {
                 UiToggle.Monitoring -> it.copy(monitoringEnabled = enabled)
@@ -283,6 +501,17 @@ class IrlViewModel(application: Application) : AndroidViewModel(application) {
                 UiToggle.Twilight -> it.copy(twilightEnabled = enabled, glassThemeEnabled = !enabled && it.glassThemeEnabled)
                 UiToggle.Iris -> it.copy(irisEnabled = enabled)
                 UiToggle.DuskIcon -> it.copy(duskIconEnabled = enabled, alternateIconEnabled = !enabled && it.alternateIconEnabled)
+                UiToggle.RadarHopping -> it.copy(radarHoppingEnabled = enabled)
+                UiToggle.RadarEmptyPickup -> it.copy(radarEmptyPickupEnabled = enabled)
+                UiToggle.RadarScrollBout -> it.copy(radarScrollBoutEnabled = enabled)
+                UiToggle.RadarBedtime -> {
+                    val hasWindow = it.bedtimeStartMinutes != null &&
+                        it.bedtimeEndMinutes != null &&
+                        it.bedtimeStartMinutes != it.bedtimeEndMinutes
+                    it.copy(radarBedtimeEnabled = enabled && hasWindow)
+                }
+                UiToggle.PhoneGate -> it.copy(phoneGateEnabled = enabled)
+                UiToggle.ReelsCounter -> it.copy(reelsCounterEnabled = enabled)
             }
         }
     }
@@ -334,8 +563,6 @@ private fun IrlSettings.toUi(rewards: RewardState) = UiSettings(
     personality = notificationPersonality.name.titleCase(),
     chaoticIntensity = chaoticIntensity,
     loopAwareness = loopAwareness,
-    intention = intention.takeIf { System.currentTimeMillis() - intentionStartedAt in 0..7_200_000L }
-        ?: com.irl.app.data.PhoneIntention.NONE,
     personalities = listOf("Chaotic", "Casual", "Minimal") +
         if (rewards.unlocked.any { it.id == "cozy_personality" }) listOf("Cozy") else emptyList(),
     notificationImagesEnabled = notificationImagesEnabled,
@@ -358,11 +585,56 @@ private fun IrlSettings.toUi(rewards: RewardState) = UiSettings(
     excludedPackages = excludedPackages,
     mutedAppPackages = mutedAppPackages,
     socialAppPackages = socialAppPackages,
+    activeSpace = IrlSpace.fromId(activeSpaceId),
+    activeSpaceStartedAt = activeSpaceStartedAt,
+    activeSpaceAnchorId = activeSpaceAnchorId,
+    activeAnchorTaskId = activeAnchorTaskId,
+    radarHoppingEnabled = radarHoppingEnabled,
+    radarEmptyPickupEnabled = radarEmptyPickupEnabled,
+    radarScrollBoutEnabled = radarScrollBoutEnabled,
+    radarBedtimeEnabled = radarBedtimeEnabled,
+    bedtimeStartMinutes = bedtimeStartMinutes,
+    bedtimeEndMinutes = bedtimeEndMinutes,
+    unlockedRioMilestones = unlockedRioMilestones,
+    selectedRioCosmetic = selectedRioCosmetic,
+    phoneGateEnabled = phoneGateEnabled,
+    reelsCounterEnabled = reelsCounterEnabled,
+    reelsDailyLimit = reelsDailyLimit,
+    reelsAppPackages = reelsAppPackages,
 )
 
-private fun RewardState.toUi(): UiRewards {
+private fun WorldAnchor.toUi() = UiAnchor(
+    id = id,
+    label = label,
+    triggerKind = triggerKind,
+    space = IrlSpace.fromId(spaceId),
+    taskTitle = taskTitle,
+    durationMinutes = durationMinutes,
+    triggerCount = triggerCount,
+    lastTriggeredAt = lastTriggeredAt,
+)
+
+private fun AnchorUndoToken.toUi() = UiAnchorUndo(
+    id = id,
+    anchorLabel = anchorLabel,
+    expiresAtMillis = expiresAtMillis,
+)
+
+private fun HourlyRhythm.toUi() = UiHourlyRhythm(
+    date = date,
+    hour = hour,
+    zoneId = zoneId,
+    activeMillis = activeMillis,
+    eligibleMillis = eligibleMillis,
+    emptyPickupCount = emptyPickupCount,
+    scrollBoutCount = scrollBoutCount,
+    hopCount = hopCount,
+    longestSocialStreakMillis = longestSocialStreakMillis,
+)
+
+private fun RewardState.toUi(dailyXpNet: Int): UiRewards {
     val redeemedIds = unlocked.map { it.id }.toSet()
-    val rank = RankRules.summarize(evaluations)
+    val rank = RankRules.summarize(evaluations, dailyXpNet)
     return UiRewards(
         balance = balanceXp,
         rank = com.irl.app.ui.UiRankProgress(

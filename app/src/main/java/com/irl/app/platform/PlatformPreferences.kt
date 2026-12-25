@@ -52,11 +52,16 @@ internal object DeliveryKeys {
     private val appDismissalBuckets = stringSetPreferencesKey("awareness_app_dismissal_buckets")
     val recentImages = stringPreferencesKey("recent_notification_image_ids")
     val lastLoopPrompt = longPreferencesKey("last_loop_prompt_at")
-    val lastIntentionPrompt = longPreferencesKey("last_intention_prompt_for")
     val pendingWeek = stringPreferencesKey("weekly_pending_period")
     val pendingWeekAt = longPreferencesKey("weekly_pending_at")
     val pendingXp = intPreferencesKey("weekly_pending_xp")
     val lastCelebratedWeek = stringPreferencesKey("weekly_celebrated_period")
+    val lastGlobalHeadsUpAt = longPreferencesKey("radar_last_heads_up_at")
+    val lastRadarPingPongAt = longPreferencesKey("radar_last_ping_pong_at")
+    val lastRadarEmptyPickupAt = longPreferencesKey("radar_last_empty_pickup_at")
+    val lastRadarScrollBoutAt = longPreferencesKey("radar_last_scroll_bout_at")
+    val lastRadarBedtimeNight = stringPreferencesKey("radar_last_bedtime_night")
+    val appBoutSummary = stringPreferencesKey("awareness_app_bout_summary")
 
     fun rotation(event: MessageEvent) = intPreferencesKey("copy_" + event.name.lowercase())
 
