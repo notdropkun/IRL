@@ -150,8 +150,8 @@ flowchart LR
 
 | Edition / Layer | Source Folder | Build Output | Purpose |
 | --- | --- | --- | --- |
-| `consumer` (`com.irl.app`) | `app/src/main/`, `app/src/consumer/` | [`IRL-1.0.4.apk`](https://github.com/notdropkun/IRL/releases/download/v1.0.4/IRL-1.0.4.apk) | Public release; R8 strips all creator/testing classes |
-| `creator` (`com.irl.app.creator`) | `app/src/main/`, `app/src/creator/` | `app-creator-debug.apk` | Dev build with **Settings &rarr; Testing**, diagnostics &amp; previews |
+| `consumer` (`dev.notdropkun.irl`) | `app/src/main/`, `app/src/consumer/` | [`IRL-1.0.4.apk`](https://github.com/notdropkun/IRL/releases/download/v1.0.4/IRL-1.0.4.apk) | Public release; R8 strips all creator/testing classes |
+| `creator` (`dev.notdropkun.irl.creator`) | `app/src/main/`, `app/src/creator/` | `app-creator-debug.apk` | Dev build with **Settings &rarr; Testing**, diagnostics &amp; previews |
 | Mascot Catalogue | `tools/mascot/dialogue.json` | Packaged at build time | 104 stable subtitle cues and fallback poses |
 | Widgets & Tiles | `app/src/main/java/com/irl/app/widget/`, `platform/` | Included in both flavors | Heatmap, Magic Bento, Tasks, Daily, Weekly &amp; Space QS tile |
 

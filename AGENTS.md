@@ -4,7 +4,7 @@ Any coding agent working in this repository reads this file at the start of a se
 
 ## What IRL is
 
-IRL is an offline-first Android screen-time app (`com.irl.app`, Kotlin + Jetpack Compose). The phone talks to nothing by default. The only network call is the update check the user starts from Settings.
+IRL is an offline-first Android screen-time app (`dev.notdropkun.irl`, Kotlin + Jetpack Compose). The phone talks to nothing by default. The only network call is the update check the user starts from Settings.
 
 Requires JDK 17+, Android SDK Platform 37, and Build Tools 36.0.0.
 
@@ -13,7 +13,7 @@ Requires JDK 17+, Android SDK Platform 37, and Build Tools 36.0.0.
 - Do not change app behaviour, wording, or visuals unless the task asks for it. Surgical edits only, and say what changed.
 - Never weaken the privacy claims. No analytics, no telemetry, no cloud storage, and no new permissions without updating `docs/PRIVACY.md` and the README in the same change.
 - Never touch the release signing key, the version of an already-published release, or the assets on a published GitHub release.
-- The `consumer` flavor (`com.irl.app`) is the only shipped build. The `creator` flavor (`com.irl.app.creator`) is debug-signed and is never released.
+- The `consumer` flavor (`dev.notdropkun.irl`) is the only shipped build. The `creator` flavor (`dev.notdropkun.irl.creator`) is debug-signed and is never released.
 
 ## "Publish this APK"
 
@@ -74,7 +74,7 @@ Tools live in `%LOCALAPPDATA%\Android\Sdk\build-tools\36.0.0\`: `apksigner.bat` 
 aapt2 dump badging app\build\outputs\apk\consumer\release\app-consumer-release.apk
 ```
 
-Must show `package: name='com.irl.app'`, `versionCode='<new>'`, `versionName='<new>'`, `application-label:'IRL'`, and no `application-debuggable`.
+Must show `package: name='dev.notdropkun.irl'`, `versionCode='<new>'`, `versionName='<new>'`, `application-label:'IRL'`, and no `application-debuggable`.
 
 2. Permissions:
 

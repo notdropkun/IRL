@@ -2,6 +2,15 @@
 
 All notable public changes to IRL are documented in this file.
 
+## [1.0.5] - 2026-12-26
+
+### Changed
+- **New application ID:** The package ID is now `dev.notdropkun.irl`; the app name, UI, and local data model are unchanged.
+- **Fresh install required:** Android treats `dev.notdropkun.irl` as a separate app from the old `com.irl.app` build, so uninstall the old build first before installing v1.0.5.
+
+### Security & Privacy
+- No new permissions were added; the release keeps only `INTERNET` and `REQUEST_INSTALL_PACKAGES` for the optional update check.
+
 ## [1.0.4] - 2026-12-26
 
 ### Added

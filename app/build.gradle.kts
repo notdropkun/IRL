@@ -43,11 +43,11 @@ android {
     sourceSets.getByName("androidTest").assets.srcDir("schemas")
 
     defaultConfig {
-        applicationId = "com.irl.app"
+        applicationId = "dev.notdropkun.irl"
         minSdk = 29
         targetSdk = 37
-        versionCode = 5
-        versionName = "1.0.4"
+        versionCode = 6
+        versionName = "1.0.5"
         buildConfigField("String", "GITHUB_RELEASE_URL", "\"$githubReleaseUrl\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

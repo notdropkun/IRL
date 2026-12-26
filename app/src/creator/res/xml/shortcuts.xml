@@ -8,7 +8,7 @@
         android:shortcutLongLabel="@string/shortcut_new_task_long">
         <intent
             android:action="android.intent.action.VIEW"
-            android:targetPackage="com.irl.app.creator"
+            android:targetPackage="dev.notdropkun.irl.creator"
             android:targetClass="com.irl.app.MainActivity">
             <extra android:name="irl_destination" android:value="new_task" />
         </intent>
@@ -21,7 +21,7 @@
         android:shortcutLongLabel="@string/shortcut_spaces_long">
         <intent
             android:action="android.intent.action.VIEW"
-            android:targetPackage="com.irl.app.creator"
+            android:targetPackage="dev.notdropkun.irl.creator"
             android:targetClass="com.irl.app.MainActivity">
             <extra android:name="irl_destination" android:value="spaces" />
         </intent>
@@ -34,7 +34,7 @@
         android:shortcutLongLabel="@string/shortcut_scan_qr_long">
         <intent
             android:action="android.intent.action.VIEW"
-            android:targetPackage="com.irl.app.creator"
+            android:targetPackage="dev.notdropkun.irl.creator"
             android:targetClass="com.irl.app.MainActivity">
             <extra android:name="irl_destination" android:value="scan_qr" />
         </intent>
