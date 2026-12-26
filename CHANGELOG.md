@@ -9,7 +9,7 @@ All notable public changes to IRL are documented in this file.
 - **Fresh install required:** Android treats `dev.notdropkun.irl` as a separate app from the old `com.irl.app` build, so uninstall the old build first before installing v1.0.5.
 
 ### Security & Privacy
-- No new permissions were added; the release keeps only `INTERNET` and `REQUEST_INSTALL_PACKAGES` for the optional update check.
+- No new permissions were added beyond v1.0.4; the only network permissions remain `INTERNET` and `REQUEST_INSTALL_PACKAGES` for the optional update check.
 
 ## [1.0.4] - 2026-12-26
 
