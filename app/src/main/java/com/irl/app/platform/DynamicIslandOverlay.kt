@@ -46,6 +46,8 @@ internal data class IslandSnapshot(
     val reelsState: ReelsDailyState? = null,
     val reelsLimit: Int? = null,
     val todayReelsCount: Int = 0,
+    val todayReelsDegraded: Boolean = false,
+    val activeGoal: String = "",
     val blurEnabled: Boolean = false,
     val reducedMotion: Boolean = false,
     val hapticsEnabled: Boolean = true,
@@ -77,8 +79,29 @@ internal class LiquidGlassDrawable(
         style = Paint.Style.STROKE
         strokeWidth = strokeWidthPx
     }
+    private val progressPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL
+    }
     private var lastW = -1f
     private var lastH = -1f
+
+    var breathPhase: Float = 0f
+        set(value) {
+            val clamped = value.coerceIn(0f, 1f)
+            if (field != clamped) {
+                field = clamped
+                invalidateSelf()
+            }
+        }
+
+    var rimProgress: Float? = null
+        set(value) {
+            val clamped = value?.coerceIn(0f, 1f)
+            if (field != clamped) {
+                field = clamped
+                invalidateSelf()
+            }
+        }
 
     private fun ensureShaders(w: Float, h: Float) {
         if (w == lastW && h == lastH) return
@@ -145,15 +168,27 @@ internal class LiquidGlassDrawable(
         val r = minOf(cornerRadiusPx, minOf(w, h) * 0.5f)
         rect.set(b.left.toFloat(), b.top.toFloat(), b.right.toFloat(), b.bottom.toFloat())
         canvas.drawRoundRect(rect, r, r, bodyPaint)
+        glowPaint.alpha = (205 + (50 * breathPhase).toInt()).coerceIn(0, 255)
         canvas.drawRoundRect(rect, r, r, glowPaint)
         sheenClip.rewind()
         sheenClip.addRoundRect(rect, r, r, Path.Direction.CW)
         canvas.save()
         canvas.clipPath(sheenClip)
         canvas.drawRect(rect.left, rect.top, rect.right, rect.top + h * 0.48f, sheenPaint)
+        val frac = rimProgress
+        if (frac != null && !isCard) {
+            val barH = maxOf(2f, strokeWidthPx * 1.15f)
+            val padX = r * 0.55f
+            val availW = (w - padX * 2f).coerceAtLeast(1f)
+            progressPaint.color = (0x55 shl 24) or (accentColor and 0x00FFFFFF)
+            canvas.drawRoundRect(rect.left + padX, rect.bottom - barH - 1.5f, rect.right - padX, rect.bottom - 1.5f, barH, barH, progressPaint)
+            progressPaint.color = (0xD8 shl 24) or (accentColor and 0x00FFFFFF)
+            canvas.drawRoundRect(rect.left + padX, rect.bottom - barH - 1.5f, rect.left + padX + availW * frac, rect.bottom - 1.5f, barH, barH, progressPaint)
+        }
         canvas.restore()
         val inset = strokeWidthPx * 0.5f
         rect.inset(inset, inset)
+        rimPaint.alpha = (180 + (75 * breathPhase).toInt()).coerceIn(0, 255)
         canvas.drawRoundRect(rect, (r - inset).coerceAtLeast(1f), (r - inset).coerceAtLeast(1f), rimPaint)
     }
 
@@ -226,7 +261,7 @@ private class ProgressDotView(context: Context, private val sizePx: Int) : View(
  * climbs, Rio progressively shows fatigue: bright mint smile (0-4) -> amber half-lidded (5-14)
  * -> orange under-eye rings and frown (15-29) -> coral X eyes, static lines, and wilted antenna (30+).
  */
-private class IslandMascotView(context: Context, private val sizePx: Int) : View(context) {
+internal class IslandMascotView(context: Context, private val sizePx: Int) : View(context) {
     private val framePaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val visorPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF10191D.toInt() }
     private val featurePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -237,6 +272,26 @@ private class IslandMascotView(context: Context, private val sizePx: Int) : View
     private val scratchPath = Path()
     private val bodyRect = RectF()
     private val visorRect = RectF()
+    private var blinking = false
+    private var glitchTick = false
+
+    private val blinkStart: Runnable = Runnable {
+        if (!reducedMotion && isAttachedToWindow) {
+            blinking = true
+            glitchTick = !glitchTick
+            invalidate()
+            postDelayed(blinkEnd, 140L)
+        }
+    }
+
+    private val blinkEnd: Runnable = Runnable {
+        blinking = false
+        invalidate()
+        if (!reducedMotion && isAttachedToWindow) {
+            val nextDelay = if (degraded || reelsCount >= 30) 1_100L else 3_400L
+            postDelayed(blinkStart, nextDelay)
+        }
+    }
 
     var reelsCount: Int = 0
         set(value) {
@@ -247,6 +302,48 @@ private class IslandMascotView(context: Context, private val sizePx: Int) : View
             }
         }
 
+    var degraded: Boolean = false
+        set(value) {
+            if (field != value) {
+                field = value
+                invalidate()
+            }
+        }
+
+    var reducedMotion: Boolean = false
+        set(value) {
+            if (field != value) {
+                field = value
+                if (value) {
+                    removeCallbacks(blinkStart)
+                    removeCallbacks(blinkEnd)
+                    blinking = false
+                } else if (isAttachedToWindow) {
+                    scheduleBlink()
+                }
+                invalidate()
+            }
+        }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        if (!reducedMotion) scheduleBlink()
+    }
+
+    override fun onDetachedFromWindow() {
+        removeCallbacks(blinkStart)
+        removeCallbacks(blinkEnd)
+        blinking = false
+        super.onDetachedFromWindow()
+    }
+
+    private fun scheduleBlink() {
+        removeCallbacks(blinkStart)
+        removeCallbacks(blinkEnd)
+        val delay = if (degraded || reelsCount >= 30) 1_100L else 3_200L
+        postDelayed(blinkStart, delay)
+    }
+
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         setMeasuredDimension(sizePx, sizePx)
     }
@@ -255,17 +352,12 @@ private class IslandMascotView(context: Context, private val sizePx: Int) : View
         val w = width.toFloat().coerceAtLeast(1f)
         val h = height.toFloat().coerceAtLeast(1f)
         val tier = when {
-            reelsCount >= 30 -> 3
+            degraded || reelsCount >= 30 -> 3
             reelsCount >= 15 -> 2
             reelsCount >= 5 -> 1
             else -> 0
         }
-        val glow = when (tier) {
-            0 -> 0xFFDBFFF8.toInt()
-            1 -> 0xFFF59E0B.toInt()
-            2 -> 0xFFFB923C.toInt()
-            else -> 0xFFF87171.toInt()
-        }
+        val glow = ReelsMood.fromCount(reelsCount, degraded).accentHex.toInt()
         val shell = when (tier) {
             0 -> 0xFFF2ECEB.toInt()
             1 -> 0xFFDDD5D4.toInt()
@@ -273,16 +365,17 @@ private class IslandMascotView(context: Context, private val sizePx: Int) : View
             else -> 0xFF8C8486.toInt()
         }
 
+        val jitterX = if (tier >= 3 && glitchTick && !reducedMotion) w * 0.03f else 0f
         val stemBaseX = w * 0.5f
         val stemBaseY = h * 0.24f
-        val tipX = w * (0.5f + tier * 0.06f)
+        val tipX = w * (0.5f + tier * 0.06f) + jitterX
         val tipY = h * (0.07f + tier * 0.025f)
         featurePaint.style = Paint.Style.STROKE
         featurePaint.strokeWidth = (w * 0.075f).coerceAtLeast(1.2f)
         featurePaint.color = shell
         canvas.drawLine(stemBaseX, stemBaseY, tipX, tipY, featurePaint)
         featurePaint.style = Paint.Style.FILL
-        featurePaint.color = if (tier >= 3) 0x88F87171.toInt() else glow
+        featurePaint.color = if (tier >= 3 && glitchTick) 0x55F87171 else glow
         canvas.drawCircle(tipX, tipY, w * 0.075f, featurePaint)
 
         bodyRect.set(w * 0.08f, h * 0.22f, w * 0.92f, h * 0.93f)
@@ -298,6 +391,23 @@ private class IslandMascotView(context: Context, private val sizePx: Int) : View
         val ey = h * 0.52f
         val eyeR = w * 0.065f
         val stroke = (w * 0.065f).coerceAtLeast(1.2f)
+
+        if (blinking && tier < 3) {
+            featurePaint.style = Paint.Style.STROKE
+            featurePaint.strokeWidth = stroke
+            featurePaint.color = glow
+            canvas.drawLine(lx - eyeR, ey, lx + eyeR, ey, featurePaint)
+            canvas.drawLine(rx - eyeR, ey, rx + eyeR, ey, featurePaint)
+            if (tier == 0) {
+                scratchPath.rewind()
+                scratchPath.moveTo(w * 0.38f, h * 0.68f)
+                scratchPath.quadTo(w * 0.50f, h * 0.76f, w * 0.62f, h * 0.68f)
+                canvas.drawPath(scratchPath, featurePaint)
+            } else {
+                canvas.drawLine(w * 0.39f, h * 0.70f, w * 0.61f, h * 0.70f, featurePaint)
+            }
+            return
+        }
 
         when (tier) {
             0 -> {
@@ -438,6 +548,7 @@ internal interface IslandActions {
     fun onGateClosePhone()
     fun onGateDismiss()
     fun onOpenReelsSettings()
+    fun onPauseMedia()
 }
 
 /**
@@ -469,6 +580,9 @@ internal class DynamicIslandOverlay(
     private var expanded = false
     private var structureKey = ""
     private var snapAnimator: ValueAnimator? = null
+    private var breathAnimator: ValueAnimator? = null
+    private var pillDrawable: LiquidGlassDrawable? = null
+    private var lastAnimatedReelsCount = -1
     private var collapseRunnable: Runnable? = null
 
     private var dragStartRawX = 0f
@@ -496,7 +610,10 @@ internal class DynamicIslandOverlay(
             append('|')
             snapshot.gate?.let { append("G:${it.id}:${it.phase}:${it.endsAt}:${it.extraMinutes}") }
             append('|')
-            snapshot.reelsApp?.let { append("R:${it.packageName}:${snapshot.reelsState?.count}:${snapshot.reelsLimit}") }
+            snapshot.reelsApp?.let {
+                append("R:${it.packageName}:${snapshot.reelsState?.count}:${snapshot.reelsLimit}:${snapshot.todayReelsDegraded}")
+            }
+            append("|${snapshot.activeGoal}")
         }
 
         val currentRoot = root
@@ -517,6 +634,10 @@ internal class DynamicIslandOverlay(
         cancelAutoCollapse()
         snapAnimator?.cancel()
         snapAnimator = null
+        breathAnimator?.cancel()
+        breathAnimator = null
+        pillDrawable = null
+        lastAnimatedReelsCount = -1
         val view = root
         root = null
         params = null
@@ -673,21 +794,43 @@ internal class DynamicIslandOverlay(
 
         val accent = primaryAccent(snapshot)
         val cornerRadius = if (showExpanded) dp(26).toFloat() else dp(24).toFloat()
-        container.background = LiquidGlassDrawable(
+        val drawable = LiquidGlassDrawable(
             cornerRadiusPx = cornerRadius,
             blurEnabled = snapshot.blurEnabled,
             accentColor = accent,
             isCard = showExpanded,
-            strokeWidthPx = dpF(1.1f),
+            strokeWidthPx = dpF(1.2f),
         )
+        pillDrawable = drawable
+        container.background = drawable
+        syncBreathAnimator(snapshot.reducedMotion)
         if (showExpanded) {
             container.setPadding(dp(16), dp(13), dp(16), dp(13))
             buildExpanded(container, snapshot)
         } else {
-            container.setPadding(dp(11), dp(7), dp(12), dp(7))
+            container.setPadding(dp(12), dp(8), dp(13), dp(9))
             buildCompact(container, snapshot)
         }
         updateLiveValues(snapshot)
+    }
+
+    private fun syncBreathAnimator(reducedMotion: Boolean) {
+        if (reducedMotion) {
+            breathAnimator?.cancel()
+            breathAnimator = null
+            pillDrawable?.breathPhase = 0.35f
+            return
+        }
+        if (breathAnimator?.isRunning == true) return
+        breathAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = 2_400L
+            repeatCount = ValueAnimator.INFINITE
+            repeatMode = ValueAnimator.REVERSE
+            addUpdateListener { anim ->
+                pillDrawable?.breathPhase = anim.animatedValue as Float
+            }
+            start()
+        }
     }
 
     private fun buildCompact(container: LinearLayout, snapshot: IslandSnapshot) {
@@ -695,8 +838,10 @@ internal class DynamicIslandOverlay(
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        val mascot = IslandMascotView(context, dp(20)).apply {
+        val mascot = IslandMascotView(context, dp(22)).apply {
             reelsCount = snapshot.reelsState?.count ?: snapshot.todayReelsCount
+            degraded = snapshot.todayReelsDegraded
+            reducedMotion = snapshot.reducedMotion
         }
         compactMascot = mascot
         row.addView(
@@ -704,7 +849,7 @@ internal class DynamicIslandOverlay(
             LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT,
-            ).apply { marginEnd = dp(7) },
+            ).apply { marginEnd = dp(8) },
         )
         val gate = snapshot.gate
         val reelsApp = snapshot.reelsApp
@@ -758,7 +903,17 @@ internal class DynamicIslandOverlay(
         val reelsState = snapshot.reelsState
         val col = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            minimumWidth = dp(248)
+            minimumWidth = dp(256)
+        }
+
+        if (snapshot.activeGoal.isNotBlank()) {
+            col.addView(
+                makeText("Goal · ${snapshot.activeGoal}", 11f, COLOR_ACCENT_SOFT, bold = true, maxWidthDp = 250),
+                LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                ).apply { bottomMargin = dp(8) },
+            )
         }
 
         if (gate != null) {
@@ -814,10 +969,17 @@ internal class DynamicIslandOverlay(
                         gravity = Gravity.END or Gravity.CENTER_VERTICAL
                     }
                     actionsRow.addView(
+                        actionButton("Pause media", filled = false) {
+                            performTick()
+                            actions.onPauseMedia()
+                        },
+                    )
+                    actionsRow.addView(
                         actionButton("End", filled = false) {
                             expanded = false
                             actions.onGateDismiss()
                         },
+                        marginStart(6),
                     )
                     if (!snapshot.requiresAttention) {
                         actionsRow.addView(
@@ -844,7 +1006,7 @@ internal class DynamicIslandOverlay(
                         },
                     )
                     actionsRow.addView(
-                        actionButton("Yes", filled = true, accent = accent) {
+                        actionButton("Yes · Screen off", filled = true, accent = accent) {
                             performTick()
                             actions.onGateAnswer(done = true)
                         },
@@ -896,37 +1058,82 @@ internal class DynamicIslandOverlay(
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
             }
-            val mascot = IslandMascotView(context, dp(28)).apply {
+            val mascot = IslandMascotView(context, dp(32)).apply {
                 reelsCount = reelsState.count
+                degraded = snapshot.todayReelsDegraded
+                reducedMotion = snapshot.reducedMotion
             }
             expandedMascot = mascot
             row.addView(mascot)
-            val mood = mascotMoodLabel(reelsState.count)
-            val summary = "${reelsApp.label} · ${reelsState.count} today · $mood"
+            val mood = mascotMoodLabel(reelsState.count, snapshot.todayReelsDegraded)
+            val limit = snapshot.reelsLimit
+            val countText = if (limit != null) "${reelsState.count} / $limit today" else "${reelsState.count} today"
+            val summary = "${reelsApp.label} · $countText · $mood"
             row.addView(
                 makeText(summary, 12.5f, COLOR_PRIMARY, bold = true, maxWidthDp = 178),
                 LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
                     marginStart = dp(8)
                 },
             )
-            row.addView(
+            col.addView(row)
+            val reelsActions = LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.END or Gravity.CENTER_VERTICAL
+            }
+            reelsActions.addView(
+                actionButton("Pause media", filled = false) {
+                    performTick()
+                    actions.onPauseMedia()
+                },
+            )
+            reelsActions.addView(
                 actionButton("Settings", filled = false) {
                     expanded = false
                     actions.onOpenReelsSettings()
                 },
-                marginStart(8),
+                marginStart(6),
             )
-            col.addView(row)
+            reelsActions.addView(
+                actionButton("Screen off", filled = true, accent = reelsAccent(reelsState, limit, snapshot.todayReelsDegraded)) {
+                    performTick()
+                    expanded = false
+                    actions.onGateClosePhone()
+                },
+                marginStart(6),
+            )
+            col.addView(reelsActions, marginTop(9))
         }
         container.addView(col)
     }
 
-    private fun mascotMoodLabel(count: Int): String = ReelsMood.fromCount(count).label
+    private fun mascotMoodLabel(count: Int, degraded: Boolean): String =
+        ReelsMood.fromCount(count, degraded).label
 
     private fun updateLiveValues(snapshot: IslandSnapshot) {
         val currentReelsCount = snapshot.reelsState?.count ?: snapshot.todayReelsCount
-        compactMascot?.reelsCount = currentReelsCount
-        expandedMascot?.reelsCount = currentReelsCount
+        val degraded = snapshot.todayReelsDegraded
+        compactMascot?.apply {
+            reelsCount = currentReelsCount
+            this.degraded = degraded
+            reducedMotion = snapshot.reducedMotion
+        }
+        expandedMascot?.apply {
+            reelsCount = currentReelsCount
+            this.degraded = degraded
+            reducedMotion = snapshot.reducedMotion
+        }
+        if (lastAnimatedReelsCount in 0 until currentReelsCount && !snapshot.reducedMotion) {
+            root?.animate()?.cancel()
+            root?.scaleX = 1.07f
+            root?.scaleY = 1.07f
+            root?.animate()?.scaleX(1f)?.scaleY(1f)?.setDuration(180)?.setInterpolator(OvershootInterpolator(1.2f))?.start()
+        }
+        lastAnimatedReelsCount = currentReelsCount
+        pillDrawable?.rimProgress = when {
+            snapshot.gate != null -> gateFraction(snapshot.gate, snapshot.gateRemainingMillis)
+            snapshot.reelsState != null && snapshot.reelsLimit != null -> reelsFraction(snapshot.reelsState, snapshot.reelsLimit)
+            else -> null
+        }
         snapshot.gate?.let { gate ->
             val timeStr = PhoneGateRules.formatRemaining(snapshot.gateRemainingMillis)
             compactGateText?.text = "${gate.topic.code} $timeStr"
@@ -944,7 +1151,7 @@ internal class DynamicIslandOverlay(
             }
             compactReelsText?.text = label
             compactReelsDot?.progress = reelsFraction(reelsState, snapshot.reelsLimit)
-            compactReelsDot?.accent = reelsAccent(reelsState, snapshot.reelsLimit)
+            compactReelsDot?.accent = reelsAccent(reelsState, snapshot.reelsLimit, degraded)
         }
     }
 
@@ -1092,17 +1299,17 @@ internal class DynamicIslandOverlay(
         return (state.count.toFloat() / limit.toFloat()).coerceIn(0f, 1f)
     }
 
-    private fun reelsAccent(state: ReelsDailyState, limit: Int?): Int = when {
-        limit == null -> 0xFFD2DCE6.toInt()
-        state.count >= limit -> 0xFFFF5A4E.toInt()
-        state.count >= limit * 0.8f -> 0xFFFFC145.toInt()
-        else -> 0xFFD2DCE6.toInt()
+    private fun reelsAccent(state: ReelsDailyState, limit: Int?, degraded: Boolean = false): Int = when {
+        degraded -> 0xFFF87171.toInt()
+        limit != null && state.count >= limit -> 0xFFFF5A4E.toInt()
+        limit != null && state.count >= limit * 0.8f -> 0xFFFB923C.toInt()
+        else -> ReelsMood.fromCount(state.count, degraded).accentHex.toInt()
     }
 
     private fun primaryAccent(snapshot: IslandSnapshot): Int =
         snapshot.gate?.topic?.accentArgb?.toInt()
-            ?: snapshot.reelsState?.let { reelsAccent(it, snapshot.reelsLimit) }
-            ?: 0xFFD2DCE6.toInt()
+            ?: snapshot.reelsState?.let { reelsAccent(it, snapshot.reelsLimit, snapshot.todayReelsDegraded) }
+            ?: ReelsMood.fromCount(snapshot.todayReelsCount, snapshot.todayReelsDegraded).accentHex.toInt()
 
     private fun checkInQuestion(session: PhoneGateSession): String =
         if (session.reason != session.topic.label) {
@@ -1238,5 +1445,6 @@ internal class DynamicIslandOverlay(
         private const val AUTO_COLLAPSE_MS = 5_500L
         private const val COLOR_PRIMARY = 0xFFF3F6FA.toInt()
         private const val COLOR_SECONDARY = 0xFFC0CBD7.toInt()
+        private const val COLOR_ACCENT_SOFT = 0xFF9CB4CE.toInt()
     }
 }

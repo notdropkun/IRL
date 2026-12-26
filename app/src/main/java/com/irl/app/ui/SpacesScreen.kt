@@ -42,6 +42,7 @@ internal fun SpacesScreen(
     var selectedAnchorId by rememberSaveable { mutableStateOf<String?>(null) }
     var deletingAnchorId by rememberSaveable { mutableStateOf<String?>(null) }
     var selectedRhythmHour by rememberSaveable { mutableStateOf<Int?>(null) }
+    var editingPrimaryGoal by rememberSaveable { mutableStateOf(false) }
     var handledScanRequest by rememberSaveable { mutableIntStateOf(0) }
 
     LaunchedEffect(state.scanQrRequest) {
@@ -121,6 +122,12 @@ internal fun SpacesScreen(
                 if (settings.activeSpace != IrlSpace.DEFAULT) {
                     IrlButton("Return to Default", { onAction(IrlAction.SetSpace(IrlSpace.DEFAULT)) })
                 }
+                SettingsDivider()
+                SettingLink(
+                    "What you are working for",
+                    settings.primaryGoal.ifBlank { "Set your main focus (e.g. Exam, Project)" },
+                    IrlIcon.Reward,
+                ) { editingPrimaryGoal = true }
             }
         }
 
@@ -221,6 +228,17 @@ internal fun SpacesScreen(
             anchor = selectedAnchor,
             onTrigger = { onAction(IrlAction.TriggerAnchor(it)) },
             onDismiss = { selectedAnchorId = null },
+        )
+    }
+
+    if (editingPrimaryGoal) {
+        PrimaryGoalDialog(
+            initial = settings.primaryGoal,
+            onDismiss = { editingPrimaryGoal = false },
+            onSave = {
+                onAction(IrlAction.SetPrimaryGoal(it))
+                editingPrimaryGoal = false
+            },
         )
     }
 

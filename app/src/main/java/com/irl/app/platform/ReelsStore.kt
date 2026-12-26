@@ -23,6 +23,7 @@ internal class ReelsStore(context: Context) {
         val storedDate = prefs.getString(KEY_DATE, null)
         var count = prefs.getInt(KEY_COUNT, 0).coerceAtLeast(0)
         var bonus = prefs.getInt(KEY_BONUS, 0).coerceAtLeast(0)
+        var degraded = prefs.getBoolean(KEY_DEGRADED, false)
         val advanced = ReelsUsesRules.advance(
             today = today,
             storedUses = prefs.getInt(KEY_USES, 0),
@@ -35,6 +36,7 @@ internal class ReelsStore(context: Context) {
         if (storedDate != todayStr) {
             count = 0
             bonus = 0
+            degraded = false
             dirty = true
         }
 
@@ -44,6 +46,7 @@ internal class ReelsStore(context: Context) {
             bonus = bonus,
             usesRemaining = advanced.usesRemaining,
             dailyUsesGrant = grant,
+            degradedToday = degraded,
         )
         if (dirty) write(state, advanced.lastGrantDate)
         return state
@@ -89,9 +92,16 @@ internal class ReelsStore(context: Context) {
     fun reset(now: Long = System.currentTimeMillis()): ReelsDailyState {
         val current = read(now)
         val storedGrantDate = prefs.getString(KEY_USES_DATE, current.date) ?: current.date
-        val reset = current.copy(count = 0, bonus = 0)
+        val reset = current.copy(count = 0, bonus = 0, degradedToday = false)
         write(reset, storedGrantDate)
         return reset
+    }
+
+    fun markDegraded(now: Long = System.currentTimeMillis()): ReelsDailyState {
+        val current = read(now)
+        if (current.degradedToday) return current
+        val storedGrantDate = prefs.getString(KEY_USES_DATE, current.date) ?: current.date
+        return current.copy(degradedToday = true).also { write(it, storedGrantDate) }
     }
 
     fun clear() {
@@ -115,6 +125,7 @@ internal class ReelsStore(context: Context) {
             .putInt(KEY_DAILY_GRANT, state.dailyUsesGrant)
             .putString(KEY_USES_DATE, grantDate)
             .putBoolean(KEY_USES_INIT, true)
+            .putBoolean(KEY_DEGRADED, state.degradedToday)
             .apply()
     }
 
@@ -130,5 +141,6 @@ internal class ReelsStore(context: Context) {
         private const val KEY_DAILY_GRANT = "daily_uses_grant"
         private const val KEY_USES_DATE = "uses_last_grant_date"
         private const val KEY_USES_INIT = "uses_initialized"
+        private const val KEY_DEGRADED = "degraded_today"
     }
 }

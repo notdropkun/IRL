@@ -311,6 +311,22 @@ class IrlPlatform internal constructor(
                         }
                     }
                 }
+                Delivery.COMPLETE_AND_LOCK -> {
+                    val completed = repository.completeTask(id)
+                    refreshTasks(settings, now)
+                    if (completed != null) {
+                        publishMascotEvent(MascotDialogueIds.TASK_COMPLETED)
+                    }
+                    app.sendBroadcast(
+                        Intent(IrlAccessibilityService.ACTION_LOCK_SCREEN).setPackage(app.packageName),
+                    )
+                }
+                Delivery.EXTEND -> {
+                    if (repository.extendTask(id, PhoneGateRules.EXTRA_MINUTES) != null) {
+                        publishMascotEvent("task_time_extended")
+                    }
+                    refreshTasks(settings, now)
+                }
                 Delivery.CANCEL -> {
                     if (repository.cancelTask(id) != null) publishMascotEvent(MascotDialogueIds.TASK_CANCELLED)
                     refreshTasks(settings, now)
@@ -1091,8 +1107,12 @@ class IrlPlatform internal constructor(
         for (candidate in open) {
             val task = if (candidate.status == TaskStatus.ACTIVE &&
                 candidate.dueAt?.let { it <= now } == true
-            ) repository.expireTask(candidate.id) ?: repository.getTask(candidate.id) ?: continue
-            else candidate
+            ) {
+                MediaPauseController.pauseActiveMedia(app)
+                repository.expireTask(candidate.id) ?: repository.getTask(candidate.id) ?: continue
+            } else {
+                candidate
+            }
             if (task.status != TaskStatus.ACTIVE && task.status != TaskStatus.ELAPSED) continue
 
             if (task.status == TaskStatus.ACTIVE) {

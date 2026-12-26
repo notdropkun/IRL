@@ -338,6 +338,9 @@ class IrlViewModel(application: Application) : AndroidViewModel(application) {
                 is IrlAction.SetReelsDailyLimit -> saveSettings {
                     it.copy(reelsDailyLimit = ReelsQuota.normalizeLimit(action.limit))
                 }
+                is IrlAction.SetPrimaryGoal -> saveSettings {
+                    it.copy(primaryGoal = action.goal.trim().take(64))
+                }
                 IrlAction.ResetReelsCount -> {
                     reelsStore.reset()
                     syncGateAndReels()
@@ -475,6 +478,7 @@ class IrlViewModel(application: Application) : AndroidViewModel(application) {
                 activeGate = gate,
                 todayReels = reels.count,
                 todayReelsBonus = reels.bonus,
+                todayReelsDegraded = reels.degradedToday,
                 reelsUsesRemaining = reels.usesRemaining,
                 reelsDailyUsesGrant = reels.dailyUsesGrant,
                 today = LocalDate.now(),
@@ -631,6 +635,7 @@ private fun IrlSettings.toUi(rewards: RewardState) = UiSettings(
     reelsCounterEnabled = reelsCounterEnabled,
     reelsDailyLimit = reelsDailyLimit,
     reelsAppPackages = reelsAppPackages,
+    primaryGoal = primaryGoal,
 )
 
 private fun WorldAnchor.toUi() = UiAnchor(
@@ -664,9 +669,10 @@ private fun HourlyRhythm.toUi() = UiHourlyRhythm(
 
 private fun RewardState.toUi(dailyXpNet: Int): UiRewards {
     val redeemedIds = unlocked.map { it.id }.toSet()
-    val rank = RankRules.summarize(evaluations, dailyXpNet)
+    val rank = RankRules.summarize(evaluations, dailyXpNet, disciplinePenaltyXp = penaltyXp)
     return UiRewards(
         balance = balanceXp,
+        penaltyXp = penaltyXp,
         rank = com.irl.app.ui.UiRankProgress(
             points = rank.points,
             goalWeeks = rank.goalWeeks,

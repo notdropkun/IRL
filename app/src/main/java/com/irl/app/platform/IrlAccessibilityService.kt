@@ -32,6 +32,8 @@ import com.irl.app.IrlApplication
 import com.irl.app.MainActivity
 import com.irl.app.PhoneGateActivity
 import com.irl.app.data.IrlSettings
+import com.irl.app.data.IrlSpace
+import com.irl.app.data.TaskStatus
 import java.util.function.Consumer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -53,6 +55,7 @@ class IrlAccessibilityService : AccessibilityService() {
     private lateinit var gateStore: PhoneGateStore
     private lateinit var reelsStore: ReelsStore
     private var settings: IrlSettings? = null
+    private var activeFocusTitle: String? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val main = Handler(Looper.getMainLooper())
 
@@ -75,6 +78,12 @@ class IrlAccessibilityService : AccessibilityService() {
 
     private val gateListener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> scheduleRefresh() }
     private val reelsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> scheduleRefresh() }
+
+    private val lockReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action == ACTION_LOCK_SCREEN) closePhoneFromGate()
+        }
+    }
 
     private val screenReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -136,6 +145,7 @@ class IrlAccessibilityService : AccessibilityService() {
                     refreshNow()
                 }
                 override fun onOpenReelsSettings() = openIrlReelsSettings()
+                override fun onPauseMedia() = MediaPauseController.pauseActiveMedia(this@IrlAccessibilityService)
             },
         )
         if (Build.VERSION.SDK_INT >= 31) {
@@ -161,6 +171,14 @@ class IrlAccessibilityService : AccessibilityService() {
                     scheduleRefresh()
                 }
             }
+            scope.launch {
+                app.repository.tasks.collect { list ->
+                    activeFocusTitle = list.firstOrNull {
+                        it.status == TaskStatus.ACTIVE || it.status == TaskStatus.ELAPSED
+                    }?.title
+                    scheduleRefresh()
+                }
+            }
         } else {
             debug("application is not IrlApplication: ${application?.javaClass?.name}")
         }
@@ -170,6 +188,12 @@ class IrlAccessibilityService : AccessibilityService() {
             addAction(Intent.ACTION_SCREEN_ON)
         }
         ContextCompat.registerReceiver(this, screenReceiver, filter, ContextCompat.RECEIVER_EXPORTED)
+        ContextCompat.registerReceiver(
+            this,
+            lockReceiver,
+            IntentFilter(ACTION_LOCK_SCREEN),
+            ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
         main.postDelayed(ticker, 1000L)
         scheduleRefresh()
     }
@@ -216,6 +240,10 @@ class IrlAccessibilityService : AccessibilityService() {
         }
         try {
             unregisterReceiver(screenReceiver)
+        } catch (_: IllegalArgumentException) {
+        }
+        try {
+            unregisterReceiver(lockReceiver)
         } catch (_: IllegalArgumentException) {
         }
         clearAllOverlays()
@@ -460,6 +488,9 @@ class IrlAccessibilityService : AccessibilityService() {
             if (session != null) {
                 val ticked = PhoneGateRules.tick(session, now)
                 if (ticked != session) {
+                    if (ticked.phase == PhoneGatePhase.ASKING && session.phase == PhoneGatePhase.ACTIVE) {
+                        MediaPauseController.pauseActiveMedia(this)
+                    }
                     gateStore.save(ticked)
                     session = ticked
                 }
@@ -469,18 +500,35 @@ class IrlAccessibilityService : AccessibilityService() {
             gateStore.clear()
         }
 
+        val activeGoal = current.primaryGoal.takeIf { it.isNotBlank() }
+            ?: activeFocusTitle?.takeIf { it.isNotBlank() }
+            ?: activeGate?.reason?.takeIf { it.isNotBlank() }
+            ?: IrlSpace.fromId(current.activeSpaceId).takeIf { it != IrlSpace.DEFAULT }?.label.orEmpty()
+
         val target = ReelsApp.fromPackage(foregroundPackage)
         var islandReelsApp: ReelsApp? = null
         var islandReelsState: ReelsDailyState? = null
-        removeOverlay(blockerView)
-        blockerView = null
-        blockerKey = ""
+        var islandReelsLimit: Int? = null
         val dailyReelsState = if (current.reelsCounterEnabled) reelsStore.read(now) else null
-        if (target != null && current.reelsCounterEnabled && !ownActivityOpen &&
+        if (target != null && dailyReelsState != null && !ownActivityOpen &&
             target.packageName in current.reelsAppPackages
         ) {
+            val limit = dailyReelsState.effectiveLimit(current.reelsDailyLimit)
+            if (limit != null && reelsActive && dailyReelsState.isAtLimit(current.reelsDailyLimit)) {
+                if (::island.isInitialized) island.detach()
+                showBlocker(target, dailyReelsState, limit, current.reducedMotion, activeGoal)
+                return
+            }
+            removeOverlay(blockerView)
+            blockerView = null
+            blockerKey = ""
             islandReelsApp = target
             islandReelsState = dailyReelsState
+            islandReelsLimit = limit
+        } else {
+            removeOverlay(blockerView)
+            blockerView = null
+            blockerKey = ""
         }
 
         if (::island.isInitialized) {
@@ -490,8 +538,10 @@ class IrlAccessibilityService : AccessibilityService() {
                     gateRemainingMillis = activeGate?.let { PhoneGateRules.remainingMillis(it, now) } ?: 0L,
                     reelsApp = islandReelsApp,
                     reelsState = islandReelsState,
-                    reelsLimit = null,
+                    reelsLimit = islandReelsLimit,
                     todayReelsCount = dailyReelsState?.count ?: 0,
+                    todayReelsDegraded = dailyReelsState?.degradedToday == true,
+                    activeGoal = activeGoal,
                     blurEnabled = blurEnabled,
                     reducedMotion = current.reducedMotion,
                     hapticsEnabled = current.hapticsEnabled,
@@ -547,7 +597,11 @@ class IrlAccessibilityService : AccessibilityService() {
     private fun answerGate(done: Boolean) {
         val session = gateStore.read() ?: return
         if (session.phase != PhoneGatePhase.ASKING) return
-        val updated = PhoneGateRules.answer(session, done, System.currentTimeMillis())
+        if (done) {
+            closePhoneFromGate()
+            return
+        }
+        val updated = PhoneGateRules.answer(session, done = false, now = System.currentTimeMillis())
         gateStore.save(updated)
         refreshNow()
     }
@@ -576,13 +630,20 @@ class IrlAccessibilityService : AccessibilityService() {
         }
     }
 
-    private fun showBlocker(app: ReelsApp, state: ReelsDailyState, limit: Int, reducedMotion: Boolean) {
-        val key = "${app.packageName}|${state.count}|${state.bonus}|${state.usesRemaining}|${state.dailyUsesGrant}|$limit|$blurEnabled"
+    private fun showBlocker(
+        app: ReelsApp,
+        state: ReelsDailyState,
+        limit: Int,
+        reducedMotion: Boolean,
+        activeGoal: String,
+    ) {
+        val key = "${app.packageName}|${state.count}|${state.bonus}|$limit|${state.degradedToday}|$activeGoal|$blurEnabled"
         if (key == blockerKey && blockerView?.isAttachedToWindow == true) return
+        MediaPauseController.pauseActiveMedia(this)
         removeOverlay(blockerView)
         blockerKey = key
 
-        val scrimColor = if (blurEnabled) 0x48070B11 else 0x82070B11.toInt()
+        val scrimColor = if (blurEnabled) 0x5A070B11 else 0xA8070B11.toInt()
         val root = FrameLayout(this).apply {
             setBackgroundColor(scrimColor)
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
@@ -590,7 +651,7 @@ class IrlAccessibilityService : AccessibilityService() {
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(dp(24), dp(26), dp(24), dp(24))
+            setPadding(dp(24), dp(24), dp(24), dp(24))
             background = LiquidGlassDrawable(
                 cornerRadiusPx = dp(30).toFloat(),
                 blurEnabled = blurEnabled,
@@ -599,8 +660,14 @@ class IrlAccessibilityService : AccessibilityService() {
                 strokeWidthPx = dp(1).toFloat(),
             )
         }
+        card.addView(
+            IslandMascotView(this, dp(54)).apply {
+                reelsCount = maxOf(state.count, 30)
+                degraded = true
+            },
+        )
         val badge = TextView(this).apply {
-            text = "${app.shortLabel} · LIMIT"
+            text = "${app.shortLabel} · ${state.count} / $limit"
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f)
             setTextColor(COLOR_DANGER)
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
@@ -614,23 +681,35 @@ class IrlAccessibilityService : AccessibilityService() {
                 setStroke(dp(1), 0x66FF5A4E)
             }
         }
-        card.addView(badge)
         card.addView(
-            label("Reels limit reached", 24f, COLOR_PRIMARY, bold = true).apply {
+            badge,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            ).apply { topMargin = dp(12) },
+        )
+        card.addView(
+            label("You hit ${state.count} / $limit reels", 23f, COLOR_PRIMARY, bold = true).apply {
                 gravity = Gravity.CENTER
             },
             LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT,
-            ).apply { topMargin = dp(14) },
+            ).apply { topMargin = dp(12) },
         )
+        val reminderCopy = if (activeGoal.isNotBlank()) {
+            "Remember what you are working for: $activeGoal. Do not trade your focus for another five reels."
+        } else {
+            "You already reached your cap in ${app.label}. Every continue from here drains discipline and drops your rank."
+        }
         card.addView(
             label(
-                "${state.count} of $limit watched today in ${app.label}.",
-                14.5f,
+                reminderCopy,
+                14f,
                 COLOR_SECONDARY,
             ).apply {
                 gravity = Gravity.CENTER
+                maxLines = 4
                 setLineSpacing(dp(2).toFloat(), 1f)
             },
             LinearLayout.LayoutParams(
@@ -638,45 +717,51 @@ class IrlAccessibilityService : AccessibilityService() {
                 LinearLayout.LayoutParams.WRAP_CONTENT,
             ).apply { topMargin = dp(8) },
         )
-        val canUseExtra = state.canUseExtra()
-        val usesDetail = if (canUseExtra) {
-            "Uses left: ${state.usesRemaining} (+${state.dailyUsesGrant}/day at midnight, stacks daily)."
-        } else {
-            "No uses left today. You get +${state.dailyUsesGrant} at midnight."
-        }
         card.addView(
             label(
-                usesDetail,
-                12.5f,
-                COLOR_SECONDARY,
-            ).apply { gravity = Gravity.CENTER },
+                "Continuing deducts 50 XP (-1 Rank point) and leaves Rio burnt out today.",
+                12f,
+                COLOR_DANGER,
+                bold = true,
+            ).apply {
+                gravity = Gravity.CENTER
+                maxLines = 2
+            },
             LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT,
             ).apply { topMargin = dp(8) },
         )
         card.addView(
-            blockerButton("Close app", filled = true) {
+            blockerButton("Stop · Turn screen off", filled = true) {
                 foregroundPackage = null
                 reelsActive = false
-                refreshNow()
-                performGlobalAction(GLOBAL_ACTION_HOME)
+                removeOverlay(blockerView)
+                blockerView = null
+                blockerKey = ""
+                if (!performGlobalAction(GLOBAL_ACTION_LOCK_SCREEN)) {
+                    performGlobalAction(GLOBAL_ACTION_HOME)
+                }
             },
             LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT,
-            ).apply { topMargin = dp(22) },
+            ).apply { topMargin = dp(20) },
         )
         card.addView(
             blockerButton(
-                if (canUseExtra) "Watch ${ReelsQuota.BONUS_STEP} more (1 use)"
-                else "No uses left · +${state.dailyUsesGrant} at midnight",
+                "Continue (+${ReelsQuota.BONUS_STEP} · -50 XP & De-level)",
                 filled = false,
-                enabled = canUseExtra,
+                enabled = true,
             ) {
-                if (reelsStore.consumeUseForBonus(ReelsQuota.BONUS_STEP) != null) {
-                    refreshNow()
+                reelsStore.addBonus(ReelsQuota.BONUS_STEP)
+                reelsStore.markDegraded()
+                (application as? IrlApplication)?.let { irlApp ->
+                    scope.launch(Dispatchers.IO) {
+                        irlApp.repository.applyDisciplinePenalty(50, "reels_override")
+                    }
                 }
+                refreshNow()
             },
             LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -777,7 +862,8 @@ class IrlAccessibilityService : AccessibilityService() {
             if (enabled) setOnClickListener { onClick() }
         }
 
-    private companion object {
+    internal companion object {
+        const val ACTION_LOCK_SCREEN = "com.irl.app.action.LOCK_SCREEN"
         const val COLOR_PRIMARY = 0xFFF3F6FA.toInt()
         const val COLOR_SECONDARY = 0xFFC0CBD7.toInt()
         const val COLOR_ON_ACCENT = 0xFF10161D.toInt()

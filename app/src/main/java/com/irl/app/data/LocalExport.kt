@@ -131,6 +131,7 @@ internal object LocalExport {
         "reelsCounterEnabled" to settings.reelsCounterEnabled,
         "reelsDailyLimit" to settings.reelsDailyLimit,
         "reelsAppPackages" to JSONArray(settings.reelsAppPackages.sorted()),
+        "primaryGoal" to settings.primaryGoal,
     )
 
     private fun json(vararg fields: Pair<String, Any?>): JSONObject = JSONObject().apply {

@@ -49,7 +49,7 @@ data class WeeklyEvaluation(
     val rankGoalPointAwarded: Boolean? = null,
 )
 
-enum class RewardTransactionType { WEEKLY_AWARD, COSMETIC_UNLOCK }
+enum class RewardTransactionType { WEEKLY_AWARD, COSMETIC_UNLOCK, DISCIPLINE_PENALTY }
 
 @Entity(tableName = "reward_transactions")
 data class RewardTransaction(
@@ -142,6 +142,7 @@ data class RewardState(
     val evaluations: List<WeeklyEvaluation> = emptyList(),
     val achievements: List<Achievement> = emptyList(),
     val unlocked: List<UnlockedReward> = emptyList(),
+    val penaltyXp: Int = 0,
 )
 
 enum class Appearance { SYSTEM, LIGHT, DARK }
@@ -209,4 +210,5 @@ data class IrlSettings(
     val reelsCounterEnabled: Boolean = true,
     val reelsDailyLimit: Int = 20,
     val reelsAppPackages: Set<String> = ReelsTargetPackages.toSet(),
+    val primaryGoal: String = "",
 )

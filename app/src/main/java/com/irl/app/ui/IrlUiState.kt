@@ -23,6 +23,7 @@ data class IrlUiState(
     val eligibleApps: List<UiApp> = emptyList(),
     val todayReels: Int = 0,
     val todayReelsBonus: Int = 0,
+    val todayReelsDegraded: Boolean = false,
     val reelsUsesRemaining: Int = 5,
     val reelsDailyUsesGrant: Int = 5,
     val dailyXp: DailyXpSummary = DailyXpSummary(),
@@ -157,6 +158,7 @@ data class UiSettings(
     val reelsCounterEnabled: Boolean = true,
     val reelsDailyLimit: Int = 20,
     val reelsAppPackages: Set<String> = ReelsTargetPackages.toSet(),
+    val primaryGoal: String = "",
 )
 
 data class UiPermissions(
@@ -201,6 +203,7 @@ data class UiCosmetic(
 
 data class UiRewards(
     val balance: Int = 0,
+    val penaltyXp: Int = 0,
     val rank: UiRankProgress = UiRankProgress(),
     val recaps: List<UiWeeklyRecap> = emptyList(),
     val achievements: List<String> = emptyList(),
@@ -285,6 +288,7 @@ sealed interface IrlAction {
     data class SelectRioCosmetic(val cosmeticId: String) : IrlAction
     data class SetReelsApp(val packageName: String, val selected: Boolean) : IrlAction
     data class SetReelsDailyLimit(val limit: Int) : IrlAction
+    data class SetPrimaryGoal(val goal: String) : IrlAction
     data object ResetReelsCount : IrlAction
     data object EndPhoneGateSession : IrlAction
     data object DismissError : IrlAction

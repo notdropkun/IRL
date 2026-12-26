@@ -283,6 +283,22 @@ class IrlRepository internal constructor(
         true
     }
 
+    suspend fun applyDisciplinePenalty(amountXp: Int = 50, relatedId: String = "reels_override"): Boolean = write {
+        val penalty = amountXp.coerceAtLeast(1)
+        val now = clock.millis()
+        dao.insertTransaction(
+            RewardTransaction(
+                id = "penalty:${UUID.randomUUID()}",
+                xpDelta = -penalty,
+                type = RewardTransactionType.DISCIPLINE_PENALTY,
+                relatedId = relatedId,
+                timestamp = now,
+            ),
+        )
+        syncRioMilestonesInWrite()
+        true
+    }
+
     suspend fun reset() = writes.withLock {
         // Finish the requested wipe even if the screen that initiated it goes away.
         withContext(NonCancellable) {
@@ -319,12 +335,19 @@ class IrlRepository internal constructor(
         }
     }
 
-    private suspend fun rewardSnapshot() = RewardState(
-        balanceXp = dao.balance(),
-        evaluations = dao.evaluations(),
-        achievements = dao.achievements(),
-        unlocked = dao.unlockedRewards(),
-    )
+    private suspend fun rewardSnapshot(): RewardState {
+        val transactions = dao.transactions()
+        val penaltyXp = transactions
+            .filter { it.type == RewardTransactionType.DISCIPLINE_PENALTY }
+            .sumOf { (-it.xpDelta).coerceAtLeast(0) }
+        return RewardState(
+            balanceXp = dao.balance(),
+            evaluations = dao.evaluations(),
+            achievements = dao.achievements(),
+            unlocked = dao.unlockedRewards(),
+            penaltyXp = penaltyXp,
+        )
+    }
 
     private suspend fun changeTask(id: String, change: (Task) -> Task?): Task? = write {
         dao.task(id)?.let(change)?.also { dao.updateTask(it) }
@@ -337,7 +360,10 @@ class IrlRepository internal constructor(
         val completeWeeks = evaluations.count { it.isValid }
         val today = Instant.ofEpochMilli(clock.millis()).atZone(ZoneId.systemDefault()).toLocalDate()
         val dailyXpNet = DailyXpRules.compute(dao.usage(), today).allTimeNetXp
-        val rankPoints = RankRules.summarize(evaluations, dailyXpNet).points
+        val penaltyXp = dao.transactions()
+            .filter { it.type == RewardTransactionType.DISCIPLINE_PENALTY }
+            .sumOf { (-it.xpDelta).coerceAtLeast(0) }
+        val rankPoints = RankRules.summarize(evaluations, dailyXpNet, disciplinePenaltyXp = penaltyXp).points
         var updatedSet = emptySet<String>()
         preferences.edit { values ->
             val previous = SettingsStore.read(values)

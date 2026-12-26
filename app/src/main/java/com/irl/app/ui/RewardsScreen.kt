@@ -186,7 +186,7 @@ internal fun RewardsScreen(
             }
         }
         item {
-            RankCard(rewards.rank, onShare = { showSharePreview = true }, onInspect = {
+            RankCard(rewards.rank, rewards.penaltyXp, onShare = { showSharePreview = true }, onInspect = {
                 val index = tiers.indexOf(rewards.rank.tierName)
                 revealIsInspection = true
                 reveal = RankReveal(tiers[(index - 1).coerceAtLeast(0)], rewards.rank.tierName)
@@ -351,7 +351,7 @@ internal fun RewardsScreen(
 }
 
 @Composable
-private fun RankCard(rank: UiRankProgress, onShare: () -> Unit, onInspect: () -> Unit = {}) {
+private fun RankCard(rank: UiRankProgress, penaltyXp: Int = 0, onShare: () -> Unit, onInspect: () -> Unit = {}) {
     val colors = irlColors
     val progress = if (rank.nextTierName == null) 1f else {
         val currentThreshold = RankRules.tiers.firstOrNull { it.name == rank.tierName }?.threshold ?: 0
@@ -418,6 +418,13 @@ private fun RankCard(rank: UiRankProgress, onShare: () -> Unit, onInspect: () ->
             )
             val progressText = rank.nextTierName?.let { "${rank.pointsToNext} points to $it" } ?: "IRL Legend · rank held without point loss"
             Text(progressText, style = MaterialTheme.typography.bodySmall, color = colors.heroSecondary)
+            if (penaltyXp > 0) {
+                Text(
+                    "Discipline penalty applied: -$penaltyXp XP (-${penaltyXp / 50} rank pt)",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = Color(0xFFF87171),
+                )
+            }
         }
         Box(Modifier.align(Alignment.TopEnd).padding(12.dp)) {
             ShareChip(onShare)

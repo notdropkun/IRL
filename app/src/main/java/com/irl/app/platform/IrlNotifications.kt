@@ -30,6 +30,8 @@ internal object Delivery {
     const val REPLY = "com.irl.app.action.REPLY"
     const val START = "com.irl.app.action.START"
     const val COMPLETE = "com.irl.app.action.COMPLETE"
+    const val COMPLETE_AND_LOCK = "com.irl.app.action.COMPLETE_AND_LOCK"
+    const val EXTEND = "com.irl.app.action.EXTEND"
     const val CANCEL = "com.irl.app.action.CANCEL"
     const val DISMISS = "com.irl.app.action.DISMISS"
     const val DISMISS_ACTIVE_TASK = "com.irl.app.action.DISMISS_ACTIVE_TASK"
@@ -249,7 +251,14 @@ internal class IrlNotifications(private val context: Context, private val access
             .setSilent(silent)
             .setSubText(if (elapsed) "Time elapsed" else "Task timer")
             .setDeleteIntent(Delivery.pending(context, dismiss, task.id))
-            .addAction(0, "Mark done", Delivery.pending(context, Delivery.COMPLETE, task.id))
+            .apply {
+                if (elapsed) {
+                    addAction(0, "Done · Screen off", Delivery.pending(context, Delivery.COMPLETE_AND_LOCK, task.id))
+                    addAction(0, "+5 min", Delivery.pending(context, Delivery.EXTEND, task.id))
+                } else {
+                    addAction(0, "Mark done", Delivery.pending(context, Delivery.COMPLETE, task.id))
+                }
+            }
             .addAction(0, "Cancel", Delivery.pending(context, Delivery.CANCEL, task.id))
             .withArt(art, body)
         if (elapsed && !silent && hapticsEnabled && channelVibrates(channel)) {

@@ -79,6 +79,18 @@ class RankRulesTest {
         assertEquals(1, result.goalWeeks)
     }
 
+    @Test
+    fun disciplinePenaltyDeductsRankPointsAndDemotesAcrossTierBorder() {
+        val weeks = (0L..4L).map { idx -> evaluation(start.plusWeeks(idx), 620, null, goalPoint = true) }
+        val silver = RankRules.summarize(weeks, dailyXpNet = 0, disciplinePenaltyXp = 0)
+        assertEquals(5, silver.points)
+        assertEquals("Silver", silver.tier.name)
+
+        val demoted = RankRules.summarize(weeks, dailyXpNet = 0, disciplinePenaltyXp = 50)
+        assertEquals(4, demoted.points)
+        assertEquals("Bronze", demoted.tier.name)
+    }
+
     private fun evaluation(
         start: LocalDate,
         current: Long,

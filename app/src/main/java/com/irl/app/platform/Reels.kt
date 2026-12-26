@@ -249,6 +249,7 @@ data class ReelsDailyState(
     val bonus: Int = 0,
     val usesRemaining: Int = ReelsQuota.STANDARD_DAILY_USES,
     val dailyUsesGrant: Int = ReelsQuota.STANDARD_DAILY_USES,
+    val degradedToday: Boolean = false,
 ) {
     /** Zero (or negative) disables the limit. Bonus reels extend today's cap. */
     fun effectiveLimit(limit: Int): Int? =
@@ -269,8 +270,8 @@ internal enum class ReelsMood(val label: String, val accentHex: Long) {
     BURNT_OUT("Burnt out", 0xFFF87171);
 
     companion object {
-        fun fromCount(count: Int): ReelsMood = when {
-            count >= 30 -> BURNT_OUT
+        fun fromCount(count: Int, degradedToday: Boolean = false): ReelsMood = when {
+            degradedToday || count >= 30 -> BURNT_OUT
             count >= 15 -> STRAINED
             count >= 5 -> TIRED
             else -> FRESH

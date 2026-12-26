@@ -62,6 +62,7 @@ internal object SettingsStore {
     private val reelsCounterEnabled = booleanPreferencesKey("reels_counter_enabled")
     private val reelsDailyLimit = intPreferencesKey("reels_daily_limit")
     private val reelsAppPackages = stringSetPreferencesKey("reels_app_packages")
+    private val primaryGoal = stringPreferencesKey("primary_goal")
     private val allFeaturesOnV1Done = booleanPreferencesKey("all_features_on_v1")
 
     const val DEFAULT_BEDTIME_START_MINUTES = 23 * 60
@@ -183,6 +184,7 @@ internal object SettingsStore {
             reelsCounterEnabled = values[reelsCounterEnabled] ?: true,
             reelsDailyLimit = (values[reelsDailyLimit] ?: 20).coerceIn(0, 500),
             reelsAppPackages = values[reelsAppPackages] ?: ReelsTargetPackages.toSet(),
+            primaryGoal = values[primaryGoal].orEmpty().take(64),
         )
     }
 
@@ -246,6 +248,7 @@ internal object SettingsStore {
         values[reelsCounterEnabled] = settings.reelsCounterEnabled
         values[reelsDailyLimit] = settings.reelsDailyLimit.coerceIn(0, 500)
         values[reelsAppPackages] = settings.reelsAppPackages
+        values[primaryGoal] = settings.primaryGoal.trim().take(64)
         values[allFeaturesOnV1Done] = true
     }
 

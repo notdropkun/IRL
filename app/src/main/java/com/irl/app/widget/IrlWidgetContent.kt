@@ -197,7 +197,7 @@ internal fun bentoWidget(
 
     val statusOpensReels = settings.reelsCounterEnabled
     val (statusLabel, statusValue) = if (statusOpensReels) {
-        val mood = com.irl.app.platform.ReelsMood.fromCount(reels.count).label
+        val mood = com.irl.app.platform.ReelsMood.fromCount(reels.count, reels.degradedToday).label
         "REELS" to "${reels.count} today · $mood"
     } else {
         "SPACE" to IrlSpace.fromId(settings.activeSpaceId).label

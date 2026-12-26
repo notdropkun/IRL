@@ -190,5 +190,6 @@ class ReelsDetectorTest {
         assertEquals(ReelsMood.STRAINED, ReelsMood.fromCount(29))
         assertEquals(ReelsMood.BURNT_OUT, ReelsMood.fromCount(30))
         assertEquals(ReelsMood.BURNT_OUT, ReelsMood.fromCount(120))
+        assertEquals(ReelsMood.BURNT_OUT, ReelsMood.fromCount(2, degradedToday = true))
     }
 }

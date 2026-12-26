@@ -37,7 +37,7 @@
 <br />
 
 <div align="center">
-  <img src="docs/assets/mockups/hero.png" alt="IRL v1.0.1 floating device showcase with Poster Stamp identity" width="92%" />
+  <img src="docs/assets/mockups/hero.png" alt="IRL floating device preview with Poster Stamp identity" width="92%" />
 </div>
 
 ---
@@ -51,8 +51,8 @@
       Separates measured foreground app time, estimated gaps, and missing history across <strong>Today</strong>, <strong>The last 7 days</strong>, and your <strong>24-hour Rhythm</strong> — excluding launchers, lock screens, and screen-off intervals.
     </td>
     <td width="50%" valign="top">
-      <h3>02 &nbsp;&middot;&nbsp; Phone Gate &amp; Reels Guard</h3>
-      Blurred unlock prompt (<code>CAL</code>, <code>MSG</code>, <code>URG</code>, <code>ENT</code>, <code>CST</code>), edge-snapping <strong>Dynamic Island</strong> pill, and a dedicated Reels/Shorts counter with stackable daily extra-timer uses (<code>+5/day</code>, <code>+10</code> for top ranks).
+      <h3>02 &nbsp;&middot;&nbsp; Phone Gate &amp; Reels Companion</h3>
+      Blurred unlock prompt (<code>CAL</code>, <code>MSG</code>, <code>URG</code>, <code>ENT</code>, <code>CST</code>), edge-snapping <strong>Dynamic Island</strong> pill with live Rio mascot fatigue, and a configurable Reels/Shorts counter.
     </td>
   </tr>
   <tr>
@@ -150,7 +150,7 @@ flowchart LR
 
 | Edition / Layer | Source Folder | Build Output | Purpose |
 | --- | --- | --- | --- |
-| `consumer` (`com.irl.app`) | `app/src/main/`, `app/src/consumer/` | [`releases/IRL-1.0.1.apk`](releases/IRL-1.0.1.apk) | Public release; R8 strips all creator/testing classes |
+| `consumer` (`com.irl.app`) | `app/src/main/`, `app/src/consumer/` | [`IRL-1.0.3.apk`](https://github.com/notdropkun/IRL/releases/download/v1.0.3/IRL-1.0.3.apk) | Public release; R8 strips all creator/testing classes |
 | `creator` (`com.irl.app.creator`) | `app/src/main/`, `app/src/creator/` | `app-creator-debug.apk` | Dev build with **Settings &rarr; Testing**, diagnostics &amp; previews |
 | Mascot Catalogue | `tools/mascot/dialogue.json` | Packaged at build time | 104 stable subtitle cues and fallback poses |
 | Widgets & Tiles | `app/src/main/java/com/irl/app/widget/`, `platform/` | Included in both flavors | Heatmap, Magic Bento, Tasks, Daily, Weekly &amp; Space QS tile |
@@ -173,7 +173,7 @@ flowchart LR
 <summary><strong>Phone Gate, Dynamic Island &amp; Reels</strong> &mdash; intentional unlocks and stackable daily uses</summary>
 
 - **Phone Gate on unlock:** Centered blurred glass card prompts for intent (`CAL` 5m, `MSG` 3m, `URG` 10m, `ENT` 2m, or `CST` 5m) and launches a movable, edge-snapping **Dynamic Island** pill over any app. At zero, **Yes** closes out or **No** adds 5 minutes.
-- **Reels Guard &amp; stackable uses:** Tracks dedicated Reels, Shorts, Facebook Reels, and Snapchat Spotlight viewers (never home feeds) against a configurable daily limit (default `20`, `0` = unlimited). At the limit, **Watch 5 more** spends 1 stacked use (`+5` added every midnight, `+10/day` for `Immortal` and `IRL Legend`, never expiring).
+- **Reels Guard &amp; Dynamic Island Rio:** Tracks dedicated Reels, Shorts, Facebook Reels, and Snapchat Spotlight viewers (never home feeds), shows progressive Rio fatigue inside the floating pill (`Fresh`, `Tired`, `Strained`, `Burnt out`), pauses media at the cap, and records local discipline penalties if you continue scrolling.
 - **Opt-out smart defaults:** Habit Radar, Bedtime nudge (`23:00–07:00`), Loop awareness, Notification images, Task follow-ups, Daily Recap, and IRL Moments start ON by default and can be disabled individually in Settings.
 
 </details>

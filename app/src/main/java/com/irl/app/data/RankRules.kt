@@ -30,7 +30,11 @@ internal object RankRules {
         RankTier("IRL Legend", 70, "★", 0xFFC7EDFF),
     )
 
-    fun summarize(evaluations: List<WeeklyEvaluation>, dailyXpNet: Int = 0): RankProgress {
+    fun summarize(
+        evaluations: List<WeeklyEvaluation>,
+        dailyXpNet: Int = 0,
+        disciplinePenaltyXp: Int = 0,
+    ): RankProgress {
         val sorted = evaluations.distinctBy(WeeklyEvaluation::periodStart).sortedBy(WeeklyEvaluation::periodStart)
         val verified = sorted.mapNotNull { evaluation ->
             val start = runCatching { LocalDate.parse(evaluation.periodStart) }.getOrNull() ?: return@mapNotNull null
@@ -57,7 +61,8 @@ internal object RankRules {
 
         val goalWeeks = verified.values.count { it.first }
         val improvementWeeks = verified.values.count { it.second }
-        val points = (goalWeeks + improvementWeeks + DailyXpRules.rankPointsFromXp(dailyXpNet)).coerceAtLeast(0)
+        val effectiveNetXp = dailyXpNet - disciplinePenaltyXp.coerceAtLeast(0)
+        val points = (goalWeeks + improvementWeeks + DailyXpRules.rankPointsFromXp(effectiveNetXp)).coerceAtLeast(0)
         val tier = tiers.last { points >= it.threshold }
         val nextTier = tiers.firstOrNull { it.threshold > points }
         return RankProgress(

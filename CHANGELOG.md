@@ -2,13 +2,30 @@
 
 All notable public changes to IRL are documented in this file.
 
+## [1.0.4] - 2026-12-26
+
+### Added
+- **Primary focus goal:** Set what you are working toward in **Spaces** or **Settings → Screen time** so timer check-ins and Reels prompts remind you directly.
+- **Media pause & instant screen off:** Ending a **Phone Gate** timer, an expired task timer, or hitting the Reels cap pauses active media and offers one-tap screen lock alongside `+5 min`.
+
+### Changed
+- **Reels cap confrontation & rank stakes:** Hitting your configurable daily cap pauses media and lets you lock the screen or continue (`+5` reels) at `-50 XP` (`-1` rank point) with Rio marked burnt out for the day.
+- **Dynamic Island pill upgrade:** Added an alive blinking Rio mascot, breathing status halo, capsule progress strip, and quick goal + media controls inside the expanded card.
+
+### Security & Privacy
+- No new permissions added beyond `v1.0.3`; media pausing uses local `AudioManager` controls with zero network or cloud calls.
+
 ## [1.0.3] - 2026-12-25
 
 ### Added
 - **Rio voice library:** 102 bundled mascot lines with matching cue data, generated with the Kokoro recipe in `tools/mascot/`.
+- **Rio in Dynamic Island pill:** Added the animated mascot inside the floating pill with progressive fatigue (`Fresh`, `Tired`, `Strained`, `Burnt out`) as daily reels increase.
 - **Space Grotesk** display font (SIL OFL, licence bundled in `assets/fonts/`).
 - **In-app error page** and a Developer & Contact panel in Settings.
 - **Optional in-app update check:** **Settings → About → Check for updates** reads the public GitHub releases API, downloads the newest APK when the tag is newer than the installed version, and opens Android's installer. It runs only when you tap it.
+
+### Changed
+- **Reels limit removed in v1.0.3:** Replaced the blocking pause overlay with limit-free counting and visual Rio fatigue across the floating pill, Bento widget, and tutorial.
 
 ### Security & Privacy
 - The update check adds `INTERNET` and `REQUEST_INSTALL_PACKAGES` to the manifest. Nothing is uploaded, and no usage data leaves the device. `FOREGROUND_SERVICE` stays removed. Details in [docs/PRIVACY.md](docs/PRIVACY.md).

@@ -75,7 +75,8 @@ class TaskNotificationReceiver : BroadcastReceiver() {
     private companion object {
         val taskIdPattern = Regex("[0-9a-fA-F-]{36}")
         val variantKeyPattern = Regex("[A-Za-z0-9_|:-]{1,64}")
-        val allowedActions = setOf(Delivery.REPLY, Delivery.START, Delivery.COMPLETE, Delivery.CANCEL,
+        val allowedActions = setOf(Delivery.REPLY, Delivery.START, Delivery.COMPLETE, Delivery.COMPLETE_AND_LOCK,
+            Delivery.EXTEND, Delivery.CANCEL,
             Delivery.DISMISS, Delivery.DISMISS_ACTIVE_TASK, Delivery.RESTORE_TASK, Delivery.DISMISS_DRAFT, Delivery.TIMER,
             Delivery.DISMISS_OVERALL, Delivery.DISMISS_APP, Delivery.RADAR_FEEDBACK)
     }

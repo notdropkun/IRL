@@ -69,6 +69,8 @@ import com.irl.app.platform.AppUpdater
 import com.irl.app.platform.InstallLaunchResult
 import com.irl.app.platform.PhoneGateRules
 import com.irl.app.platform.ReelsApp
+import com.irl.app.platform.ReelsMood
+import com.irl.app.platform.ReelsQuota
 import com.irl.app.platform.UpdateCheckOutcome
 import java.io.File
 import java.time.LocalTime
@@ -115,10 +117,12 @@ internal fun SettingsScreen(
     val permissions = state.permissions
     val scrollState = rememberLazyListState()
     var interval by rememberSaveable { mutableStateOf<UiInterval?>(null) }
+    var editingPrimaryGoal by rememberSaveable { mutableStateOf(false) }
     var deleting by rememberSaveable { mutableStateOf(false) }
     var panel by rememberSaveable { mutableStateOf(initialPanel) }
     var previewing by rememberSaveable { mutableStateOf(false) }
     var editingBedtime by rememberSaveable { mutableStateOf(false) }
+    var editingReelsLimit by rememberSaveable { mutableStateOf(false) }
     var updateMessage by rememberSaveable { mutableStateOf<String?>(null) }
     var checkingUpdate by remember { mutableStateOf(false) }
     var updateProgress by remember { mutableFloatStateOf(0f) }
@@ -142,6 +146,16 @@ internal fun SettingsScreen(
     val uriHandler = LocalUriHandler.current
     val extendedPackUnlocked = state.rewards.cosmetics.any { it.id == "meme_pack" && it.unlocked }
     BackHandler(enabled = panel != null) { panel = panel?.parent() }
+    if (editingPrimaryGoal) {
+        PrimaryGoalDialog(
+            initial = settings.primaryGoal,
+            onDismiss = { editingPrimaryGoal = false },
+            onSave = {
+                onAction(IrlAction.SetPrimaryGoal(it))
+                editingPrimaryGoal = false
+            },
+        )
+    }
     if (editingBedtime) {
         BedtimeWindowDialog(
             initialStart = settings.bedtimeStartMinutes,
@@ -149,6 +163,16 @@ internal fun SettingsScreen(
             onDismiss = { editingBedtime = false },
             onSave = { start, end -> onAction(IrlAction.SetBedtimeWindow(start, end)) },
             onClear = { onAction(IrlAction.SetBedtimeWindow(null, null)) },
+        )
+    }
+    if (editingReelsLimit) {
+        ReelsLimitDialog(
+            initial = settings.reelsDailyLimit,
+            onDismiss = { editingReelsLimit = false },
+            onSave = {
+                onAction(IrlAction.SetReelsDailyLimit(it))
+                editingReelsLimit = false
+            },
         )
     }
     val motion = LocalIrlMotion.current
@@ -223,6 +247,10 @@ internal fun SettingsScreen(
                             }
                             SettingsDivider()
                             SettingLink("Daily screen-time goal", formatUsage(settings.goalMinutes * 60_000L)) { interval = UiInterval.Goal }
+                            SettingLink(
+                                "What you are working for",
+                                settings.primaryGoal.ifBlank { "Set your main focus (e.g. Exam, Project)" },
+                            ) { editingPrimaryGoal = true }
                             ToggleRow(
                                 "Overall awareness",
                                 "Daily card updates every five active minutes.",
@@ -513,22 +541,34 @@ internal fun SettingsScreen(
                         item(key = "reels_today") {
                             GlassCard {
                                 SectionLabel("Today")
+                                val limit = settings.reelsDailyLimit
+                                val effectiveLimit = if (limit <= 0) null else limit + state.todayReelsBonus.coerceAtLeast(0)
+                                val limitSummary = when {
+                                    effectiveLimit == null -> "Off"
+                                    state.todayReelsBonus > 0 -> "$effectiveLimit reels ($limit + ${state.todayReelsBonus} extended)"
+                                    else -> "$limit reels"
+                                }
                                 Text("${state.todayReels} reels counted today", style = MaterialTheme.typography.titleLarge)
-                                val mood = com.irl.app.platform.ReelsMood.fromCount(state.todayReels)
+                                val mood = ReelsMood.fromCount(state.todayReels, state.todayReelsDegraded)
                                 val moodText = "Rio status: ${mood.label} (${
                                     when (mood) {
-                                        com.irl.app.platform.ReelsMood.BURNT_OUT -> "30+"
-                                        com.irl.app.platform.ReelsMood.STRAINED -> "15–29"
-                                        com.irl.app.platform.ReelsMood.TIRED -> "5–14"
-                                        com.irl.app.platform.ReelsMood.FRESH -> "0–4"
+                                        ReelsMood.BURNT_OUT -> if (state.todayReelsDegraded) "degraded today" else "30+"
+                                        ReelsMood.STRAINED -> "15–29"
+                                        ReelsMood.TIRED -> "5–14"
+                                        ReelsMood.FRESH -> "0–4"
                                     }
                                 })"
                                 Text(moodText, style = MaterialTheme.typography.bodyMedium, color = irlColors.accentText)
                                 Text(
-                                    "Daily limits are removed. Rio inside the floating pill reacts visually as your reels count climbs through the day.",
+                                    if (effectiveLimit == null) {
+                                        "Confrontation cap is off. Rio inside the floating pill reacts visually as your count climbs."
+                                    } else {
+                                        "Daily cap: $limitSummary. Reaching it pauses playing media and reminds you of your goal; continuing deducts 50 XP and degrades Rio."
+                                    },
                                     style = MaterialTheme.typography.bodySmall,
                                     color = irlColors.secondaryText,
                                 )
+                                SettingLink("Daily reel cap", limitSummary) { editingReelsLimit = true }
                                 IrlButton("Reset today's count", { onAction(IrlAction.ResetReelsCount) })
                             }
                         }
@@ -1165,5 +1205,57 @@ private fun PhoneGateActiveCard(gate: UiActiveGate, onEnd: () -> Unit) {
             )
         }
         IrlButton("End Phone Gate session", onEnd)
+    }
+}
+
+@Composable
+internal fun PrimaryGoalDialog(initial: String, onDismiss: () -> Unit, onSave: (String) -> Unit) {
+    var text by rememberSaveable(initial) { mutableStateOf(initial) }
+    IrlDialog(
+        "What you are working for",
+        "IRL shows this reminder when a timer ends or you hit your Reels cap.",
+        onDismiss,
+    ) {
+        OutlinedTextField(
+            value = text,
+            onValueChange = { text = it.take(64) },
+            label = { Text("Main goal (e.g. Engineering Exam)") },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+        )
+        DialogActions("Save", onDismiss) {
+            onSave(text.trim())
+        }
+    }
+}
+
+@Composable
+private fun ReelsLimitDialog(initial: Int, onDismiss: () -> Unit, onSave: (Int) -> Unit) {
+    var text by rememberSaveable(initial) { mutableStateOf(initial.coerceAtLeast(0).toString()) }
+    val parsed = text.trim().toIntOrNull()
+    val valid = parsed != null && parsed in ReelsQuota.MIN_LIMIT..ReelsQuota.MAX_LIMIT
+    IrlDialog(
+        "Daily reel cap",
+        "Set the daily count (default 20, or 0 for off) where IRL pauses media and reminds you of your goal.",
+        onDismiss,
+    ) {
+        OutlinedTextField(
+            value = text,
+            onValueChange = { text = it.filter { ch -> ch.isDigit() }.take(3) },
+            label = { Text("Reels per day") },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        )
+        if (!valid) {
+            Text(
+                "Enter a number from ${ReelsQuota.MIN_LIMIT} to ${ReelsQuota.MAX_LIMIT}.",
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+        DialogActions("Save cap", onDismiss, enabled = valid) {
+            parsed?.let(onSave)
+        }
     }
 }
