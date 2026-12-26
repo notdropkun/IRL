@@ -10,11 +10,11 @@
   </p>
 
   <p>
-    <a href="https://github.com/notdropkun/IRL/releases/download/v1.0.4/IRL-1.0.4.apk">
-      <img src="https://img.shields.io/badge/Download-IRL--1.0.4.apk-D97245?style=for-the-badge&labelColor=0E1318&logo=android&logoColor=DCE5EE" alt="Download IRL-1.0.4.apk" />
+    <a href="https://github.com/notdropkun/IRL/releases/download/v1.0.5/IRL-1.0.5.apk">
+      <img src="https://img.shields.io/badge/Download-IRL--1.0.5.apk-D97245?style=for-the-badge&labelColor=0E1318&logo=android&logoColor=DCE5EE" alt="Download IRL-1.0.5.apk" />
     </a>
     <a href="https://github.com/notdropkun/IRL/releases/latest">
-      <img src="https://img.shields.io/badge/Release-v1.0.4-E8AE74?style=for-the-badge&labelColor=0E1318" alt="Release v1.0.4" />
+      <img src="https://img.shields.io/badge/Release-v1.0.5-E8AE74?style=for-the-badge&labelColor=0E1318" alt="Release v1.0.5" />
     </a>
     <img src="https://img.shields.io/badge/Android-10%2B_(API_29)-DCE5EE?style=for-the-badge&labelColor=0E1318" alt="Android 10+" />
     <img src="https://img.shields.io/badge/Network-Offline_by_default-6EE7B7?style=for-the-badge&labelColor=0E1318" alt="Offline by default" />
@@ -116,17 +116,17 @@ IRL `v1.0.1` introduces the **Poster Stamp** brutalist geometric mark across all
 
 ## Quick Start
 
-**Direct APK:** [`IRL-1.0.4.apk`](https://github.com/notdropkun/IRL/releases/download/v1.0.4/IRL-1.0.4.apk) &nbsp;&middot;&nbsp; **SHA-256:** `401a766b0f606dee385ada474199dbcd7492e1f50b489aa4facc1774e3e78232` &nbsp;&middot;&nbsp; **GitHub Releases:** [`v1.0.4`](https://github.com/notdropkun/IRL/releases/latest)
+**Direct APK:** [`IRL-1.0.5.apk`](https://github.com/notdropkun/IRL/releases/download/v1.0.5/IRL-1.0.5.apk) &nbsp;&middot;&nbsp; **SHA-256:** `a1521ebadfddb7e7219e2bcf7c5a53964821a84427c64f29b6a2588aa99e7819` &nbsp;&middot;&nbsp; **GitHub Releases:** [`v1.0.5`](https://github.com/notdropkun/IRL/releases/latest)
 
 ### Verify & Install via ADB (Android 10 / API 29+)
 
 ```powershell
 # 1. Verify the downloaded APK
-Get-FileHash .\IRL-1.0.4.apk -Algorithm SHA256
-# Expected: 401a766b0f606dee385ada474199dbcd7492e1f50b489aa4facc1774e3e78232
+Get-FileHash .\IRL-1.0.5.apk -Algorithm SHA256
+# Expected: a1521ebadfddb7e7219e2bcf7c5a53964821a84427c64f29b6a2588aa99e7819
 
 # 2. Install on a connected Android 10+ device or emulator
-adb install -r .\IRL-1.0.4.apk
+adb install -r .\IRL-1.0.5.apk
 ```
 
 On first launch, IRL opens with a `560ms` optical aperture reveal followed by **Rio**'s 9-step interactive tour (or tap **Skip tutorial** and replay anytime via **Settings &rarr; Replay tutorial**). Grant **Usage Access** and **Notifications** under **Settings &rarr; Android access** for measured screen time and milestone reminders. **Phone Gate** and **Reels** also surface their optional Accessibility and Display over other apps settings there.
@@ -150,7 +150,7 @@ flowchart LR
 
 | Edition / Layer | Source Folder | Build Output | Purpose |
 | --- | --- | --- | --- |
-| `consumer` (`dev.notdropkun.irl`) | `app/src/main/`, `app/src/consumer/` | [`IRL-1.0.4.apk`](https://github.com/notdropkun/IRL/releases/download/v1.0.4/IRL-1.0.4.apk) | Public release; R8 strips all creator/testing classes |
+| `consumer` (`dev.notdropkun.irl`) | `app/src/main/`, `app/src/consumer/` | [`IRL-1.0.5.apk`](https://github.com/notdropkun/IRL/releases/download/v1.0.5/IRL-1.0.5.apk) | Public release; R8 strips all creator/testing classes |
 | `creator` (`dev.notdropkun.irl.creator`) | `app/src/main/`, `app/src/creator/` | `app-creator-debug.apk` | Dev build with **Settings &rarr; Testing**, diagnostics &amp; previews |
 | Mascot Catalogue | `tools/mascot/dialogue.json` | Packaged at build time | 104 stable subtitle cues and fallback poses |
 | Widgets & Tiles | `app/src/main/java/com/irl/app/widget/`, `platform/` | Included in both flavors | Heatmap, Magic Bento, Tasks, Daily, Weekly &amp; Space QS tile |
