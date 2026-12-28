@@ -1,5 +1,13 @@
 # IRL development progress
 
+## Polish pass (28 Dec 2026)
+
+- **Phone Gate overlay:** Replaced `PhoneGateActivity` with a service-owned `WindowManager` overlay (`PhoneGateOverlay`) that renders `PhoneGateScreen` with its own lifecycle, saved-state and Back dispatcher. Kept one-tap presets, custom input/IME, Back-to-choices and the session state machine; the island, Reels blocker and scanner stay suppressed while the gate is visible, and the gate hides on screen off, lock, disable, session start, or Home/own-activity foreground after a short grace period.
+- **Dock and glass:** Enlarged the floating dock and icon sizing, fixed the banded upper plus-button gradient, and smoothed the shared liquid-glass specular fill used by the Settings gear.
+- **Settings cleanup:** Moved Email developer, GitHub repository and Report a bug or idea under **About IRL**; the credit is now `notdropkun` only. Removed Copy email, Copy GitHub link, Copy device info and Preview error page. Removed tutorial replay and the replay link.
+- **Appearance and Screen time:** Added local previews for Soft Glass, alternate app icon and Dusk app icon. Turned Screen time settings into collapsed-by-default **Awareness**, **Behavior radar** and **Comparisons and exclusions** sections.
+- **Defaults:** New and untouched legacy installs now use a `4h` daily goal and `23:30–06:30` bedtime window; `polishDefaultsV1Migration` moves untouched old defaults (`3h`, `23:00–07:00`) while preserving custom values.
+
 ## IRL 1.0.1
 
 - Unified movable liquid-glass `DynamicIslandOverlay` (edge-snapping, drag persistence, expand/collapse, API 31+ blur behind + frost fallback) and translucent blurred Phone Gate / Reels blocker cards with abbreviation badges.

@@ -173,7 +173,6 @@ private enum class TutorialAccess(
 internal fun IrlTutorial(
     state: IrlUiState,
     onAction: (IrlAction) -> Unit,
-    firstRun: Boolean,
     onFinish: (String?) -> Unit,
 ) {
     val context = LocalContext.current
@@ -260,7 +259,6 @@ internal fun IrlTutorial(
             page == TutorialPage.Name || page == TutorialPage.Interests -> null
             page == TutorialPage.Access -> permissionOutcome ?: focusedPermission ?: page.clip
             page == TutorialPage.Tasks && sampleReaction -> "task_done_b"
-            page == TutorialPage.Welcome && !firstRun -> "tutorial_replay"
             page == TutorialPage.Welcome && state.resetCompleted -> "settings_reset"
             else -> page.clip
         },
@@ -282,8 +280,8 @@ internal fun IrlTutorial(
             HeaderBar {
                 Wordmark()
                 Spacer(Modifier.weight(1f))
-                IrlButton(if (firstRun) "Skip tutorial" else "Close tutorial", {
-                    finish(if (firstRun) "tutorial_skip" else null)
+                IrlButton("Skip tutorial", {
+                    finish("tutorial_skip")
                 })
             }
             TutorialProgressBar(currentIndex = index, totalSteps = pages.size)
@@ -382,7 +380,7 @@ internal fun IrlTutorial(
                     }
                     if (activePage == TutorialPage.Name) {
                         Text(
-                            "Optional. Kept on this device, and you can change it by replaying the tutorial.",
+                            "Optional. Kept on this device.",
                             color = irlColors.secondaryText,
                             style = MaterialTheme.typography.bodyMedium,
                         )
@@ -415,7 +413,7 @@ internal fun IrlTutorial(
                     }
                     if (activePage == TutorialPage.Guards) {
                         Text(
-                            "Phone Gate asks why you unlocked and keeps a movable Dynamic Island pill above apps. Reels counts IG, YT, FB, and SC feeds with no daily cap — Rio tires visually the more you scroll.",
+                            "Tap a reason to start a floating Phone Gate timer. Rio gets tired as you watch more short videos. You can set a daily cap in Reels settings.",
                             color = irlColors.secondaryText,
                             style = MaterialTheme.typography.bodyMedium,
                         )
@@ -442,7 +440,7 @@ internal fun IrlTutorial(
         if (page == TutorialPage.Access) item {
             GlassCard {
                 Text(
-                    "Habit Radar, Bedtime (11 PM to 7 AM), Daily Recap, and IRL Moments start ON by default. Turn any feature off anytime in Settings.",
+                    "Habit Radar, Bedtime (11:30 PM to 6:30 AM), Daily Recap, and IRL Moments start ON by default. Turn any feature off anytime in Settings.",
                     color = irlColors.secondaryText,
                     style = MaterialTheme.typography.bodySmall,
                 )
@@ -511,14 +509,14 @@ internal fun IrlTutorial(
                             icon = IrlIcon.Arrow,
                         )
                     } else {
-                        val label = when {
-                            !firstRun -> "Back to Settings"
-                            state.permissions.usageGranted && state.permissions.notificationsGranted -> "Get started"
-                            else -> "Continue with current access"
+                        val label = if (state.permissions.usageGranted && state.permissions.notificationsGranted) {
+                            "Get started"
+                        } else {
+                            "Continue with current access"
                         }
                         IrlButton(
                             label,
-                            { finish(if (firstRun) "onboarding_complete" else null) },
+                            { finish("onboarding_complete") },
                             filled = true,
                             icon = IrlIcon.Check,
                         )

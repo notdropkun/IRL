@@ -2,6 +2,21 @@
 
 All notable public changes to IRL are documented in this file.
 
+## [1.0.6] - 2026-12-29
+
+### Changed
+
+- **Phone Gate:** The unlock prompt appears over your current app, with one-tap presets and a quicker custom reason field.
+- **Reels counter:** The floating count is larger and reacts to each increment, and the expanded timer shows live progress.
+- **Interface polish:** The dock is larger, header gradients are smoother, and page headings use Bricolage Grotesque.
+- **Settings:** A new opening transition leads to live status summaries, collapsible Screen time options, Appearance previews, and developer contact under About IRL.
+- **Daily defaults:** The default screen-time goal is 4 hours, and bedtime hours are 11:30 PM to 6:30 AM.
+
+### Security & Privacy
+
+- **Developer contact:** IRL links to the developer’s public GitHub profile.
+- **Permissions:** The release declares the same permissions as v1.0.5.
+
 ## [1.0.5] - 2026-12-26
 
 ### Changed

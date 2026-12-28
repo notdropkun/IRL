@@ -298,7 +298,7 @@ internal fun AwarenessStage() {
                         color = colors.heroInk,
                     )
                     Text(
-                        "of 3h goal",
+                        "of 4h goal",
                         style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                         color = colors.heroSecondary,
                     )

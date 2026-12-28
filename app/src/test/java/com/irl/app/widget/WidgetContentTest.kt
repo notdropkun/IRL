@@ -60,7 +60,7 @@ class WidgetContentTest {
     }
 
     @Test fun heatmapBuildsTenAlignedWeeksAndMapsGoalHeatLevels() {
-        val goalMs = settings.dailyGoalMinutes * 60_000L // 3h
+        val goalMs = settings.dailyGoalMinutes * 60_000L // 4h
         val days = listOf(
             DailyUsage(date.minusDays(3).toString(), (goalMs * 0.3).toLong(), (goalMs * 0.3).toLong(), true, 0, "UTC"),
             DailyUsage(date.minusDays(2).toString(), (goalMs * 0.8).toLong(), (goalMs * 0.8).toLong(), true, 0, "UTC"),
@@ -99,8 +99,8 @@ class WidgetContentTest {
             reels = reels,
         )
         assertEquals("1h 30m", bento.timeText)
-        assertEquals("of 3h goal", bento.goalText)
-        assertEquals(0.5f, bento.goalFraction, 0.01f)
+        assertEquals("of 4h goal", bento.goalText)
+        assertEquals(0.375f, bento.goalFraction, 0.01f)
         assertEquals("Yesterday 2h", bento.dailyDetail)
         assertEquals("REELS", bento.statusLabel)
         assertEquals("12 today · Tired", bento.statusValue)

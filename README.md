@@ -10,11 +10,11 @@
   </p>
 
   <p>
-    <a href="https://github.com/notdropkun/IRL/releases/download/v1.0.5/IRL-1.0.5.apk">
-      <img src="https://img.shields.io/badge/Download-IRL--1.0.5.apk-D97245?style=for-the-badge&labelColor=0E1318&logo=android&logoColor=DCE5EE" alt="Download IRL-1.0.5.apk" />
+    <a href="https://github.com/notdropkun/IRL/releases/download/v1.0.6/IRL-1.0.6.apk">
+      <img src="https://img.shields.io/badge/Download-IRL--1.0.6.apk-D97245?style=for-the-badge&labelColor=0E1318&logo=android&logoColor=DCE5EE" alt="Download IRL-1.0.6.apk" />
     </a>
     <a href="https://github.com/notdropkun/IRL/releases/latest">
-      <img src="https://img.shields.io/badge/Release-v1.0.5-E8AE74?style=for-the-badge&labelColor=0E1318" alt="Release v1.0.5" />
+      <img src="https://img.shields.io/badge/Release-v1.0.6-E8AE74?style=for-the-badge&labelColor=0E1318" alt="Release v1.0.6" />
     </a>
     <img src="https://img.shields.io/badge/Android-10%2B_(API_29)-DCE5EE?style=for-the-badge&labelColor=0E1318" alt="Android 10+" />
     <img src="https://img.shields.io/badge/Network-Offline_by_default-6EE7B7?style=for-the-badge&labelColor=0E1318" alt="Offline by default" />
@@ -116,20 +116,20 @@ IRL `v1.0.1` introduces the **Poster Stamp** brutalist geometric mark across all
 
 ## Quick Start
 
-**Direct APK:** [`IRL-1.0.5.apk`](https://github.com/notdropkun/IRL/releases/download/v1.0.5/IRL-1.0.5.apk) &nbsp;&middot;&nbsp; **SHA-256:** `a1521ebadfddb7e7219e2bcf7c5a53964821a84427c64f29b6a2588aa99e7819` &nbsp;&middot;&nbsp; **GitHub Releases:** [`v1.0.5`](https://github.com/notdropkun/IRL/releases/latest)
+**Direct APK:** [`IRL-1.0.6.apk`](https://github.com/notdropkun/IRL/releases/download/v1.0.6/IRL-1.0.6.apk) &nbsp;&middot;&nbsp; **SHA-256:** `812b6033ac23b7268ac02cc9b46ee3d9b35b7bf7df57b5cd55e6ada2d899b4d0` &nbsp;&middot;&nbsp; **GitHub Releases:** [`v1.0.6`](https://github.com/notdropkun/IRL/releases/latest)
 
 ### Verify & Install via ADB (Android 10 / API 29+)
 
 ```powershell
 # 1. Verify the downloaded APK
-Get-FileHash .\IRL-1.0.5.apk -Algorithm SHA256
-# Expected: a1521ebadfddb7e7219e2bcf7c5a53964821a84427c64f29b6a2588aa99e7819
+Get-FileHash .\IRL-1.0.6.apk -Algorithm SHA256
+# Expected: 812b6033ac23b7268ac02cc9b46ee3d9b35b7bf7df57b5cd55e6ada2d899b4d0
 
 # 2. Install on a connected Android 10+ device or emulator
-adb install -r .\IRL-1.0.5.apk
+adb install -r .\IRL-1.0.6.apk
 ```
 
-On first launch, IRL opens with a `560ms` optical aperture reveal followed by **Rio**'s 9-step interactive tour (or tap **Skip tutorial** and replay anytime via **Settings &rarr; Replay tutorial**). Grant **Usage Access** and **Notifications** under **Settings &rarr; Android access** for measured screen time and milestone reminders. **Phone Gate** and **Reels** also surface their optional Accessibility and Display over other apps settings there.
+On first launch, IRL opens with a `560ms` optical aperture reveal followed by **Rio**'s 9-step interactive tour (or tap **Skip tutorial**). Grant **Usage Access** and **Notifications** under **Settings &rarr; Android access** for measured screen time and milestone reminders. **Phone Gate** and **Reels** also surface their optional Accessibility and Display over other apps settings there.
 
 ---
 
@@ -150,7 +150,7 @@ flowchart LR
 
 | Edition / Layer | Source Folder | Build Output | Purpose |
 | --- | --- | --- | --- |
-| `consumer` (`dev.notdropkun.irl`) | `app/src/main/`, `app/src/consumer/` | [`IRL-1.0.5.apk`](https://github.com/notdropkun/IRL/releases/download/v1.0.5/IRL-1.0.5.apk) | Public release; R8 strips all creator/testing classes |
+| `consumer` (`dev.notdropkun.irl`) | `app/src/main/`, `app/src/consumer/` | [`IRL-1.0.6.apk`](https://github.com/notdropkun/IRL/releases/download/v1.0.6/IRL-1.0.6.apk) | Public release; R8 strips all creator/testing classes |
 | `creator` (`dev.notdropkun.irl.creator`) | `app/src/main/`, `app/src/creator/` | `app-creator-debug.apk` | Dev build with **Settings &rarr; Testing**, diagnostics &amp; previews |
 | Mascot Catalogue | `tools/mascot/dialogue.json` | Packaged at build time | 104 stable subtitle cues and fallback poses |
 | Widgets & Tiles | `app/src/main/java/com/irl/app/widget/`, `platform/` | Included in both flavors | Heatmap, Magic Bento, Tasks, Daily, Weekly &amp; Space QS tile |
@@ -172,9 +172,9 @@ flowchart LR
 <details>
 <summary><strong>Phone Gate, Dynamic Island &amp; Reels</strong> &mdash; intentional unlocks and stackable daily uses</summary>
 
-- **Phone Gate on unlock:** Centered blurred glass card prompts for intent (`CAL` 5m, `MSG` 3m, `URG` 10m, `ENT` 2m, or `CST` 5m) and launches a movable, edge-snapping **Dynamic Island** pill over any app. At zero, **Yes** closes out or **No** adds 5 minutes.
+- **Phone Gate on unlock:** A full-screen overlay card (no separate app/activity) prompts for intent in one tap (`Calling` 5m, `Messages` 3m, `Urgent` 10m, `Entertainment` 2m, or custom 5m) and launches a movable, edge-snapping **Dynamic Island** pill over any app. At zero, **Yes** closes out or **No** adds 5 minutes.
 - **Reels Guard &amp; Dynamic Island Rio:** Tracks dedicated Reels, Shorts, Facebook Reels, and Snapchat Spotlight viewers (never home feeds), shows progressive Rio fatigue inside the floating pill (`Fresh`, `Tired`, `Strained`, `Burnt out`), pauses media at the cap, and records local discipline penalties if you continue scrolling.
-- **Opt-out smart defaults:** Habit Radar, Bedtime nudge (`23:00–07:00`), Loop awareness, Notification images, Task follow-ups, Daily Recap, and IRL Moments start ON by default and can be disabled individually in Settings.
+- **Opt-out smart defaults:** Habit Radar, Bedtime nudge (`23:30–06:30`), Loop awareness, Notification images, Task follow-ups, Daily Recap, and IRL Moments start ON by default, with a `4h` daily screen-time goal, and can be disabled individually in Settings.
 
 </details>
 
@@ -237,7 +237,7 @@ IRL/
 │       └── androidTest*/     # Instrumentation suites
 ├── assets/                   # Poster Stamp brand SVGs & font license texts
 ├── docs/                     # Architecture, privacy, specs, test report & assets
-├── releases/                 # Signed IRL-1.0.1.apk, SHA-256 checksums & release notes
+├── releases/                 # Historical release notes and SHA-256 checksums
 ├── tools/                    # Mascot dialogue manifest & Gradle init scripts
 ├── CHANGELOG.md · CONTRIBUTING.md · LICENSE · SECURITY.md
 ```
@@ -254,4 +254,4 @@ IRL/
 
 ## License
 
-Original source code is licensed under the [MIT License](LICENSE). Bundled fonts (`Space Grotesk`, `Manrope`, `Inter` under SIL OFL 1.1), Sound Lab UI cues (MIT + Commons Clause v1.0, in-app playback only), and reaction images retain their respective licenses in [`docs/THIRD_PARTY_NOTICES.md`](docs/THIRD_PARTY_NOTICES.md).
+Original source code is licensed under the [MIT License](LICENSE). Bundled fonts (`Bricolage Grotesque`, `Space Grotesk`, `Manrope`, `Inter` under SIL OFL 1.1), Sound Lab UI cues (MIT + Commons Clause v1.0, in-app playback only), and reaction images retain their respective licenses in [`docs/THIRD_PARTY_NOTICES.md`](docs/THIRD_PARTY_NOTICES.md).

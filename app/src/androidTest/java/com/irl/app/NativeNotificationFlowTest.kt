@@ -78,7 +78,10 @@ class NativeNotificationFlowTest {
                 }
                 card
             }
-            assertEquals(listOf("Mark done", "Cancel"), elapsed.actions.map { it.title.toString() })
+            assertEquals(
+                listOf("Done · Screen off", "+5 min", "Cancel"),
+                elapsed.actions.map { it.title.toString() },
+            )
             val shown = notifications.activeNotifications.first { it.tag == tag }
             notifications.cancel(tag, shown.id)
             requireNotNull(elapsed.deleteIntent).send()

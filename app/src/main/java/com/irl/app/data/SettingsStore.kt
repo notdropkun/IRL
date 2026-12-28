@@ -64,9 +64,14 @@ internal object SettingsStore {
     private val reelsAppPackages = stringSetPreferencesKey("reels_app_packages")
     private val primaryGoal = stringPreferencesKey("primary_goal")
     private val allFeaturesOnV1Done = booleanPreferencesKey("all_features_on_v1")
+    private val polishDefaultsV1Done = booleanPreferencesKey("polish_defaults_v1")
 
-    const val DEFAULT_BEDTIME_START_MINUTES = 23 * 60
-    const val DEFAULT_BEDTIME_END_MINUTES = 7 * 60
+    const val DEFAULT_GOAL_MINUTES = 240
+    const val DEFAULT_BEDTIME_START_MINUTES = 23 * 60 + 30
+    const val DEFAULT_BEDTIME_END_MINUTES = 6 * 60 + 30
+    private const val LEGACY_DEFAULT_GOAL_MINUTES = 180
+    private const val LEGACY_DEFAULT_BEDTIME_START_MINUTES = 23 * 60
+    private const val LEGACY_DEFAULT_BEDTIME_END_MINUTES = 7 * 60
 
     private val oldReminders = booleanPreferencesKey("reminders_enabled")
     private val oldImages = booleanPreferencesKey("meme_notifications_enabled")
@@ -129,12 +134,39 @@ internal object SettingsStore {
         override suspend fun cleanUp() = Unit
     }
 
+    /**
+     * One-time migration moving untouched legacy defaults (3h goal and 23:00–07:00 bedtime) to the
+     * new 4h goal and 23:30–06:30 bedtime. Customized goals and windows are preserved.
+     */
+    val polishDefaultsV1Migration = object : DataMigration<Preferences> {
+        override suspend fun shouldMigrate(currentData: Preferences): Boolean =
+            currentData[polishDefaultsV1Done] != true
+
+        override suspend fun migrate(currentData: Preferences): Preferences =
+            currentData.toMutablePreferences().apply {
+                if (currentData[goal] == LEGACY_DEFAULT_GOAL_MINUTES &&
+                    currentData[unstableGoalDates].isNullOrEmpty()
+                ) {
+                    this[goal] = DEFAULT_GOAL_MINUTES
+                }
+                if (currentData[bedtimeStartMinutes] == LEGACY_DEFAULT_BEDTIME_START_MINUTES &&
+                    currentData[bedtimeEndMinutes] == LEGACY_DEFAULT_BEDTIME_END_MINUTES
+                ) {
+                    this[bedtimeStartMinutes] = DEFAULT_BEDTIME_START_MINUTES
+                    this[bedtimeEndMinutes] = DEFAULT_BEDTIME_END_MINUTES
+                }
+                this[polishDefaultsV1Done] = true
+            }.toPreferences()
+
+        override suspend fun cleanUp() = Unit
+    }
+
     fun read(values: Preferences): IrlSettings {
         val bedtimeStart = values[bedtimeStartMinutes]?.coerceIn(0, 1_439) ?: DEFAULT_BEDTIME_START_MINUTES
         val bedtimeEnd = values[bedtimeEndMinutes]?.coerceIn(0, 1_439) ?: DEFAULT_BEDTIME_END_MINUTES
         val hasBedtimeWindow = bedtimeStart != bedtimeEnd
         return IrlSettings(
-            dailyGoalMinutes = values[goal] ?: 180,
+            dailyGoalMinutes = values[goal] ?: DEFAULT_GOAL_MINUTES,
             unstableGoalDates = values[unstableGoalDates].orEmpty(),
             notificationPersonality = enumOrDefault(values[personality], NotificationPersonality.CASUAL),
             chaoticIntensity = enumOrDefault(values[intensity], ChaoticIntensity.UNHINGED),
@@ -250,6 +282,7 @@ internal object SettingsStore {
         values[reelsAppPackages] = settings.reelsAppPackages
         values[primaryGoal] = settings.primaryGoal.trim().take(64)
         values[allFeaturesOnV1Done] = true
+        values[polishDefaultsV1Done] = true
     }
 
     private fun <T> MutablePreferences.setOptional(key: Preferences.Key<T>, value: T?) {

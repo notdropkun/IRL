@@ -56,13 +56,6 @@
             android:exported="false"
             android:noHistory="true" />
         <activity
-            android:name=".PhoneGateActivity"
-            android:excludeFromRecents="true"
-            android:exported="false"
-            android:launchMode="singleTop"
-            android:theme="@style/IrlGateTheme"
-            android:windowSoftInputMode="adjustResize" />
-        <activity
             android:name=".AnchorActivity"
             android:excludeFromRecents="true"
             android:exported="true"

@@ -42,6 +42,45 @@ class IrlNavigationTest {
     @get:Rule val compose = createComposeRule()
 
     @Test
+    fun reelsShortcutOpensItsPanelAndBackRestoresSettings() {
+        compose.setContent { IrlApp(launched.copy(settingsNavigationRequest = 1)) {} }
+        compose.onNodeWithText("Reels counter").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.onNodeWithText("Phone Gate").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Back").performClick()
+        tab("Home").assertIsSelected()
+    }
+
+    @Test
+    fun settingsShowsLiveGuardStatusWithoutExtraNavigation() {
+        val state = mutableStateOf(launched.copy(
+            todayReels = 14, todayReelsBonus = 5,
+            permissions = UiPermissions(accessibilityGranted = true),
+        ))
+        compose.setContent { IrlApp(state.value) {} }
+        compose.onNodeWithContentDescription("Settings").performClick()
+        compose.onNode(hasText("Screen time") and hasText("4h goal")).assertIsDisplayed()
+        compose.onNode(hasText("Reels") and hasText("14 / 25")).assertIsDisplayed()
+        compose.onNode(hasText("Phone Gate") and hasText("On")).assertIsDisplayed()
+        compose.runOnIdle {
+            state.value = state.value.copy(settings = state.value.settings.copy(
+                reelsDailyLimit = 0, phoneGateEnabled = false,
+            ))
+        }
+        compose.onNode(hasText("Reels") and hasText("14 today")).assertIsDisplayed()
+        compose.onNode(hasText("Phone Gate") and hasText("Off")).assertIsDisplayed()
+        compose.runOnIdle {
+            state.value = state.value.copy(settings = state.value.settings.copy(reelsAppPackages = emptySet()))
+        }
+        compose.onNode(hasText("Reels") and hasText("No apps selected")).assertIsDisplayed()
+        compose.runOnIdle { state.value = state.value.copy(permissions = UiPermissions()) }
+        compose.onNode(hasText("Reels") and hasText("Setup needed")).performClick()
+        compose.onNodeWithText("Reels counter").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.onNodeWithText("Screen time").assertIsDisplayed()
+    }
+
+    @Test
     fun onboardingExplainsPermissionAndSupportsContinuingWithDenials() {
         val state = mutableStateOf(launched.copy(settings = UiSettings()))
         val actions = mutableListOf<IrlAction>()
@@ -52,7 +91,7 @@ class IrlNavigationTest {
             }
         }
         compose.onNodeWithText("Name or nickname").performTextInput("Sam")
-        repeat(7) { settingsControl("Next").performClick() }
+        repeat(8) { settingsControl("Next").performClick() }
         settingsControl("Usage access").assertIsDisplayed()
         settingsControl("Review usage access").performClick()
         compose.runOnIdle { assertEquals(emptyList<IrlAction>(), actions) }
@@ -60,33 +99,9 @@ class IrlNavigationTest {
         compose.onNodeWithTag("irl-screen").performScrollToNode(hasText("Continue with current access"))
         compose.onNodeWithText("Continue with current access").performClick()
         compose.onNodeWithText("Enable usage access").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("That’s the tour.", substring = true).assertIsDisplayed()
         compose.runOnIdle {
             assertEquals(listOf(IrlAction.OpenUsageAccess, IrlAction.SetMascotName("Sam"), IrlAction.FinishOnboarding), actions)
         }
-    }
-
-    @Test
-    fun homeWalkthroughShowsTheGuideAndReviewsUsageAccessBeforeOpeningSettings() {
-        val state = launched.copy(settings = UiSettings(reducedMotion = true))
-        val actions = mutableListOf<IrlAction>()
-        compose.setContent { IrlApp(state) { actions += it } }
-
-        repeat(3) { settingsControl("Next").performClick() }
-        settingsControl("Open Home").performClick()
-        compose.onNodeWithText("Home has today’s measured time", substring = true).assertIsDisplayed()
-        settingsControl("Enable usage access").performClick()
-        compose.onNodeWithText("I don’t read what’s inside them", substring = true).assertIsDisplayed()
-        compose.runOnIdle { assertTrue(actions.isEmpty()) }
-
-        compose.onNodeWithText("Close").performClick()
-        settingsControl("Enable usage access").performClick()
-        compose.onNodeWithText("Allow usage access").performClick()
-        compose.runOnIdle { assertEquals(listOf(IrlAction.OpenUsageAccess), actions) }
-        settingsControl("Today").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Settings").performClick()
-        compose.onNodeWithText("Settings handles your reminders", substring = true).assertIsDisplayed()
-        compose.onNodeWithText("Replay tutorial").assertDoesNotExist()
     }
 
     @Test
@@ -110,7 +125,7 @@ class IrlNavigationTest {
     }
 
     @Test
-    fun tutorialCanBeSkippedAndReplayedWithoutChangingPreferences() {
+    fun tutorialCanBeSkippedWithoutChangingPreferencesAndCannotBeReplayed() {
         val state = mutableStateOf(launched.copy(settings = UiSettings(reducedMotion = true)))
         val actions = mutableListOf<IrlAction>()
         compose.setContent {
@@ -120,22 +135,30 @@ class IrlNavigationTest {
             }
         }
         compose.onNodeWithText("Skip tutorial").performClick()
-        val caption = compose.onNodeWithText("Straight to the good stuff. You can replay the tour in Settings.")
+        val caption = compose.onNodeWithText("Straight to the good stuff.")
             .assertIsDisplayed().fetchSemanticsNode().boundsInRoot
         val heading = compose.onNodeWithText("Today").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
         assertTrue("The Home caption must leave the Today heading visible", caption.bottom <= heading.top)
         compose.onNodeWithContentDescription("Settings").performClick()
-        settingsControl("Replay tutorial").performClick()
-        repeat(4) { settingsControl("Next").performClick() }
-        settingsControl("Try marking a task done").performClick()
-        settingsControl("Sample task completed").assertIsDisplayed()
-        settingsControl("Open Tasks").performClick()
-        compose.onNodeWithText("IRL walkthrough").assertIsDisplayed()
-        compose.onNodeWithText("Back to tutorial").performClick()
-        settingsControl("Sample task completed").assertIsDisplayed()
-        compose.onNodeWithText("Close tutorial").performClick()
-        settingsControl("Replay tutorial").assertIsDisplayed()
+        compose.onNodeWithText("Replay tutorial").assertDoesNotExist()
         compose.runOnIdle { assertEquals(listOf(IrlAction.FinishOnboarding), actions) }
+    }
+
+    @Test
+    fun settingsAboutContainsDeveloperContactWithoutClipboardOrErrorPreview() {
+        compose.setContent { IrlApp(launched) {} }
+        compose.onNodeWithContentDescription("Settings").performClick()
+        compose.onNodeWithText("Developer & Contact").assertDoesNotExist()
+        settingsControl("About IRL").performClick()
+        compose.onNodeWithTag("irl-screen").performScrollToNode(hasText("Built by notdropkun"))
+        compose.onNodeWithText("Built by notdropkun").assertIsDisplayed()
+        settingsControl("Contact developer").assertIsDisplayed()
+        settingsControl("GitHub repository").assertIsDisplayed()
+        settingsControl("Report a bug or idea").assertIsDisplayed()
+        compose.onNodeWithText("Copy email").assertDoesNotExist()
+        compose.onNodeWithText("Copy GitHub link").assertDoesNotExist()
+        compose.onNodeWithText("Copy device info").assertDoesNotExist()
+        compose.onNodeWithText("Preview error page").assertDoesNotExist()
     }
 
     @Test
@@ -259,7 +282,9 @@ class IrlNavigationTest {
 
     @Test
     fun settingsRouteAwarenessAndImagesToIndependentPreferences() {
-        val state = launched.copy(settings = launched.settings.copy(followUpEnabled = true))
+        val state = launched.copy(settings = launched.settings.copy(
+            followUpEnabled = true, notificationImagesEnabled = false,
+        ))
         val actions = mutableListOf<IrlAction>()
         compose.setContent {
             IrlApp(state, onAction = { actions += it }, creatorSettings = { Text("Test settings extension") })
@@ -267,6 +292,7 @@ class IrlNavigationTest {
 
         compose.onNodeWithContentDescription("Settings").performClick()
         settingsControl("Screen time").performClick()
+        settingsControl("Awareness").performClick()
         settingsControl("Overall awareness").performClick()
         settingsControl("Individual app awareness").performClick()
         backAtTop()
@@ -315,6 +341,9 @@ class IrlNavigationTest {
         compose.onNodeWithContentDescription("Settings").performClick()
         settingsControl("Appearance").performClick()
         settingsControl("Glass finishes and icons", "Midnight Glass").performClick()
+        compose.onNodeWithContentDescription("Soft Glass preview").assertExists()
+        compose.onNodeWithContentDescription("Alternate app icon preview").assertExists()
+        compose.onNodeWithContentDescription("Dusk app icon preview").assertExists()
         settingsControl("Soft Glass").performClick()
         compose.runOnIdle {
             assertEquals(listOf(IrlAction.Toggle(UiToggle.GlassTheme, true)), actions)
@@ -353,6 +382,7 @@ class IrlNavigationTest {
                         complete = true, zoneId = java.time.ZoneId.systemDefault().id,
                     ),
                 ),
+                settings = launched.settings.copy(dailyRecapEnabled = false, momentsEnabled = false),
             ),
         )
         compose.setContent {
@@ -511,11 +541,17 @@ class IrlNavigationTest {
         compose.onNodeWithText("Active Space").assertIsDisplayed()
     }
 
-    @Test fun monitoringSettingsExposeBehaviorRadarAndBedtimeHours() {
+    @Test fun monitoringSettingsExposeCollapsibleBehaviorRadarAndBedtimeHours() {
         val actions = mutableListOf<IrlAction>()
         compose.setContent { IrlApp(launched) { actions += it } }
         compose.onNodeWithContentDescription("Settings").performClick()
         settingsControl("Screen time").performClick()
+        settingsControl("Awareness").assertIsDisplayed()
+        settingsControl("Behavior radar").assertIsDisplayed()
+        settingsControl("Comparisons and exclusions").assertIsDisplayed()
+        compose.onNodeWithText("App hopping").assertDoesNotExist()
+        compose.onNodeWithText("Overall awareness").assertDoesNotExist()
+        settingsControl("Behavior radar").performClick()
         settingsControl("App hopping").performClick()
         settingsControl("Empty pickups").performClick()
         settingsControl("Scroll bouts").performClick()
@@ -524,7 +560,9 @@ class IrlNavigationTest {
         assertTrue(IrlAction.Toggle(UiToggle.RadarHopping, false) in actions)
         assertTrue(IrlAction.Toggle(UiToggle.RadarEmptyPickup, false) in actions)
         assertTrue(IrlAction.Toggle(UiToggle.RadarScrollBout, false) in actions)
-        assertTrue(actions.any { it is IrlAction.SetBedtimeWindow && it.startMinutes == 23 * 60 && it.endMinutes == 7 * 60 })
+        assertTrue(actions.any {
+            it is IrlAction.SetBedtimeWindow && it.startMinutes == 23 * 60 + 30 && it.endMinutes == 6 * 60 + 30
+        })
     }
 
     @Test fun onboardingSpacesStepShowcasesSpacesAnchorsAndHardwareDisclosure() {
@@ -577,8 +615,8 @@ class IrlNavigationTest {
         settingsControl("Rio style").performClick()
         compose.onNodeWithTag("irl-screen").performScrollToNode(hasText("Legend Halo (Locked)"))
         compose.onNodeWithText("Legend Halo (Locked)").performClick()
-        compose.onNodeWithTag("irl-screen").performScrollToNode(hasText("Locked: Reach Silver rank or 5 rank points"))
-        compose.onNodeWithText("Locked: Reach Silver rank or 5 rank points").assertIsDisplayed()
+        compose.onNodeWithTag("irl-screen").performScrollToNode(hasText("Locked preview · Reach Silver rank or 5 rank points"))
+        compose.onNodeWithText("Locked preview · Reach Silver rank or 5 rank points").assertIsDisplayed()
         compose.onNodeWithTag("irl-screen").performScrollToNode(hasText("Apply Legend Halo"))
         compose.onNodeWithText("Apply Legend Halo").performClick()
         assertTrue(actions.isEmpty())

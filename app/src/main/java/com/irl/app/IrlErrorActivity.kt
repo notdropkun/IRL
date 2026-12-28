@@ -44,11 +44,10 @@ import java.io.StringWriter
 import kotlin.system.exitProcess
 
 internal object IrlDeveloperInfo {
-    const val DEVELOPER_NAME = "Advay (notdropkun)"
-    const val DEVELOPER_EMAIL = "dropadvaay@gmail.com"
+    const val DEVELOPER_NAME = "notdropkun"
     const val REPO_URL = "https://github.com/notdropkun/IRL"
     const val ISSUES_URL = "https://github.com/notdropkun/IRL/issues"
-    const val EMAIL_URI = "mailto:dropadvaay@gmail.com?subject=IRL%20Feedback"
+    const val DEVELOPER_URL = "https://github.com/notdropkun"
 
     fun deviceSummary(context: Context): String = buildString {
         val versionName = runCatching {
@@ -133,9 +132,9 @@ class IrlErrorActivity : ComponentActivity() {
                             if (error !is ActivityNotFoundException && error !is SecurityException) throw error
                         }
                     },
-                    onEmail = {
+                    onContact = {
                         runCatching {
-                            startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse(IrlDeveloperInfo.EMAIL_URI)))
+                            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(IrlDeveloperInfo.DEVELOPER_URL)))
                         }.onFailure { error ->
                             if (error !is ActivityNotFoundException && error !is SecurityException) throw error
                         }
@@ -171,7 +170,7 @@ internal fun IrlErrorScreen(
     details: String,
     onRestart: () -> Unit,
     onReport: () -> Unit,
-    onEmail: (() -> Unit)? = null,
+    onContact: (() -> Unit)? = null,
     restartLabel: String = "Restart IRL",
 ) {
     val context = LocalContext.current
@@ -181,7 +180,7 @@ internal fun IrlErrorScreen(
 
     Screen(header = {
         HeaderBar {
-            HeaderTitle("Error report")
+            HeaderTitle("Error report", display = false)
         }
     }) {
         item(key = "error_summary") {
@@ -218,8 +217,8 @@ internal fun IrlErrorScreen(
                         icon = IrlIcon.Share,
                     )
                     IrlButton("Report issue", onReport)
-                    if (onEmail != null) {
-                        IrlButton("Email developer", onEmail)
+                    if (onContact != null) {
+                        IrlButton("Contact developer", onContact)
                     }
                 }
                 copiedMessage?.let {

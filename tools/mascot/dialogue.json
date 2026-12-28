@@ -166,7 +166,7 @@
       "id": "tutorial_skip",
       "trigger": "tutorial_skip",
       "filename": "tutorial_skip.wav",
-      "subtitle": "Straight to the good stuff. You can replay the tour in Settings.",
+      "subtitle": "Straight to the good stuff.",
       "expression": "smile",
       "gesture": "shrug",
       "voice_status": "planned"

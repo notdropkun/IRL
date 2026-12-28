@@ -160,7 +160,7 @@ enum class NotificationPersonality { CHAOTIC, CASUAL, MINIMAL, COZY }
 enum class ChaoticIntensity(val label: String) { MILD("Mild"), UNHINGED("Unhinged"), MENACE("Menace") }
 
 data class IrlSettings(
-    val dailyGoalMinutes: Int = 180,
+    val dailyGoalMinutes: Int = 240,
     val unstableGoalDates: Set<String> = emptySet(),
     val notificationPersonality: NotificationPersonality = NotificationPersonality.CASUAL,
     val chaoticIntensity: ChaoticIntensity = ChaoticIntensity.UNHINGED,
@@ -202,8 +202,8 @@ data class IrlSettings(
     val radarEmptyPickupEnabled: Boolean = true,
     val radarScrollBoutEnabled: Boolean = true,
     val radarBedtimeEnabled: Boolean = true,
-    val bedtimeStartMinutes: Int? = 23 * 60,
-    val bedtimeEndMinutes: Int? = 7 * 60,
+    val bedtimeStartMinutes: Int? = 23 * 60 + 30,
+    val bedtimeEndMinutes: Int? = 6 * 60 + 30,
     val unlockedRioMilestones: Set<String> = emptySet(),
     val selectedRioCosmetic: String = "classic",
     val phoneGateEnabled: Boolean = true,

@@ -1,7 +1,10 @@
 package com.irl.app.data
 
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.mutablePreferencesOf
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -25,6 +28,10 @@ class Irl3SchemaAndSettingsTest {
         assertTrue(defaults.radarEmptyPickupEnabled)
         assertTrue(defaults.radarScrollBoutEnabled)
         assertTrue(defaults.radarBedtimeEnabled)
+        assertEquals(240, SettingsStore.DEFAULT_GOAL_MINUTES)
+        assertEquals(23 * 60 + 30, SettingsStore.DEFAULT_BEDTIME_START_MINUTES)
+        assertEquals(6 * 60 + 30, SettingsStore.DEFAULT_BEDTIME_END_MINUTES)
+        assertEquals(240, defaults.dailyGoalMinutes)
         assertEquals(SettingsStore.DEFAULT_BEDTIME_START_MINUTES, defaults.bedtimeStartMinutes)
         assertEquals(SettingsStore.DEFAULT_BEDTIME_END_MINUTES, defaults.bedtimeEndMinutes)
         assertTrue(defaults.unlockedRioMilestones.isEmpty())
@@ -83,6 +90,50 @@ class Irl3SchemaAndSettingsTest {
         val reread = SettingsStore.read(optedOut)
         assertFalse(reread.momentsEnabled)
         assertFalse(reread.loopAwareness)
+    }
+
+    @Test
+    fun polishDefaultsMigrationMovesLegacyDefaultsAndPreservesCustomValues() = kotlinx.coroutines.runBlocking {
+        val storedGoal = intPreferencesKey("daily_goal_minutes")
+        val storedBedtimeStart = intPreferencesKey("bedtime_start_minutes")
+        val storedBedtimeEnd = intPreferencesKey("bedtime_end_minutes")
+        val storedUnstableGoalDates = stringSetPreferencesKey("unstable_goal_dates")
+        val marker = booleanPreferencesKey("polish_defaults_v1")
+
+        val untouched = mutablePreferencesOf(
+            storedGoal to 180,
+            storedBedtimeStart to 23 * 60,
+            storedBedtimeEnd to 7 * 60,
+        )
+        assertTrue(SettingsStore.polishDefaultsV1Migration.shouldMigrate(untouched))
+        val migrated = SettingsStore.polishDefaultsV1Migration.migrate(untouched)
+        assertFalse(SettingsStore.polishDefaultsV1Migration.shouldMigrate(migrated))
+        assertEquals(true, migrated[marker])
+        val migratedSettings = SettingsStore.read(migrated)
+        assertEquals(240, migratedSettings.dailyGoalMinutes)
+        assertEquals(23 * 60 + 30, migratedSettings.bedtimeStartMinutes)
+        assertEquals(6 * 60 + 30, migratedSettings.bedtimeEndMinutes)
+
+        val customGoal = mutablePreferencesOf(
+            storedGoal to 180,
+            storedUnstableGoalDates to setOf("2026-12-01"),
+            storedBedtimeStart to 23 * 60,
+            storedBedtimeEnd to 7 * 60,
+        )
+        val customGoalSettings = SettingsStore.read(SettingsStore.polishDefaultsV1Migration.migrate(customGoal))
+        assertEquals(180, customGoalSettings.dailyGoalMinutes)
+        assertEquals(23 * 60 + 30, customGoalSettings.bedtimeStartMinutes)
+        assertEquals(6 * 60 + 30, customGoalSettings.bedtimeEndMinutes)
+
+        val customBedtime = mutablePreferencesOf(
+            storedGoal to 180,
+            storedBedtimeStart to 22 * 60,
+            storedBedtimeEnd to 6 * 60 + 45,
+        )
+        val customBedtimeSettings = SettingsStore.read(SettingsStore.polishDefaultsV1Migration.migrate(customBedtime))
+        assertEquals(240, customBedtimeSettings.dailyGoalMinutes)
+        assertEquals(22 * 60, customBedtimeSettings.bedtimeStartMinutes)
+        assertEquals(6 * 60 + 45, customBedtimeSettings.bedtimeEndMinutes)
     }
 
     @Test

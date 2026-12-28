@@ -163,22 +163,7 @@ internal fun LiquidGlassContainer(
     val darkMode = colors.background.luminance() < 0.5f
     val hasBackdrop = backdrop != null
     val edge = remember(colors, selection) { liquidGlassEdge(colors, selection) }
-    val specularFill = remember(colors, darkMode, selection, hasBackdrop) {
-        val topTint = when {
-            !hasBackdrop -> colors.glass.copy(alpha = if (darkMode) 0.56f else 0.76f)
-            selection -> if (darkMode) Color(0x309CB2C9) else Color(0x48FFFFFF)
-            else -> if (darkMode) Color(0x780E141B) else Color(0x88F1F4F8)
-        }
-        val midTint = when {
-            !hasBackdrop -> colors.glass.copy(alpha = if (darkMode) 0.36f else 0.54f)
-            else -> Color.Transparent
-        }
-        val bottomTint = when {
-            !hasBackdrop -> colors.rim.copy(alpha = if (darkMode) 0.18f else 0.24f)
-            else -> if (darkMode) Color(0x3806090D) else Color(0x288FA3B8)
-        }
-        Brush.verticalGradient(colors = listOf(topTint, midTint, bottomTint))
-    }
+    val specularFill = rememberLiquidGlassSpecularFill(colors, darkMode, selection, hasBackdrop)
     Box(modifier.clip(shape).border(0.75.dp, edge, shape)) {
         Box(
             Modifier.matchParentSize().then(
@@ -208,22 +193,7 @@ internal fun BoxScope.LiquidGlassBacking(
     val colors = irlColors
     val darkMode = colors.background.luminance() < 0.5f
     val hasBackdrop = backdrop != null
-    val specularFill = remember(colors, darkMode, selection, hasBackdrop) {
-        val topTint = when {
-            !hasBackdrop -> colors.glass.copy(alpha = if (darkMode) 0.56f else 0.76f)
-            selection -> if (darkMode) Color(0x309CB2C9) else Color(0x48FFFFFF)
-            else -> if (darkMode) Color(0x780E141B) else Color(0x88F1F4F8)
-        }
-        val midTint = when {
-            !hasBackdrop -> colors.glass.copy(alpha = if (darkMode) 0.36f else 0.54f)
-            else -> Color.Transparent
-        }
-        val bottomTint = when {
-            !hasBackdrop -> colors.rim.copy(alpha = if (darkMode) 0.18f else 0.24f)
-            else -> if (darkMode) Color(0x3806090D) else Color(0x288FA3B8)
-        }
-        Brush.verticalGradient(colors = listOf(topTint, midTint, bottomTint))
-    }
+    val specularFill = rememberLiquidGlassSpecularFill(colors, darkMode, selection, hasBackdrop)
     Box(
         Modifier.matchParentSize().then(
             rememberGlassRefraction(
@@ -236,6 +206,35 @@ internal fun BoxScope.LiquidGlassBacking(
         ),
     )
     Box(Modifier.matchParentSize().background(specularFill))
+}
+
+@Composable
+private fun rememberLiquidGlassSpecularFill(
+    colors: IrlColors,
+    darkMode: Boolean,
+    selection: Boolean,
+    hasBackdrop: Boolean,
+): Brush = remember(colors, darkMode, selection, hasBackdrop) {
+    val topTint = when {
+        !hasBackdrop -> colors.glass.copy(alpha = if (darkMode) 0.56f else 0.76f)
+        selection -> if (darkMode) Color(0x309CB2C9) else Color(0x48FFFFFF)
+        else -> if (darkMode) Color(0x780E141B) else Color(0x88F1F4F8)
+    }
+    val bottomTint = when {
+        !hasBackdrop -> colors.rim.copy(alpha = if (darkMode) 0.18f else 0.24f)
+        else -> if (darkMode) Color(0x3806090D) else Color(0x288FA3B8)
+    }
+    val colorsList = if (hasBackdrop) {
+        // Two stops blend directly top-to-bottom instead of fading to transparent in the middle.
+        listOf(topTint, bottomTint)
+    } else {
+        listOf(
+            topTint,
+            colors.glass.copy(alpha = if (darkMode) 0.36f else 0.54f),
+            bottomTint,
+        )
+    }
+    Brush.verticalGradient(colors = colorsList)
 }
 
 internal fun liquidGlassEdge(colors: IrlColors, selection: Boolean = false): Brush = Brush.verticalGradient(

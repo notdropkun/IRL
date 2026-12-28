@@ -2,10 +2,12 @@ package com.irl.app.platform
 
 import android.accessibilityservice.AccessibilityService
 import android.content.BroadcastReceiver
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.SharedPreferences
+import android.content.pm.PackageManager
 import android.graphics.PixelFormat
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -30,7 +32,6 @@ import androidx.core.content.ContextCompat
 import com.irl.app.BuildConfig
 import com.irl.app.IrlApplication
 import com.irl.app.MainActivity
-import com.irl.app.PhoneGateActivity
 import com.irl.app.data.IrlSettings
 import com.irl.app.data.IrlSpace
 import com.irl.app.data.TaskStatus
@@ -61,6 +62,9 @@ class IrlAccessibilityService : AccessibilityService() {
 
     private val windowManager by lazy { getSystemService(WindowManager::class.java) }
     private lateinit var island: DynamicIslandOverlay
+    private lateinit var gateOverlay: PhoneGateOverlay
+    private var gateOverlayShownAt = 0L
+    private var homePackage: String? = null
     private var blurEnabled = false
     private var blurListener: Consumer<Boolean>? = null
     private var blockerView: View? = null
@@ -133,6 +137,12 @@ class IrlAccessibilityService : AccessibilityService() {
         super.onServiceConnected()
         gateStore = PhoneGateStore(this)
         reelsStore = ReelsStore(this)
+        homePackage = runCatching {
+            packageManager.resolveActivity(
+                Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME),
+                PackageManager.MATCH_DEFAULT_ONLY,
+            )?.activityInfo?.packageName
+        }.getOrNull()
         island = DynamicIslandOverlay(
             context = this,
             windowManager = windowManager,
@@ -146,6 +156,16 @@ class IrlAccessibilityService : AccessibilityService() {
                 }
                 override fun onOpenReelsSettings() = openIrlReelsSettings()
                 override fun onPauseMedia() = MediaPauseController.pauseActiveMedia(this@IrlAccessibilityService)
+            },
+        )
+        gateOverlay = PhoneGateOverlay(
+            context = this,
+            windowManager = windowManager,
+            overlayTypeProvider = ::overlayType,
+            onStart = { topic, reason ->
+                gateStore.start(topic, reason, System.currentTimeMillis())
+                hideGateOverlay()
+                refreshNow()
             },
         )
         if (Build.VERSION.SDK_INT >= 31) {
@@ -259,21 +279,29 @@ class IrlAccessibilityService : AccessibilityService() {
         val session = gateStore.read()
         if (session != null && session.phase != PhoneGatePhase.DONE) return
         if (session != null) gateStore.clear()
-        val intent = Intent(this, PhoneGateActivity::class.java).apply {
-            addFlags(
-                Intent.FLAG_ACTIVITY_NEW_TASK or
-                    Intent.FLAG_ACTIVITY_SINGLE_TOP or
-                    Intent.FLAG_ACTIVITY_CLEAR_TOP or
-                    Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS,
-            )
+        if (!::gateOverlay.isInitialized) return
+        val attached = gateOverlay.show(blurEnabled, current.reducedMotion, current.hapticsEnabled)
+        if (attached) {
+            gateOverlayShownAt = System.currentTimeMillis()
+            debug("phone gate overlay shown")
+        } else if (!gateOverlay.isShowing) {
+            debug("phone gate overlay failed to attach")
         }
-        try {
-            startActivity(intent)
-            ownActivityOpen = true
-            scheduleRefresh()
-        } catch (_: Exception) {
-            // If Android refuses the activity start, the app still exposes the gate from Settings.
-        }
+        scheduleRefresh()
+    }
+
+    private val gateOverlayShowing: Boolean
+        get() = ::gateOverlay.isInitialized && gateOverlay.isShowing
+
+    private fun hideGateOverlay() {
+        if (::gateOverlay.isInitialized) gateOverlay.hide()
+    }
+
+    private fun dismissGateOverlayFromForeground() {
+        if (!gateOverlayShowing) return
+        if (System.currentTimeMillis() - gateOverlayShownAt < GATE_HOME_GRACE_MS) return
+        hideGateOverlay()
+        scheduleRefresh()
     }
 
     // ---------------------------------------------------------------- reels detection
@@ -282,23 +310,27 @@ class IrlAccessibilityService : AccessibilityService() {
         // Overlay windows we add ourselves report our package too (class is a layout, not an
         // Activity). Ignore those, or the pill would immediately hide itself after appearing.
         if (pkg == packageName) {
-            // Activity class names keep the namespace (com.irl.app.*) even when the Creator
-            // flavor adds a .creator application id suffix, so match both.
-            val ownActivity = className.startsWith("com.irl.app.") ||
-                className.startsWith("$packageName.")
+            // Overlay windows we add ourselves report our package too, but only real activities
+            // should count as an own foreground screen. Resolving the window class handles both
+            // the Creator application id suffix and the Phone Gate overlay's Compose root.
+            val ownActivity = className.isNotBlank() && runCatching {
+                packageManager.getActivityInfo(ComponentName(pkg, className), 0)
+            }.isSuccess
             debug("own window cls=$className ownActivity=$ownActivity")
             if (!ownActivity) return
-            // MainActivity, anchor scanner, launcher alias or Phone Gate is in front:
+            // MainActivity, anchor scanner or a launcher alias is in front:
             // hide Reels overlays and forget the previous app.
             reelsActive = false
             scrollState = ReelsScrollState()
             foregroundPackage = null
             ownActivityOpen = true
+            dismissGateOverlayFromForeground()
             scheduleRefresh()
             return
         }
         if (isSystemChrome(pkg)) return
         ownActivityOpen = false
+        if (pkg == homePackage) dismissGateOverlayFromForeground()
         val changedApp = pkg != foregroundPackage
         if (changedApp) {
             reelsActive = false
@@ -330,7 +362,7 @@ class IrlAccessibilityService : AccessibilityService() {
 
     private fun onViewScrolled(event: AccessibilityEvent, pkg: String) {
         val current = settings ?: return
-        if (!current.reelsCounterEnabled || ownActivityOpen) return
+        if (!current.reelsCounterEnabled || ownActivityOpen || gateOverlayShowing) return
         val app = ReelsApp.fromPackage(pkg) ?: return
         if (pkg != foregroundPackage || app.packageName !in current.reelsAppPackages) return
         val cls = event.className?.toString().orEmpty()
@@ -378,8 +410,8 @@ class IrlAccessibilityService : AccessibilityService() {
             debug("scan skip: app=null pkg=$pkg")
             return
         }
-        if (!current.reelsCounterEnabled || ownActivityOpen || app.packageName !in current.reelsAppPackages) {
-            debug("scan skip: disabled reels=${current.reelsCounterEnabled} own=$ownActivityOpen inApps=${app.packageName in current.reelsAppPackages}")
+        if (!current.reelsCounterEnabled || ownActivityOpen || gateOverlayShowing || app.packageName !in current.reelsAppPackages) {
+            debug("scan skip: disabled reels=${current.reelsCounterEnabled} own=$ownActivityOpen gate=$gateOverlayShowing inApps=${app.packageName in current.reelsAppPackages}")
             updateReelsContext(false)
             return
         }
@@ -500,6 +532,19 @@ class IrlAccessibilityService : AccessibilityService() {
             gateStore.clear()
         }
 
+        if (gateOverlayShowing) {
+            if (activeGate != null || !current.phoneGateEnabled) {
+                hideGateOverlay()
+            } else {
+                gateOverlay.update(blurEnabled, current.reducedMotion, current.hapticsEnabled)
+                if (::island.isInitialized) island.detach()
+                removeOverlay(blockerView)
+                blockerView = null
+                blockerKey = ""
+                return
+            }
+        }
+
         val activeGoal = current.primaryGoal.takeIf { it.isNotBlank() }
             ?: activeFocusTitle?.takeIf { it.isNotBlank() }
             ?: activeGate?.reason?.takeIf { it.isNotBlank() }
@@ -510,7 +555,7 @@ class IrlAccessibilityService : AccessibilityService() {
         var islandReelsState: ReelsDailyState? = null
         var islandReelsLimit: Int? = null
         val dailyReelsState = if (current.reelsCounterEnabled) reelsStore.read(now) else null
-        if (target != null && dailyReelsState != null && !ownActivityOpen &&
+        if (target != null && dailyReelsState != null && !ownActivityOpen && !gateOverlayShowing &&
             target.packageName in current.reelsAppPackages
         ) {
             val limit = dailyReelsState.effectiveLimit(current.reelsDailyLimit)
@@ -551,6 +596,7 @@ class IrlAccessibilityService : AccessibilityService() {
     }
 
     private fun clearAllOverlays() {
+        hideGateOverlay()
         if (::island.isInitialized) island.detach()
         removeOverlay(blockerView)
         blockerView = null
@@ -608,6 +654,7 @@ class IrlAccessibilityService : AccessibilityService() {
 
     private fun closePhoneFromGate() {
         gateStore.clear()
+        hideGateOverlay()
         refreshNow()
         // Lock the phone when the system allows it; otherwise at least leave the app to Home.
         if (!performGlobalAction(GLOBAL_ACTION_LOCK_SCREEN)) {
@@ -864,6 +911,7 @@ class IrlAccessibilityService : AccessibilityService() {
 
     internal companion object {
         const val ACTION_LOCK_SCREEN = "com.irl.app.action.LOCK_SCREEN"
+        private const val GATE_HOME_GRACE_MS = 500L
         const val COLOR_PRIMARY = 0xFFF3F6FA.toInt()
         const val COLOR_SECONDARY = 0xFFC0CBD7.toInt()
         const val COLOR_ON_ACCENT = 0xFF10161D.toInt()

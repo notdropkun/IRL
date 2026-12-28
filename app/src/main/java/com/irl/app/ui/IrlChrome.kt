@@ -29,6 +29,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 /**
  * Floating header layout aligning individual optical liquid-glass controls cleanly above content.
@@ -143,7 +144,7 @@ internal fun HeaderAction(icon: IrlIcon, description: String, onClick: () -> Uni
 
 /** Floating glass section title pill for Tasks, Ranked, and Settings headers. */
 @Composable
-internal fun HeaderTitle(title: String, modifier: Modifier = Modifier) {
+internal fun HeaderTitle(title: String, modifier: Modifier = Modifier, display: Boolean = true) {
     val colors = irlColors
     val backdrop = LocalGlassBackdrop.current
     Box(
@@ -158,7 +159,8 @@ internal fun HeaderTitle(title: String, modifier: Modifier = Modifier) {
         Text(
             title,
             color = colors.primaryText,
-            style = MaterialTheme.typography.headlineSmall,
+            style = if (display) IrlDisplayTitle.copy(fontSize = 25.sp, lineHeight = 29.sp)
+                else MaterialTheme.typography.headlineSmall,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp).semantics { heading() },

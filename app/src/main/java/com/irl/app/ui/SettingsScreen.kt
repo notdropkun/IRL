@@ -11,7 +11,9 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
@@ -21,6 +23,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -49,22 +52,29 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import android.content.ClipData
-import android.content.ClipboardManager
 import com.irl.app.BuildConfig
 import com.irl.app.IrlDeveloperInfo
-import com.irl.app.IrlErrorActivity
+import com.irl.app.R
 import com.irl.app.data.RankRules
 import com.irl.app.data.RioCosmetic
 import com.irl.app.data.RioMilestones
+import com.irl.app.data.SettingsStore
 import com.irl.app.platform.AppUpdater
 import com.irl.app.platform.InstallLaunchResult
 import com.irl.app.platform.PhoneGateRules
@@ -85,12 +95,11 @@ internal enum class SettingsPanel(val title: String, val icon: IrlIcon, val summ
     Home("Home preferences", IrlIcon.Home, "Recap and activity suggestions"),
     Appearance("Appearance", IrlIcon.Spark, "Theme, motion and icons"),
     PhoneGate("Phone Gate", IrlIcon.Time, "Unlock check-in and floating timer"),
-    Reels("Reels", IrlIcon.Usage, "Reels count and floating mascot pill"),
+    Reels("Reels", IrlIcon.Play),
     Ranks("Ranks and unlocks", IrlIcon.Reward, "How ranks work, earlier unlocks and answers"),
     Android("Android access", IrlIcon.Battery, "Permissions and battery"),
     Privacy("Privacy and data", IrlIcon.Check, "Export or delete local data"),
-    Contact("Developer & Contact", IrlIcon.Share, "Reach the developer, report bugs, or view source"),
-    About("About IRL", IrlIcon.Settings),
+    About("About IRL", IrlIcon.Settings, "Version, updates and developer contact"),
     Creator("Testing", IrlIcon.Settings, "Inspect glass, Forge, Rio, audio and widgets"),
     EssentialUse("Essential use", IrlIcon.Task),
     MutedApps("Muted apps", IrlIcon.Notification),
@@ -109,7 +118,6 @@ internal fun SettingsScreen(
     state: IrlUiState,
     onAction: (IrlAction) -> Unit,
     creatorSettings: (@Composable () -> Unit)?,
-    onTutorial: (() -> Unit)?,
     onBack: () -> Unit,
     initialPanel: SettingsPanel? = null,
 ) {
@@ -128,6 +136,9 @@ internal fun SettingsScreen(
     var updateProgress by remember { mutableFloatStateOf(0f) }
     var pendingApkPath by rememberSaveable { mutableStateOf<String?>(null) }
     var contactMessage by rememberSaveable { mutableStateOf<String?>(null) }
+    var showAwareness by rememberSaveable { mutableStateOf(false) }
+    var showRadar by rememberSaveable { mutableStateOf(false) }
+    var showComparisons by rememberSaveable { mutableStateOf(false) }
     var showCosmetics by rememberSaveable { mutableStateOf(false) }
     var showRioStyle by rememberSaveable { mutableStateOf(false) }
     var previewRioId by rememberSaveable(settings.selectedRioCosmetic) { mutableStateOf(settings.selectedRioCosmetic) }
@@ -192,39 +203,46 @@ internal fun SettingsScreen(
                 Screen(
                     pageScroll,
                     header = {
-                        SettingsHeader(current?.title ?: "Settings") {
+                        SettingsHeader(current?.title ?: "Settings", root = current == null) {
                             if (current == null) onBack() else panel = current.parent()
                         }
                     },
                 ) {
                     if (current == null) {
-                        item {
-                            GlassCard(spacing = 0.dp) {
-                                listOf(
-                                    SettingsPanel.Monitoring, SettingsPanel.Notifications, SettingsPanel.Home,
-                                    SettingsPanel.Appearance, SettingsPanel.PhoneGate, SettingsPanel.Reels,
-                                    SettingsPanel.Ranks,
-                                )
-                                    .forEachIndexed { index, destination ->
-                                        AnimatedListEntry(index) {
-                                            SettingLink(destination.title, destination.summary, destination.icon) { panel = destination }
-                                        }
-                                    }
+                        item(key = "daily_controls") {
+                            val gateStatus = when {
+                                !settings.phoneGateEnabled -> "Off"
+                                !permissions.accessibilityGranted -> "Setup needed"
+                                else -> "On"
                             }
+                            val reelsStatus = when {
+                                !settings.reelsCounterEnabled -> "Off"
+                                !permissions.accessibilityGranted -> "Setup needed"
+                                settings.reelsAppPackages.isEmpty() -> "No apps selected"
+                                settings.reelsDailyLimit <= 0 -> "${state.todayReels} today"
+                                else -> "${state.todayReels} / ${settings.reelsDailyLimit + state.todayReelsBonus.coerceAtLeast(0)}"
+                            }
+                            val goal = formatUsage(settings.goalMinutes * 60_000L)
+                            RootSettingsGroup(
+                                SettingsPanel.Monitoring to "$goal goal",
+                                SettingsPanel.PhoneGate to gateStatus,
+                                SettingsPanel.Reels to reelsStatus,
+                            ) { panel = it }
                         }
-                        item {
-                            SectionLabel("Support")
+                        item(key = "preferences") {
+                            RootSettingsGroup(
+                                SettingsPanel.Notifications to null,
+                                SettingsPanel.Home to null,
+                                SettingsPanel.Appearance to null,
+                                SettingsPanel.Ranks to null,
+                            ) { panel = it }
                         }
+                        item { SectionLabel("Support") }
                         item {
                             GlassCard(spacing = 0.dp) {
-                                if (onTutorial != null) {
-                                    SettingLink("Replay tutorial", "A quick tour of IRL", IrlIcon.Time, onClick = onTutorial)
-                                }
-                                listOf(SettingsPanel.Android, SettingsPanel.Privacy, SettingsPanel.Contact, SettingsPanel.About)
-                                    .forEachIndexed { index, destination ->
-                                        AnimatedListEntry(index + 7) {
-                                            SettingLink(destination.title, destination.summary, destination.icon) { panel = destination }
-                                        }
+                                listOf(SettingsPanel.Android, SettingsPanel.Privacy, SettingsPanel.About)
+                                    .forEach { destination ->
+                                        SettingLink(destination.title, destination.summary, destination.icon) { panel = destination }
                                     }
                             }
                         }
@@ -251,67 +269,106 @@ internal fun SettingsScreen(
                                 "What you are working for",
                                 settings.primaryGoal.ifBlank { "Set your main focus (e.g. Exam, Project)" },
                             ) { editingPrimaryGoal = true }
-                            ToggleRow(
-                                "Overall awareness",
-                                "Daily card updates every five active minutes.",
-                                settings.overallAwarenessEnabled,
-                            ) { onAction(IrlAction.Toggle(UiToggle.OverallAwareness, it)) }
-                            ToggleRow(
-                                "Individual app awareness",
-                                "Show time in the current app after five active minutes.",
-                                settings.appAwarenessEnabled,
-                            ) { onAction(IrlAction.Toggle(UiToggle.AppAwareness, it)) }
-                            ToggleRow("Scrolling loops", "Flag repeated visits on the app awareness card.", settings.loopAwareness) {
-                                onAction(IrlAction.SetLoopAwareness(it))
-                            }
-                            SettingsDivider()
-                            SectionLabel("Behavior radar")
-                            ToggleRow(
-                                "App hopping",
-                                "Quietly notice rapid switching between social apps.",
-                                settings.radarHoppingEnabled,
-                            ) { onAction(IrlAction.Toggle(UiToggle.RadarHopping, it)) }
-                            ToggleRow(
-                                "Empty pickups",
-                                "Flag repeated brief unlocks where no app stays open.",
-                                settings.radarEmptyPickupEnabled,
-                            ) { onAction(IrlAction.Toggle(UiToggle.RadarEmptyPickup, it)) }
-                            ToggleRow(
-                                "Scroll bouts",
-                                "Count unbroken social sessions of five minutes or more.",
-                                settings.radarScrollBoutEnabled,
-                            ) { onAction(IrlAction.Toggle(UiToggle.RadarScrollBout, it)) }
-                            val hasBedtimeWindow = settings.bedtimeStartMinutes != null &&
-                                settings.bedtimeEndMinutes != null &&
-                                settings.bedtimeStartMinutes != settings.bedtimeEndMinutes
-                            ToggleRow(
-                                "Bedtime nudge",
-                                if (hasBedtimeWindow) "Notice active use inside your saved sleep hours."
-                                else "Set bedtime hours below before turning this on.",
-                                settings.radarBedtimeEnabled,
-                            ) { enabled ->
-                                if (enabled && !hasBedtimeWindow) editingBedtime = true
-                                else onAction(IrlAction.Toggle(UiToggle.RadarBedtime, enabled))
-                            }
-                            SettingLink(
-                                "Bedtime hours",
-                                formatBedtimeWindow(settings.bedtimeStartMinutes, settings.bedtimeEndMinutes),
-                            ) { editingBedtime = true }
-                            SettingsDivider()
-                            ToggleRow("Show weekly comparisons", null, settings.comparisonsEnabled) {
-                                onAction(IrlAction.Toggle(UiToggle.Comparisons, it))
-                            }
                             SettingsDivider()
                             SettingLink(
-                                "Essential-use exclusions",
-                                when (val count = settings.excludedPackages.size) {
-                                    0 -> "Choose apps to leave out of your goal"
-                                    1 -> "1 app excluded"
-                                    else -> "$count apps excluded"
-                                },
+                                "Awareness",
+                                "Daily card, app awareness and scrolling loops",
+                                expanded = showAwareness,
+                            ) { showAwareness = !showAwareness }
+                            AnimatedVisibility(
+                                visible = showAwareness,
+                                enter = if (motion) fadeIn(tween(150)) + expandVertically(tween(180)) else EnterTransition.None,
+                                exit = if (motion) fadeOut(tween(100)) + shrinkVertically(tween(150)) else ExitTransition.None,
                             ) {
-                                onAction(IrlAction.LoadEligibleApps)
-                                panel = SettingsPanel.EssentialUse
+                                Column {
+                                    ToggleRow(
+                                        "Overall awareness",
+                                        "Daily card updates every five active minutes.",
+                                        settings.overallAwarenessEnabled,
+                                    ) { onAction(IrlAction.Toggle(UiToggle.OverallAwareness, it)) }
+                                    ToggleRow(
+                                        "Individual app awareness",
+                                        "Show time in the current app after five active minutes.",
+                                        settings.appAwarenessEnabled,
+                                    ) { onAction(IrlAction.Toggle(UiToggle.AppAwareness, it)) }
+                                    ToggleRow("Scrolling loops", "Flag repeated visits on the app awareness card.", settings.loopAwareness) {
+                                        onAction(IrlAction.SetLoopAwareness(it))
+                                    }
+                                }
+                            }
+                            SettingsDivider()
+                            SettingLink(
+                                "Behavior radar",
+                                "App hopping, pickups, scroll bouts and bedtime",
+                                expanded = showRadar,
+                            ) { showRadar = !showRadar }
+                            AnimatedVisibility(
+                                visible = showRadar,
+                                enter = if (motion) fadeIn(tween(150)) + expandVertically(tween(180)) else EnterTransition.None,
+                                exit = if (motion) fadeOut(tween(100)) + shrinkVertically(tween(150)) else ExitTransition.None,
+                            ) {
+                                Column {
+                                    ToggleRow(
+                                        "App hopping",
+                                        "Quietly notice rapid switching between social apps.",
+                                        settings.radarHoppingEnabled,
+                                    ) { onAction(IrlAction.Toggle(UiToggle.RadarHopping, it)) }
+                                    ToggleRow(
+                                        "Empty pickups",
+                                        "Flag repeated brief unlocks where no app stays open.",
+                                        settings.radarEmptyPickupEnabled,
+                                    ) { onAction(IrlAction.Toggle(UiToggle.RadarEmptyPickup, it)) }
+                                    ToggleRow(
+                                        "Scroll bouts",
+                                        "Count unbroken social sessions of five minutes or more.",
+                                        settings.radarScrollBoutEnabled,
+                                    ) { onAction(IrlAction.Toggle(UiToggle.RadarScrollBout, it)) }
+                                    val hasBedtimeWindow = settings.bedtimeStartMinutes != null &&
+                                        settings.bedtimeEndMinutes != null &&
+                                        settings.bedtimeStartMinutes != settings.bedtimeEndMinutes
+                                    ToggleRow(
+                                        "Bedtime nudge",
+                                        if (hasBedtimeWindow) "Notice active use inside your saved sleep hours."
+                                        else "Set bedtime hours below before turning this on.",
+                                        settings.radarBedtimeEnabled,
+                                    ) { enabled ->
+                                        if (enabled && !hasBedtimeWindow) editingBedtime = true
+                                        else onAction(IrlAction.Toggle(UiToggle.RadarBedtime, enabled))
+                                    }
+                                    SettingLink(
+                                        "Bedtime hours",
+                                        formatBedtimeWindow(settings.bedtimeStartMinutes, settings.bedtimeEndMinutes),
+                                    ) { editingBedtime = true }
+                                }
+                            }
+                            SettingsDivider()
+                            SettingLink(
+                                "Comparisons and exclusions",
+                                "Weekly comparisons and essential-use apps",
+                                expanded = showComparisons,
+                            ) { showComparisons = !showComparisons }
+                            AnimatedVisibility(
+                                visible = showComparisons,
+                                enter = if (motion) fadeIn(tween(150)) + expandVertically(tween(180)) else EnterTransition.None,
+                                exit = if (motion) fadeOut(tween(100)) + shrinkVertically(tween(150)) else ExitTransition.None,
+                            ) {
+                                Column {
+                                    ToggleRow("Show weekly comparisons", null, settings.comparisonsEnabled) {
+                                        onAction(IrlAction.Toggle(UiToggle.Comparisons, it))
+                                    }
+                                    SettingsDivider()
+                                    SettingLink(
+                                        "Essential-use exclusions",
+                                        when (val count = settings.excludedPackages.size) {
+                                            0 -> "Choose apps to leave out of your goal"
+                                            1 -> "1 app excluded"
+                                            else -> "$count apps excluded"
+                                        },
+                                    ) {
+                                        onAction(IrlAction.LoadEligibleApps)
+                                        panel = SettingsPanel.EssentialUse
+                                    }
+                                }
                             }
                         }
                     }
@@ -437,8 +494,20 @@ internal fun SettingsScreen(
                                     exit = if (motion) fadeOut(tween(100)) + shrinkVertically(tween(150)) else ExitTransition.None,
                                 ) {
                                     Column {
-                                        for (option in cosmetics) ToggleRow(option.label, null, option.checked) {
-                                            onAction(IrlAction.Toggle(option.toggle, it))
+                                        for (option in cosmetics) {
+                                            val hasPreview = option.toggle == UiToggle.GlassTheme ||
+                                                option.toggle == UiToggle.AlternateIcon ||
+                                                option.toggle == UiToggle.DuskIcon
+                                            ToggleRow(
+                                                option.label,
+                                                null,
+                                                option.checked,
+                                                leading = if (hasPreview) {
+                                                    { CosmeticPreview(option.toggle) }
+                                                } else null,
+                                            ) {
+                                                onAction(IrlAction.Toggle(option.toggle, it))
+                                            }
                                         }
                                     }
                                 }
@@ -498,9 +567,9 @@ internal fun SettingsScreen(
                                 SectionLabel("How it works")
                                 Text(
                                     "Unlock your phone and a full-screen question asks why you opened it.\n" +
-                                        "Pick Calling (5 min), Messages (3 min), Urgent (10 min), Entertainment (2 min) or write your own reason (5 min).\n" +
+                                        "Tap Calling (5 min), Messages (3 min), Urgent (10 min) or Entertainment (2 min) to start immediately. Choose Something else to type your own reason (5 min).\n" +
                                         "A translucent pill counts down over any app. If you lock the phone the pill hides, the timer keeps running, and the pill returns when you unlock.\n" +
-                                        "When time is up, IRL asks whether the task is done. Yes reminds you to close or keep going; No adds 5 minutes.",
+                                        "When time is up, Yes turns the screen off or returns you to Home if locking is unavailable. No adds 5 minutes.",
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = irlColors.secondaryText,
                                 )
@@ -602,68 +671,105 @@ internal fun SettingsScreen(
                             SettingLink("Delete all local data", "Clear history, rewards and preferences.") { deleting = true }
                         }
                     }
-                    if (current == SettingsPanel.About) item(key = "about") {
-                        val context = LocalContext.current
-                        val scope = rememberCoroutineScope()
-                        GlassCard {
-                            Text("irl. · In Real Life", style = MaterialTheme.typography.titleMedium)
-                            Text("More life. Less scrolling.", style = MaterialTheme.typography.bodyMedium, color = irlColors.secondaryText)
-                            if (state.appVersion.isNotBlank()) {
-                                Text("Version ${state.appVersion}", style = MaterialTheme.typography.bodySmall, color = irlColors.secondaryText)
-                            }
-                            FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                IrlButton(
-                                    if (checkingUpdate) "Downloading..." else "Check for updates",
-                                    {
-                                        if (checkingUpdate) return@IrlButton
-                                        checkingUpdate = true
-                                        updateProgress = 0f
-                                        pendingApkPath = null
-                                        updateMessage = "Checking GitHub releases..."
-                                        scope.launch {
-                                            when (val outcome = AppUpdater.checkAndDownloadLatest(context) { p -> updateProgress = p }) {
-                                                is UpdateCheckOutcome.UpToDate -> {
-                                                    updateMessage = "You are up to date (v${outcome.version})."
-                                                }
-                                                is UpdateCheckOutcome.ReadyToInstall -> {
-                                                    pendingApkPath = outcome.apkFile.absolutePath
-                                                    updateMessage = when (val launched = AppUpdater.launchInstaller(context, outcome.apkFile)) {
-                                                        InstallLaunchResult.Launched -> "Downloaded v${outcome.version}. Confirm install on your phone."
-                                                        InstallLaunchResult.NeedsUnknownSourcePermission -> "Allow IRL to install apps in Settings, then tap Install update."
-                                                        is InstallLaunchResult.Failed -> launched.message
+                    if (current == SettingsPanel.About) {
+                        item(key = "about") {
+                            val context = LocalContext.current
+                            val scope = rememberCoroutineScope()
+                            GlassCard {
+                                Text("irl. · In Real Life", style = MaterialTheme.typography.titleMedium)
+                                Text("More life. Less scrolling.", style = MaterialTheme.typography.bodyMedium, color = irlColors.secondaryText)
+                                if (state.appVersion.isNotBlank()) {
+                                    Text("Version ${state.appVersion}", style = MaterialTheme.typography.bodySmall, color = irlColors.secondaryText)
+                                }
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    IrlButton(
+                                        if (checkingUpdate) "Downloading..." else "Check for updates",
+                                        {
+                                            if (checkingUpdate) return@IrlButton
+                                            checkingUpdate = true
+                                            updateProgress = 0f
+                                            pendingApkPath = null
+                                            updateMessage = "Checking GitHub releases..."
+                                            scope.launch {
+                                                when (val outcome = AppUpdater.checkAndDownloadLatest(context) { p -> updateProgress = p }) {
+                                                    is UpdateCheckOutcome.UpToDate -> {
+                                                        updateMessage = "You are up to date (v${outcome.version})."
+                                                    }
+                                                    is UpdateCheckOutcome.ReadyToInstall -> {
+                                                        pendingApkPath = outcome.apkFile.absolutePath
+                                                        updateMessage = when (val launched = AppUpdater.launchInstaller(context, outcome.apkFile)) {
+                                                            InstallLaunchResult.Launched -> "Downloaded v${outcome.version}. Confirm install on your phone."
+                                                            InstallLaunchResult.NeedsUnknownSourcePermission -> "Allow IRL to install apps in Settings, then tap Install update."
+                                                            is InstallLaunchResult.Failed -> launched.message
+                                                        }
+                                                    }
+                                                    is UpdateCheckOutcome.Error -> {
+                                                        updateMessage = outcome.message
                                                     }
                                                 }
-                                                is UpdateCheckOutcome.Error -> {
-                                                    updateMessage = outcome.message
-                                                }
+                                                checkingUpdate = false
                                             }
-                                            checkingUpdate = false
-                                        }
-                                    },
-                                    filled = true,
-                                    enabled = !checkingUpdate,
+                                        },
+                                        filled = true,
+                                        enabled = !checkingUpdate,
+                                    )
+                                    val readyApk = pendingApkPath?.let(::File)?.takeIf { it.isFile }
+                                    if (readyApk != null && !checkingUpdate) {
+                                        IrlButton("Install update", {
+                                            updateMessage = when (val launched = AppUpdater.launchInstaller(context, readyApk)) {
+                                                InstallLaunchResult.Launched -> "Opening Android installer..."
+                                                InstallLaunchResult.NeedsUnknownSourcePermission -> "Allow IRL to install apps in Settings, then tap Install update again."
+                                                is InstallLaunchResult.Failed -> launched.message
+                                            }
+                                        })
+                                    }
+                                }
+                                if (checkingUpdate && updateProgress > 0f) {
+                                    LinearProgressIndicator(
+                                        progress = { updateProgress.coerceIn(0f, 1f) },
+                                        modifier = Modifier.fillMaxWidth(),
+                                    )
+                                }
+                                updateMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = irlColors.secondaryText) }
+                            }
+                        }
+                        item(key = "about_developer") {
+                            GlassCard {
+                                SectionLabel("Developer")
+                                Text("Built by ${IrlDeveloperInfo.DEVELOPER_NAME}", style = MaterialTheme.typography.titleLarge)
+                                Text(
+                                    "IRL is open source and 100% offline. No analytics, telemetry, or crash reports leave your phone.",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = irlColors.secondaryText,
                                 )
-                                val readyApk = pendingApkPath?.let(::File)?.takeIf { it.isFile }
-                                if (readyApk != null && !checkingUpdate) {
-                                    IrlButton("Install update", {
-                                        updateMessage = when (val launched = AppUpdater.launchInstaller(context, readyApk)) {
-                                            InstallLaunchResult.Launched -> "Opening Android installer..."
-                                            InstallLaunchResult.NeedsUnknownSourcePermission -> "Allow IRL to install apps in Settings, then tap Install update again."
-                                            is InstallLaunchResult.Failed -> launched.message
-                                        }
-                                    })
+                                SettingLink("Contact developer", IrlDeveloperInfo.DEVELOPER_NAME, IrlIcon.Share) {
+                                    try {
+                                        uriHandler.openUri(IrlDeveloperInfo.DEVELOPER_URL)
+                                    } catch (_: Exception) {
+                                        contactMessage = "Open this link in your browser: ${IrlDeveloperInfo.DEVELOPER_URL}"
+                                    }
+                                }
+                                SettingLink("GitHub repository", IrlDeveloperInfo.REPO_URL, IrlIcon.Share) {
+                                    try {
+                                        uriHandler.openUri(IrlDeveloperInfo.REPO_URL)
+                                    } catch (_: Exception) {
+                                        contactMessage = "Open this link in your browser: ${IrlDeveloperInfo.REPO_URL}"
+                                    }
+                                }
+                                SettingLink("Report a bug or idea", IrlDeveloperInfo.ISSUES_URL, IrlIcon.Notification) {
+                                    try {
+                                        uriHandler.openUri(IrlDeveloperInfo.ISSUES_URL)
+                                    } catch (_: Exception) {
+                                        contactMessage = "Open this link in your browser: ${IrlDeveloperInfo.ISSUES_URL}"
+                                    }
+                                }
+                                contactMessage?.let {
+                                    Text(it, style = MaterialTheme.typography.bodySmall, color = irlColors.accentText)
                                 }
                             }
-                            if (checkingUpdate && updateProgress > 0f) {
-                                LinearProgressIndicator(
-                                    progress = { updateProgress.coerceIn(0f, 1f) },
-                                    modifier = Modifier.fillMaxWidth(),
-                                )
-                            }
-                            updateMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = irlColors.secondaryText) }
                         }
                     }
                     if (current == SettingsPanel.Ranks) {
@@ -713,74 +819,6 @@ internal fun SettingsScreen(
                         }
                         item(key = "faq") { FaqCard() }
                     }
-                    if (current == SettingsPanel.Contact) {
-                        item(key = "contact_dev") {
-                            val context = LocalContext.current
-                            GlassCard {
-                                SectionLabel("Developer")
-                                Text("Built by ${IrlDeveloperInfo.DEVELOPER_NAME}", style = MaterialTheme.typography.titleLarge)
-                                Text(
-                                    "IRL is open source and 100% offline. No analytics, telemetry, or crash reports leave your phone.",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = irlColors.secondaryText,
-                                )
-                                SettingLink("Email developer", IrlDeveloperInfo.DEVELOPER_EMAIL, IrlIcon.Notification) {
-                                    try {
-                                        uriHandler.openUri(IrlDeveloperInfo.EMAIL_URI)
-                                    } catch (_: Exception) {
-                                        contactMessage = "Send feedback to ${IrlDeveloperInfo.DEVELOPER_EMAIL}"
-                                    }
-                                }
-                                SettingLink("GitHub repository", IrlDeveloperInfo.REPO_URL, IrlIcon.Share) {
-                                    try {
-                                        uriHandler.openUri(IrlDeveloperInfo.REPO_URL)
-                                    } catch (_: Exception) {
-                                        contactMessage = "Open this link in your browser: ${IrlDeveloperInfo.REPO_URL}"
-                                    }
-                                }
-                                SettingLink("Report a bug or idea", IrlDeveloperInfo.ISSUES_URL, IrlIcon.Notification) {
-                                    try {
-                                        uriHandler.openUri(IrlDeveloperInfo.ISSUES_URL)
-                                    } catch (_: Exception) {
-                                        contactMessage = "Open this link in your browser: ${IrlDeveloperInfo.ISSUES_URL}"
-                                    }
-                                }
-                                FlowRow(
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                                ) {
-                                    IrlButton("Copy email", {
-                                        context.getSystemService(ClipboardManager::class.java)
-                                            ?.setPrimaryClip(ClipData.newPlainText("IRL Developer Email", IrlDeveloperInfo.DEVELOPER_EMAIL))
-                                        contactMessage = "Copied ${IrlDeveloperInfo.DEVELOPER_EMAIL}"
-                                    })
-                                    IrlButton("Copy GitHub link", {
-                                        context.getSystemService(ClipboardManager::class.java)
-                                            ?.setPrimaryClip(ClipData.newPlainText("IRL GitHub", IrlDeveloperInfo.REPO_URL))
-                                        contactMessage = "Copied repository URL."
-                                    })
-                                    IrlButton("Copy device info", {
-                                        context.getSystemService(ClipboardManager::class.java)
-                                            ?.setPrimaryClip(ClipData.newPlainText("IRL Device Info", IrlDeveloperInfo.deviceSummary(context)))
-                                        contactMessage = "Copied app version & device info."
-                                    })
-                                    IrlButton("Preview error page", {
-                                        context.startActivity(
-                                            IrlErrorActivity.createIntent(
-                                                context = context,
-                                                title = "Sample error preview",
-                                                summary = "This screen appears automatically if IRL hits an unexpected error.",
-                                                details = "Triggered from Settings -> Developer & Contact.",
-                                            ),
-                                        )
-                                    })
-                                }
-                                contactMessage?.let {
-                                    Text(it, style = MaterialTheme.typography.bodySmall, color = irlColors.accentText)
-                                }
-                            }
-                        }
-                    }
                     if (current == SettingsPanel.Creator && creatorSettings != null) {
                         item(key = "settings-extension") { creatorSettings() }
                     }
@@ -815,10 +853,30 @@ internal fun SettingsScreen(
 }
 
 @Composable
-internal fun SettingsHeader(title: String, onBack: () -> Unit) {
+private fun RootSettingsGroup(
+    vararg links: Pair<SettingsPanel, String?>,
+    onOpen: (SettingsPanel) -> Unit,
+) {
+    Column(Modifier.fillMaxWidth().glassSurface(irlColors).padding(horizontal = 16.dp, vertical = 4.dp)) {
+        links.forEachIndexed { index, (destination, status) ->
+            if (index > 0) SettingsDivider()
+            SettingLink(destination.title, null, destination.icon, status = status, compact = true) {
+                onOpen(destination)
+            }
+        }
+    }
+}
+
+@Composable
+internal fun SettingsHeader(title: String, root: Boolean = false, onBack: () -> Unit) {
     HeaderBar {
         HeaderAction(IrlIcon.Back, "Back", onBack)
-        HeaderTitle(title, Modifier.weight(1f))
+        if (root) {
+            Text(title, style = IrlDisplayTitle, color = irlColors.primaryText,
+                modifier = Modifier.weight(1f).semantics { heading() })
+        } else {
+            HeaderTitle(title, Modifier.weight(1f), display = false)
+        }
     }
 }
 
@@ -826,7 +884,7 @@ internal fun SettingsHeader(title: String, onBack: () -> Unit) {
 private fun AppSelectionScreen(panel: SettingsPanel, state: IrlUiState, onAction: (IrlAction) -> Unit, onBack: () -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
     val visible = state.eligibleApps.filter { it.label.contains(query.trim(), ignoreCase = true) }
-    Screen(header = { SettingsHeader(panel.title, onBack) }) {
+    Screen(header = { SettingsHeader(panel.title, onBack = onBack) }) {
         item {
             Text(
                 when (panel) {
@@ -882,7 +940,71 @@ internal fun SettingsDivider() = HorizontalDivider(color = irlColors.rim)
 private data class CosmeticOption(val label: String, val toggle: UiToggle, val checked: Boolean)
 
 @Composable
-internal fun ToggleRow(title: String, subtitle: String?, checked: Boolean, onChange: (Boolean) -> Unit) {
+private fun CosmeticPreview(toggle: UiToggle) {
+    when (toggle) {
+        UiToggle.GlassTheme -> SoftGlassPreview()
+        UiToggle.AlternateIcon -> LauncherIconPreview(
+            R.color.irl_launcher_charcoal,
+            "Alternate app icon preview",
+        )
+        UiToggle.DuskIcon -> LauncherIconPreview(
+            R.color.irl_launcher_dusk,
+            "Dusk app icon preview",
+        )
+        else -> Unit
+    }
+}
+
+@Composable
+private fun SoftGlassPreview() {
+    val colors = softGlassColors(dark = irlColors.background.luminance() < 0.5f)
+    val shape = RoundedCornerShape(12.dp)
+    Box(
+        Modifier.size(42.dp).clip(shape)
+            .background(Brush.verticalGradient(listOf(colors.ambient, colors.background)))
+            .border(
+                0.8.dp,
+                Brush.verticalGradient(listOf(colors.highlight.copy(alpha = 0.7f), colors.rim.copy(alpha = 0.3f))),
+                shape,
+            )
+            .semantics { contentDescription = "Soft Glass preview" },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            Modifier.size(24.dp, 18.dp).clip(RoundedCornerShape(6.dp))
+                .background(Brush.verticalGradient(listOf(colors.heroStart, colors.heroEnd)))
+                .border(0.75.dp, colors.rim, RoundedCornerShape(6.dp)),
+        )
+    }
+}
+
+@Composable
+private fun LauncherIconPreview(backgroundRes: Int, description: String) {
+    val shape = RoundedCornerShape(12.dp)
+    Box(
+        Modifier.size(42.dp).clip(shape)
+            .background(colorResource(backgroundRes))
+            .border(0.8.dp, irlColors.rim.copy(alpha = 0.45f), shape)
+            .semantics { contentDescription = description },
+        contentAlignment = Alignment.Center,
+    ) {
+        Image(
+            painter = painterResource(R.drawable.irl_launcher_inverse),
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop,
+        )
+    }
+}
+
+@Composable
+internal fun ToggleRow(
+    title: String,
+    subtitle: String?,
+    checked: Boolean,
+    leading: (@Composable () -> Unit)? = null,
+    onChange: (Boolean) -> Unit,
+) {
     val sounds = LocalIrlSounds.current
     val view = LocalView.current
     val haptics = LocalHapticsEnabled.current
@@ -896,6 +1018,7 @@ internal fun ToggleRow(title: String, subtitle: String?, checked: Boolean, onCha
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
+        if (leading != null) leading()
         RowLabel(title, subtitle, Modifier.weight(1f))
         Switch(checked = checked, onCheckedChange = null)
     }
@@ -907,6 +1030,8 @@ internal fun SettingLink(
     subtitle: String?,
     icon: IrlIcon? = null,
     expanded: Boolean? = null,
+    status: String? = null,
+    compact: Boolean = false,
     onClick: () -> Unit,
 ) {
     val trailing = when (expanded) {
@@ -930,13 +1055,21 @@ internal fun SettingLink(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        if (icon != null) {
+        if (icon != null && compact) {
+            IrlGlyph(icon, irlColors.accentText, Modifier.size(20.dp))
+        } else if (icon != null) {
             Box(Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).background(irlColors.mutedFill),
                 contentAlignment = Alignment.Center) {
                 IrlGlyph(icon, irlColors.accentText, Modifier.size(19.dp))
             }
         }
-        RowLabel(title, subtitle, Modifier.weight(1f))
+        val stackStatus = status != null && (LocalDensity.current.fontScale > 1.1f ||
+            LocalWindowInfo.current.containerSize.width < with(LocalDensity.current) { 380.dp.roundToPx() } ||
+            status.length > 11)
+        RowLabel(title, if (stackStatus) status else subtitle, Modifier.weight(1f))
+        if (status != null && !stackStatus) {
+            Text(status, style = MaterialTheme.typography.labelLarge, color = irlColors.secondaryText)
+        }
         IrlGlyph(trailing, irlColors.accentText, Modifier.size(18.dp))
     }
 }
@@ -1047,8 +1180,8 @@ private fun BedtimeWindowDialog(
     onClear: () -> Unit,
 ) {
     val hasExisting = initialStart != null && initialEnd != null && initialStart != initialEnd
-    var startMinutes by rememberSaveable { mutableIntStateOf(initialStart ?: 23 * 60) }
-    var endMinutes by rememberSaveable { mutableIntStateOf(initialEnd ?: 7 * 60) }
+    var startMinutes by rememberSaveable { mutableIntStateOf(initialStart ?: SettingsStore.DEFAULT_BEDTIME_START_MINUTES) }
+    var endMinutes by rememberSaveable { mutableIntStateOf(initialEnd ?: SettingsStore.DEFAULT_BEDTIME_END_MINUTES) }
     val formatter = remember { DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT) }
     val startLabel = LocalTime.of(startMinutes / 60, startMinutes % 60).format(formatter)
     val endLabel = LocalTime.of(endMinutes / 60, endMinutes % 60).format(formatter)
@@ -1062,7 +1195,7 @@ private fun BedtimeWindowDialog(
         val commonWindows = remember {
             listOf(
                 Pair(22 * 60 + 30, 6 * 60 + 30),
-                Pair(23 * 60, 7 * 60),
+                Pair(SettingsStore.DEFAULT_BEDTIME_START_MINUTES, SettingsStore.DEFAULT_BEDTIME_END_MINUTES),
                 Pair(0, 8 * 60),
             )
         }

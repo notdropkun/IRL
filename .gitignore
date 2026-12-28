@@ -14,7 +14,10 @@
 *.pfx
 *.dpapi
 *.env
+.env.*
 *.idsig
+__pycache__/
+*.pyc
 
 # Local tool workspaces and generated graphs
 /.scratch/
@@ -22,12 +25,11 @@
 /tools/mascot/audio-inbox/*.wav
 /tools/mascot/processed/
 
-# Heavy local artifacts and compiled APKs (keep only the latest signed release APK in repo)
+# Heavy local artifacts and compiled APKs (publish APKs through GitHub Releases)
 /artifacts/historical/
 /artifacts/verification/
-/releases/*.apk
-/releases/**/*.apk
-!/releases/IRL-1.0.1.apk
+*.apk
+*.aab
 
 # OS metadata
 Thumbs.db

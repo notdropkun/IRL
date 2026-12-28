@@ -56,6 +56,7 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.irl.app.data.DailyXpSummary
 import com.irl.app.data.IrlSpace
 import kotlinx.coroutines.delay
@@ -110,7 +111,10 @@ internal fun HomeScreen(
     }) {
         item {
             val todayFormatter = remember { DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL) }
-            PageTitle("Today", state.today.format(todayFormatter)) {
+            PageTitle(
+                "Today", state.today.format(todayFormatter),
+                titleStyle = IrlDisplayTitle.copy(fontSize = 38.sp, lineHeight = 42.sp),
+            ) {
                 SpaceStatusBadge(settings.activeSpace, onOpenSpaces)
             }
         }

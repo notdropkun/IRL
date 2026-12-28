@@ -23,7 +23,13 @@ import kotlinx.coroutines.withContext
 
 private val Context.irlPreferences by preferencesDataStore(
     name = "irl_preferences",
-    produceMigrations = { listOf(SettingsStore.awarenessMigration, SettingsStore.allFeaturesOnV1Migration) },
+    produceMigrations = {
+        listOf(
+            SettingsStore.awarenessMigration,
+            SettingsStore.allFeaturesOnV1Migration,
+            SettingsStore.polishDefaultsV1Migration,
+        )
+    },
 )
 
 class IrlRepository internal constructor(

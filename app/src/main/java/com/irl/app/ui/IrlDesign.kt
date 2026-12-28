@@ -149,6 +149,19 @@ private val Dark = IrlColors(
     heroProgress = LunarSilver,
 )
 
+internal fun softGlassColors(dark: Boolean): IrlColors = if (dark) {
+    Dark.copy(
+        background = Color(0xFF172722), ambient = Color(0xFF3A5041), glass = Color(0xE8263E35),
+        rim = Color(0xFF47695A), highlight = Color(0xFF63887A), mutedFill = Color(0xFF30483E),
+        heroStart = Color(0xFF31574C), heroEnd = Color(0xFF23342E),
+    )
+} else {
+    Light.copy(
+        ambient = Color(0xFFEAF5E9), glass = Color(0xEFEDFAF0),
+        heroStart = Color(0xFFECF6EB), heroEnd = Color(0xFFCCE9DE),
+    )
+}
+
 @OptIn(ExperimentalTextApi::class)
 private val Inter = FontFamily(
     Font(R.font.irl_inter, weight = FontWeight.Normal, variationSettings = FontVariation.Settings(FontVariation.weight(400))),
@@ -167,6 +180,21 @@ internal val ManropeFont = FontFamily(
     Font(R.font.irl_manrope, weight = FontWeight.Normal, variationSettings = FontVariation.Settings(FontVariation.weight(400))),
     Font(R.font.irl_manrope, weight = FontWeight.Medium, variationSettings = FontVariation.Settings(FontVariation.weight(500))),
     Font(R.font.irl_manrope, weight = FontWeight.SemiBold, variationSettings = FontVariation.Settings(FontVariation.weight(600))),
+)
+
+@OptIn(ExperimentalTextApi::class)
+internal val IrlDisplayTitle = TextStyle(
+    fontFamily = FontFamily(
+        Font(
+            R.font.irl_bricolage_grotesque,
+            weight = FontWeight.ExtraBold,
+            variationSettings = FontVariation.Settings(FontVariation.weight(800), FontVariation.opticalSizing(30.sp)),
+        ),
+    ),
+    fontWeight = FontWeight.ExtraBold,
+    fontSize = 30.sp,
+    lineHeight = 34.sp,
+    letterSpacing = 0.sp,
 )
 
 private val IrlTypography = Typography(
@@ -199,14 +227,7 @@ internal fun IrlTheme(settings: UiSettings, content: @Composable () -> Unit) {
             heroStart = Color(0xFFF1EDF9), heroEnd = Color(0xFFDEDCEB),
         )
     } else if (settings.cosmeticThemeEnabled) {
-        if (dark) base.copy(
-            background = Color(0xFF172722), ambient = Color(0xFF3A5041), glass = Color(0xE8263E35),
-            rim = Color(0xFF47695A), highlight = Color(0xFF63887A), mutedFill = Color(0xFF30483E),
-            heroStart = Color(0xFF31574C), heroEnd = Color(0xFF23342E),
-        ) else base.copy(
-            ambient = Color(0xFFEAF5E9), glass = Color(0xEFEDFAF0),
-            heroStart = Color(0xFFECF6EB), heroEnd = Color(0xFFCCE9DE),
-        )
+        softGlassColors(dark)
     } else base
     val colors = if (settings.irisEnabled) {
         val accent = if (dark) Color(0xFFD6C4FB) else Color(0xFF584179)
@@ -366,7 +387,12 @@ internal fun CircleButton(icon: IrlIcon, description: String, onClick: () -> Uni
 }
 
 @Composable
-internal fun PageTitle(title: String, description: String? = null, action: @Composable RowScope.() -> Unit = {}) {
+internal fun PageTitle(
+    title: String,
+    description: String? = null,
+    titleStyle: TextStyle = MaterialTheme.typography.headlineLarge,
+    action: @Composable RowScope.() -> Unit = {},
+) {
     Row(
         Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -374,7 +400,7 @@ internal fun PageTitle(title: String, description: String? = null, action: @Comp
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
             Text(
-                title, color = irlColors.primaryText, style = MaterialTheme.typography.headlineLarge,
+                title, color = irlColors.primaryText, style = titleStyle,
                 modifier = Modifier.semantics { heading() },
             )
             if (description != null) Text(description, color = irlColors.secondaryText, style = MaterialTheme.typography.bodyMedium)
@@ -383,7 +409,7 @@ internal fun PageTitle(title: String, description: String? = null, action: @Comp
     }
 }
 
-internal enum class IrlIcon { Home, Task, Space, Reward, Settings, Plus, Back, Usage, Notification, Battery, Time, Arrow, Check, Close, Spark, Expand, Collapse, Share }
+internal enum class IrlIcon { Home, Task, Space, Reward, Settings, Plus, Back, Usage, Notification, Battery, Time, Arrow, Check, Close, Spark, Expand, Collapse, Share, Call, Message, Bolt, Play, Edit }
 
 @Composable
 internal fun IrlGlyph(icon: IrlIcon, color: Color, modifier: Modifier = Modifier) {
@@ -406,6 +432,22 @@ internal fun IrlGlyph(icon: IrlIcon, color: Color, modifier: Modifier = Modifier
             drawPath(path, color, style = outline)
         }
         when (icon) {
+            IrlIcon.Call -> chain(5f, 3f, 9f, 3f, 11f, 8f, 8f, 10f, 10f, 13f, 14f, 16f,
+                16f, 13f, 21f, 15f, 21f, 20f, 18f, 21f, 12f, 19f, 6f, 13f, 3f, 6f, closed = true)
+            IrlIcon.Message -> {
+                chain(4f, 4f, 20f, 4f, 20f, 17f, 10f, 17f, 4f, 21f, closed = true)
+                segment(8f, 9f, 16f, 9f)
+                segment(8f, 13f, 12f, 13f)
+            }
+            IrlIcon.Bolt -> chain(14f, 2f, 4f, 14f, 11f, 14f, 10f, 22f, 20f, 10f, 13f, 10f, closed = true)
+            IrlIcon.Play -> {
+                drawRoundRect(color, point(4f, 3f), Size(unit * 16, unit * 18), CornerRadius(unit * 4), style = outline)
+                chain(10f, 8f, 16f, 12f, 10f, 16f, closed = true)
+            }
+            IrlIcon.Edit -> {
+                chain(5f, 15f, 17f, 3f, 21f, 7f, 9f, 19f, 3f, 21f, closed = true)
+                segment(14f, 6f, 18f, 10f)
+            }
             IrlIcon.Home -> chain(3f, 10.5f, 12f, 3.2f, 21f, 10.5f, 20f, 20f, 15f, 20f, 15f, 15f, 9f, 15f, 9f, 20f, 4f, 20f, closed = true)
             IrlIcon.Task -> {
                 drawRoundRect(color, point(4f, 4f), Size(unit * 16, unit * 16), CornerRadius(unit * 4), style = outline)

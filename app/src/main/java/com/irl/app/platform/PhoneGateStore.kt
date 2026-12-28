@@ -4,7 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 
 /**
- * Local storage for the active Phone Gate session. The accessibility service, the gate activity
+ * Local storage for the active Phone Gate session. The accessibility service, the gate overlay
  * and the main app all read the same tiny preference file, so sessions survive process death.
  */
 internal class PhoneGateStore(context: Context) {

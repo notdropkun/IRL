@@ -46,7 +46,7 @@ class WidgetAndroidTest {
         }
     }
 
-    @Test fun androidOffersThreeHomeScreenWidgetsAndKeepsLegacyTaskRendering() {
+    @Test fun androidOffersCurrentHomeScreenWidgetsAndKeepsLegacyTaskRendering() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = instrumentation.targetContext
         val registered = AppWidgetManager.getInstance(context).installedProviders
@@ -56,6 +56,8 @@ class WidgetAndroidTest {
             setOf(
                 DailyWidgetProvider::class.java.name,
                 TaskWidgetProvider::class.java.name,
+                HeatmapWidgetProvider::class.java.name,
+                BentoWidgetProvider::class.java.name,
             ),
             registered,
         )

@@ -66,7 +66,7 @@ internal data class IslandSnapshot(
 internal class LiquidGlassDrawable(
     private val cornerRadiusPx: Float,
     private val blurEnabled: Boolean,
-    private val accentColor: Int = 0xFFD2DCE6.toInt(),
+    accentColor: Int = 0xFFD2DCE6.toInt(),
     private val isCard: Boolean = false,
     private val strokeWidthPx: Float = 2.2f,
 ) : Drawable() {
@@ -84,6 +84,14 @@ internal class LiquidGlassDrawable(
     }
     private var lastW = -1f
     private var lastH = -1f
+
+    var accentColor: Int = accentColor
+        set(value) {
+            if (field == value) return
+            field = value
+            lastW = -1f
+            invalidateSelf()
+        }
 
     var breathPhase: Float = 0f
         set(value) {
@@ -567,12 +575,15 @@ internal class DynamicIslandOverlay(
     private var root: DraggableIslandContainer? = null
     private var params: WindowManager.LayoutParams? = null
     private var compactGateText: TextView? = null
-    private var compactGateDot: ProgressDotView? = null
+    private var gateDot: ProgressDotView? = null
     private var compactReelsText: TextView? = null
     private var compactReelsDot: ProgressDotView? = null
     private var compactMascot: IslandMascotView? = null
     private var expandedMascot: IslandMascotView? = null
     private var expandedCountdown: TextView? = null
+    private var expandedGateFill: View? = null
+    private var expandedSummary: TextView? = null
+    private var expandedLock: TextView? = null
     private val displayTypeface: Typeface by lazy {
         ResourcesCompat.getFont(context, R.font.irl_space_grotesk) ?: Typeface.DEFAULT
     }
@@ -582,7 +593,6 @@ internal class DynamicIslandOverlay(
     private var snapAnimator: ValueAnimator? = null
     private var breathAnimator: ValueAnimator? = null
     private var pillDrawable: LiquidGlassDrawable? = null
-    private var lastAnimatedReelsCount = -1
     private var collapseRunnable: Runnable? = null
 
     private var dragStartRawX = 0f
@@ -596,6 +606,7 @@ internal class DynamicIslandOverlay(
     private var lastSnapshot: IslandSnapshot = IslandSnapshot()
 
     fun update(snapshot: IslandSnapshot) {
+        val previous = lastSnapshot
         lastSnapshot = snapshot
         if (!snapshot.hasContent) {
             detach()
@@ -611,22 +622,24 @@ internal class DynamicIslandOverlay(
             snapshot.gate?.let { append("G:${it.id}:${it.phase}:${it.endsAt}:${it.extraMinutes}") }
             append('|')
             snapshot.reelsApp?.let {
-                append("R:${it.packageName}:${snapshot.reelsState?.count}:${snapshot.reelsLimit}:${snapshot.todayReelsDegraded}")
+                append("R:${it.packageName}:${snapshot.reelsLimit}")
             }
-            append("|${snapshot.activeGoal}")
+            append("|${snapshot.activeGoal}|${snapshot.reducedMotion}")
+            append("|${context.resources.configuration.screenWidthDp}:${context.resources.configuration.fontScale}")
         }
 
         val currentRoot = root
         if (nextKey == structureKey && currentRoot?.isAttachedToWindow == true) {
-            updateLiveValues(snapshot)
+            updateLiveValues(snapshot, previous.reelsState)
             return
         }
-        structureKey = nextKey
         if (currentRoot == null || !currentRoot.isAttachedToWindow) {
             buildAndAttach(snapshot, showExpanded)
         } else {
             morphInPlace(currentRoot, snapshot, showExpanded)
         }
+        // buildAndAttach detaches the previous window and clears the old key.
+        structureKey = nextKey
         if (showExpanded && !forceExpanded) scheduleAutoCollapse() else cancelAutoCollapse()
     }
 
@@ -637,22 +650,29 @@ internal class DynamicIslandOverlay(
         breathAnimator?.cancel()
         breathAnimator = null
         pillDrawable = null
-        lastAnimatedReelsCount = -1
         val view = root
         root = null
         params = null
-        compactGateText = null
-        compactGateDot = null
-        compactReelsText = null
-        compactReelsDot = null
-        compactMascot = null
-        expandedMascot = null
-        expandedCountdown = null
+        clearContentReferences()
         structureKey = ""
         expanded = false
         if (view != null) {
             runCatching { windowManager.removeViewImmediate(view) }
         }
+    }
+
+    private fun clearContentReferences() {
+        compactReelsText?.animate()?.cancel()
+        compactGateText = null
+        gateDot = null
+        compactReelsText = null
+        compactReelsDot = null
+        compactMascot = null
+        expandedMascot = null
+        expandedCountdown = null
+        expandedGateFill = null
+        expandedSummary = null
+        expandedLock = null
     }
 
     private fun buildAndAttach(snapshot: IslandSnapshot, showExpanded: Boolean) {
@@ -784,13 +804,7 @@ internal class DynamicIslandOverlay(
 
     private fun populateContent(container: LinearLayout, snapshot: IslandSnapshot, showExpanded: Boolean) {
         container.removeAllViews()
-        compactGateText = null
-        compactGateDot = null
-        compactReelsText = null
-        compactReelsDot = null
-        compactMascot = null
-        expandedMascot = null
-        expandedCountdown = null
+        clearContentReferences()
 
         val accent = primaryAccent(snapshot)
         val cornerRadius = if (showExpanded) dp(26).toFloat() else dp(24).toFloat()
@@ -834,17 +848,25 @@ internal class DynamicIslandOverlay(
     }
 
     private fun buildCompact(container: LinearLayout, snapshot: IslandSnapshot) {
+        val config = context.resources.configuration
+        val stack = snapshot.gate != null && snapshot.reelsApp != null &&
+            (config.screenWidthDp < 360 || config.fontScale > 1.2f)
         val row = LinearLayout(context).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
+            orientation = if (stack) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            clipChildren = false
         }
+        val timerRow = if (stack) LinearLayout(context).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            row.addView(this)
+        } else row
         val mascot = IslandMascotView(context, dp(22)).apply {
             reelsCount = snapshot.reelsState?.count ?: snapshot.todayReelsCount
             degraded = snapshot.todayReelsDegraded
             reducedMotion = snapshot.reducedMotion
         }
         compactMascot = mascot
-        row.addView(
+        timerRow.addView(
             mascot,
             LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -860,16 +882,16 @@ internal class DynamicIslandOverlay(
                 accent = gate.topic.accentArgb.toInt()
                 progress = gateFraction(gate, snapshot.gateRemainingMillis)
             }
-            compactGateDot = dot
-            row.addView(dot)
+            gateDot = dot
+            timerRow.addView(dot)
             val text = makeText("", 12.5f, COLOR_PRIMARY, bold = true).apply {
                 letterSpacing = 0.02f
             }
             compactGateText = text
-            row.addView(text, marginStart(6))
+            timerRow.addView(text, marginStart(6))
         }
 
-        if (gate != null && reelsApp != null && reelsState != null) {
+        if (!stack && gate != null && reelsApp != null && reelsState != null) {
             val divider = View(context).apply {
                 setBackgroundColor(0x36FFFFFF)
             }
@@ -883,16 +905,27 @@ internal class DynamicIslandOverlay(
         }
 
         if (reelsApp != null && reelsState != null) {
-            val accent = reelsAccent(reelsState, snapshot.reelsLimit)
-            val dot = ProgressDotView(context, dp(16)).apply {
-                this.accent = accent
-                progress = reelsFraction(reelsState, snapshot.reelsLimit)
+            val counter = LinearLayout(context).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                clipChildren = false
             }
+            val dot = ProgressDotView(context, dp(16))
             compactReelsDot = dot
-            row.addView(dot)
-            val text = makeText("", 12.5f, COLOR_PRIMARY, bold = true)
-            compactReelsText = text
-            row.addView(text, marginStart(6))
+            counter.addView(dot)
+            counter.addView(makeText(reelsApp.shortLabel, 12.5f, COLOR_SECONDARY, bold = true), marginStart(6))
+            val number = makeText("", 16f, COLOR_PRIMARY, bold = true).apply {
+                fontFeatureSettings = "tnum"
+                minWidth = kotlin.math.ceil(paint.measureText("88")).toInt()
+                gravity = Gravity.END
+            }
+            compactReelsText = number
+            counter.addView(number, marginStart(4))
+            snapshot.reelsLimit?.let {
+                counter.addView(makeText("/$it", 12.5f, COLOR_SECONDARY, bold = true), marginStart(1))
+            }
+            row.addView(counter, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+            ).apply { if (stack) topMargin = dp(4) })
         }
         container.addView(row)
     }
@@ -924,6 +957,7 @@ internal class DynamicIslandOverlay(
             }
             headerRow.addView(
                 ProgressDotView(context, dp(18)).apply {
+                    gateDot = this
                     this.accent = accent
                     progress = gateFraction(gate, snapshot.gateRemainingMillis)
                 },
@@ -959,7 +993,7 @@ internal class DynamicIslandOverlay(
                         )
                     }
                     col.addView(
-                        progressBar(gateFraction(gate, snapshot.gateRemainingMillis), accent),
+                        progressBar(accent),
                         LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(4)).apply {
                             topMargin = dp(8)
                         },
@@ -1065,12 +1099,13 @@ internal class DynamicIslandOverlay(
             }
             expandedMascot = mascot
             row.addView(mascot)
-            val mood = mascotMoodLabel(reelsState.count, snapshot.todayReelsDegraded)
             val limit = snapshot.reelsLimit
-            val countText = if (limit != null) "${reelsState.count} / $limit today" else "${reelsState.count} today"
-            val summary = "${reelsApp.label} · $countText · $mood"
+            val summary = makeText("", 13.5f, COLOR_PRIMARY, bold = true, maxWidthDp = 224).apply {
+                maxLines = Int.MAX_VALUE
+            }
+            expandedSummary = summary
             row.addView(
-                makeText(summary, 12.5f, COLOR_PRIMARY, bold = true, maxWidthDp = 178),
+                summary,
                 LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
                     marginStart = dp(8)
                 },
@@ -1098,7 +1133,7 @@ internal class DynamicIslandOverlay(
                     performTick()
                     expanded = false
                     actions.onGateClosePhone()
-                },
+                }.also { expandedLock = it },
                 marginStart(6),
             )
             col.addView(reelsActions, marginTop(9))
@@ -1106,10 +1141,8 @@ internal class DynamicIslandOverlay(
         container.addView(col)
     }
 
-    private fun mascotMoodLabel(count: Int, degraded: Boolean): String =
-        ReelsMood.fromCount(count, degraded).label
-
-    private fun updateLiveValues(snapshot: IslandSnapshot) {
+    private fun updateLiveValues(snapshot: IslandSnapshot, previous: ReelsDailyState? = null) {
+        pillDrawable?.accentColor = primaryAccent(snapshot)
         val currentReelsCount = snapshot.reelsState?.count ?: snapshot.todayReelsCount
         val degraded = snapshot.todayReelsDegraded
         compactMascot?.apply {
@@ -1122,13 +1155,6 @@ internal class DynamicIslandOverlay(
             this.degraded = degraded
             reducedMotion = snapshot.reducedMotion
         }
-        if (lastAnimatedReelsCount in 0 until currentReelsCount && !snapshot.reducedMotion) {
-            root?.animate()?.cancel()
-            root?.scaleX = 1.07f
-            root?.scaleY = 1.07f
-            root?.animate()?.scaleX(1f)?.scaleY(1f)?.setDuration(180)?.setInterpolator(OvershootInterpolator(1.2f))?.start()
-        }
-        lastAnimatedReelsCount = currentReelsCount
         pillDrawable?.rimProgress = when {
             snapshot.gate != null -> gateFraction(snapshot.gate, snapshot.gateRemainingMillis)
             snapshot.reelsState != null && snapshot.reelsLimit != null -> reelsFraction(snapshot.reelsState, snapshot.reelsLimit)
@@ -1137,21 +1163,39 @@ internal class DynamicIslandOverlay(
         snapshot.gate?.let { gate ->
             val timeStr = PhoneGateRules.formatRemaining(snapshot.gateRemainingMillis)
             compactGateText?.text = "${gate.topic.code} $timeStr"
-            compactGateDot?.progress = gateFraction(gate, snapshot.gateRemainingMillis)
-            compactGateDot?.accent = gate.topic.accentArgb.toInt()
+            val fraction = gateFraction(gate, snapshot.gateRemainingMillis)
+            gateDot?.progress = fraction
+            expandedGateFill?.scaleX = fraction
+            gateDot?.accent = gate.topic.accentArgb.toInt()
             expandedCountdown?.text = timeStr
         }
         val reelsApp = snapshot.reelsApp
         val reelsState = snapshot.reelsState
         if (reelsApp != null && reelsState != null) {
-            val label = if (snapshot.reelsLimit == null) {
-                "${reelsApp.shortLabel} ${reelsState.count}"
-            } else {
-                "${reelsApp.shortLabel} ${reelsState.count}/${snapshot.reelsLimit}"
+            val limit = snapshot.reelsLimit
+            val accent = reelsAccent(reelsState, limit, degraded)
+            compactReelsDot?.progress = reelsFraction(reelsState, limit)
+            compactReelsDot?.accent = accent
+            if (previous == null || previous.count != currentReelsCount || previous.degradedToday != degraded) {
+                val total = if (limit == null) "$currentReelsCount" else "$currentReelsCount / $limit"
+                val mood = ReelsMood.fromCount(currentReelsCount, degraded).label
+                val summary = "${reelsApp.label} · $total today · $mood"
+                expandedSummary?.text = summary
+                (expandedLock?.background as? GradientDrawable)?.setColor(accent)
+                compactReelsText?.let { number ->
+                    (number.parent as ViewGroup).contentDescription = summary
+                    number.text = currentReelsCount.toString()
+                    number.animate().cancel()
+                    number.translationY = 0f
+                    if (previous != null && previous.date == reelsState.date &&
+                        previous.count < currentReelsCount && !snapshot.reducedMotion &&
+                        ValueAnimator.areAnimatorsEnabled()
+                    ) {
+                        number.translationY = dpF(2f)
+                        number.animate().translationY(0f).setDuration(140L).start()
+                    }
+                }
             }
-            compactReelsText?.text = label
-            compactReelsDot?.progress = reelsFraction(reelsState, snapshot.reelsLimit)
-            compactReelsDot?.accent = reelsAccent(reelsState, snapshot.reelsLimit, degraded)
         }
     }
 
@@ -1346,7 +1390,7 @@ internal class DynamicIslandOverlay(
         }
     }
 
-    private fun progressBar(fraction: Float, accent: Int): View {
+    private fun progressBar(accent: Int): View {
         val frame = FrameLayout(context).apply {
             background = GradientDrawable().apply {
                 shape = GradientDrawable.RECTANGLE
@@ -1368,11 +1412,8 @@ internal class DynamicIslandOverlay(
                 FrameLayout.LayoutParams.MATCH_PARENT,
             ),
         )
-        frame.post {
-            val lp = fill.layoutParams
-            lp.width = (frame.width * fraction.coerceIn(0f, 1f)).toInt().coerceAtLeast(if (fraction > 0f) dp(4) else 0)
-            fill.layoutParams = lp
-        }
+        fill.pivotX = 0f
+        expandedGateFill = fill
         return frame
     }
 

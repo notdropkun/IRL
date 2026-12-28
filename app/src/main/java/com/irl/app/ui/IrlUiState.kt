@@ -113,7 +113,7 @@ data class UiTask(
 
 data class UiSettings(
     val onboarded: Boolean = false,
-    val goalMinutes: Int = 180,
+    val goalMinutes: Int = 240,
     val monitorEnabled: Boolean = true,
     val comparisonsEnabled: Boolean = true,
     val overallAwarenessEnabled: Boolean = true,
@@ -150,8 +150,8 @@ data class UiSettings(
     val radarEmptyPickupEnabled: Boolean = true,
     val radarScrollBoutEnabled: Boolean = true,
     val radarBedtimeEnabled: Boolean = true,
-    val bedtimeStartMinutes: Int? = 23 * 60,
-    val bedtimeEndMinutes: Int? = 7 * 60,
+    val bedtimeStartMinutes: Int? = 23 * 60 + 30,
+    val bedtimeEndMinutes: Int? = 6 * 60 + 30,
     val unlockedRioMilestones: Set<String> = emptySet(),
     val selectedRioCosmetic: String = "classic",
     val phoneGateEnabled: Boolean = true,

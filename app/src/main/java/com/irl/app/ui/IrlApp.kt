@@ -13,6 +13,8 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
@@ -81,6 +83,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
@@ -185,7 +188,7 @@ fun IrlApp(
                                 details = fatalError.details,
                                 onRestart = { onAction(IrlAction.DismissError) },
                                 onReport = { runCatching { uriHandler.openUri(com.irl.app.IrlDeveloperInfo.ISSUES_URL) } },
-                                onEmail = { runCatching { uriHandler.openUri(com.irl.app.IrlDeveloperInfo.EMAIL_URI) } },
+                                onContact = { runCatching { uriHandler.openUri(com.irl.app.IrlDeveloperInfo.DEVELOPER_URL) } },
                                 restartLabel = "Try again",
                             )
                         }
@@ -193,7 +196,7 @@ fun IrlApp(
                             val onboardingNavBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
                             CompositionLocalProvider(LocalDockClearance provides onboardingNavBottom) {
                                 Box(Modifier.fillMaxSize().fitInside(WindowInsetsRulers.Ime.current)) {
-                                    IrlTutorial(state, onAction, firstRun = true) { result ->
+                                    IrlTutorial(state, onAction) { result ->
                                         tutorialExit = result
                                         onAction(IrlAction.FinishOnboarding)
                                     }
@@ -207,7 +210,7 @@ fun IrlApp(
                         Modifier.align(Alignment.BottomCenter).widthIn(max = 590.dp).fillMaxWidth()
                             .navigationBarsPadding().imePadding()
                             .padding(horizontal = 18.dp)
-                            .padding(bottom = if (state.ready && state.settings.onboarded) 90.dp else 8.dp),
+                            .padding(bottom = if (state.ready && state.settings.onboarded) 104.dp else 8.dp),
                     )
                     AnimatedVisibility(
                         visible = !state.ready || (!startupCompleted && motion),
@@ -245,6 +248,7 @@ private fun MainNavigation(
     val currentExtension by rememberUpdatedState(creatorSettings)
     val dispatch = remember { { action: IrlAction -> currentAction(action) } }
     val layoutSign = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
+    val gearOrigin = TransformOrigin(if (layoutSign == 1) .9f else .1f, .08f)
     val travel = with(LocalDensity.current) { 10.dp.roundToPx() } * layoutSign
     val destination = entry?.destination
     val currentRoute by rememberUpdatedState(destination?.route)
@@ -317,7 +321,7 @@ private fun MainNavigation(
     val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
         CompositionLocalProvider(
-            LocalDockClearance provides (if (showTabs) 86.dp + navBottom else navBottom),
+            LocalDockClearance provides (if (showTabs) 104.dp + navBottom else navBottom),
             LocalFullScreenMoment provides { active -> fullScreenMoment = active },
         ) {
             Box(Modifier.fillMaxSize().then(backdrop?.takeIf { showTabs || destination?.route?.startsWith("settings") == true }?.capture() ?: Modifier)) {
@@ -342,6 +346,12 @@ private fun MainNavigation(
                         val direction = tabDirection(initialState.destination.route, targetState.destination.route)
                         when {
                             !motion -> EnterTransition.None
+                            targetState.destination.route == SETTINGS_ROUTE &&
+                                Tab.entries.any { it.route == initialState.destination.route } ->
+                                fadeIn(tween(155)) + scaleIn(
+                                    tween(220, easing = FastOutSlowInEasing), initialScale = .96f,
+                                    transformOrigin = gearOrigin,
+                                )
                             direction == 0 -> fadeIn(tween(155))
                             else -> fadeIn(tween(210, easing = FastOutSlowInEasing)) +
                                 slideInHorizontally(tween(210, easing = FastOutSlowInEasing)) { travel * direction }
@@ -351,6 +361,12 @@ private fun MainNavigation(
                         val direction = tabDirection(initialState.destination.route, targetState.destination.route)
                         when {
                             !motion -> ExitTransition.None
+                            initialState.destination.route == SETTINGS_ROUTE &&
+                                Tab.entries.any { it.route == targetState.destination.route } ->
+                                fadeOut(tween(160)) + scaleOut(
+                                    tween(160, easing = FastOutSlowInEasing), targetScale = .96f,
+                                    transformOrigin = gearOrigin,
+                                )
                             direction == 0 -> fadeOut(tween(110))
                             else -> fadeOut(tween(200, easing = FastOutSlowInEasing)) +
                                 slideOutHorizontally(tween(200, easing = FastOutSlowInEasing)) { -travel * direction / 2 }
@@ -373,24 +389,15 @@ private fun MainNavigation(
                     composable(SETTINGS_ROUTE) {
                         SettingsScreen(
                             currentState, dispatch, creatorSettings = currentExtension,
-                            onTutorial = { nav.navigate("tutorial") { launchSingleTop = true } },
                             onBack = { if (!nav.popBackStack()) selectTab(Tab.Home) },
                         )
                     }
                     composable(SETTINGS_REELS_ROUTE) {
                         SettingsScreen(
                             currentState, dispatch, creatorSettings = currentExtension,
-                            onTutorial = { nav.navigate("tutorial") { launchSingleTop = true } },
                             onBack = { if (!nav.popBackStack()) selectTab(Tab.Home) },
                             initialPanel = SettingsPanel.Reels,
                         )
-                    }
-                    composable("tutorial") {
-                        CompositionLocalProvider(LocalDockClearance provides navBottom) {
-                            Box(Modifier.fillMaxSize().fitInside(WindowInsetsRulers.Ime.current)) {
-                                IrlTutorial(currentState, dispatch, firstRun = false) { nav.popBackStack() }
-                            }
-                        }
                     }
                 }
             }
@@ -404,7 +411,7 @@ private fun MainNavigation(
                 }
             }
             if (current == Tab.Tasks || current == Tab.Ranked) {
-                Box(Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(end = 20.dp, bottom = 100.dp)) {
+                Box(Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(end = 20.dp, bottom = 114.dp)) {
                     MascotCompanion(current.route, currentState, sounds, celebration?.dialogueId.takeIf { current == Tab.Ranked }) {}
                 }
             }
@@ -551,14 +558,15 @@ private fun FloatingTabs(selected: Tab, reducedMotion: Boolean, backdrop: GlassB
 
     BoxWithConstraints(
         Modifier.navigationBarsPadding().imePadding()
-            .widthIn(max = 470.dp).fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp)
-            .shadow(9.dp, CircleShape, clip = false)
+            .widthIn(max = 510.dp).fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)
+            .shadow(10.dp, CircleShape, clip = false)
             .clip(CircleShape)
             .border(0.9.dp, liquidGlassEdge(colors), CircleShape)
             .touchGlareAndElastic(colors.highlight, CircleShape),
     ) {
         val dockWidth = maxWidth
-        val trackWidthPx = with(LocalDensity.current) { (dockWidth - 10.dp).toPx().coerceAtLeast(1f) }
+        val trackInset = 12.dp
+        val trackWidthPx = with(LocalDensity.current) { (dockWidth - trackInset).toPx().coerceAtLeast(1f) }
         val cellPx = trackWidthPx / Tab.entries.size
         // Observe on Initial pass on the Box wrapping the tab Row so press-and-drag works across tab children.
         val pointerTrackModifier = Modifier.pointerInput(trackWidthPx, cellPx, reducedMotion) {
@@ -613,10 +621,10 @@ private fun FloatingTabs(selected: Tab, reducedMotion: Boolean, backdrop: GlassB
                 }
             }
         }
-        LiquidGlassBacking(backdrop = backdrop, cornerRadius = 36.dp)
-        Box(Modifier.fillMaxWidth().padding(5.dp).then(pointerTrackModifier)) {
+        LiquidGlassBacking(backdrop = backdrop, cornerRadius = 43.dp)
+        Box(Modifier.fillMaxWidth().padding(6.dp).then(pointerTrackModifier)) {
             Box(Modifier.matchParentSize()) {
-                val cell = (dockWidth - 10.dp) / Tab.entries.size
+                val cell = (dockWidth - trackInset) / Tab.entries.size
                 val lensShape = CircleShape
                 Box(
                     Modifier
@@ -634,7 +642,7 @@ private fun FloatingTabs(selected: Tab, reducedMotion: Boolean, backdrop: GlassB
                 ) {
                     LiquidGlassBacking(
                         backdrop = backdrop,
-                        cornerRadius = 30.dp,
+                        cornerRadius = 37.dp,
                         selection = true,
                         touchPos = touchNorm,
                         touchStrength = if (isDragging) 1f else 0f,
@@ -656,7 +664,7 @@ private fun FloatingTabs(selected: Tab, reducedMotion: Boolean, backdrop: GlassB
                     )
                     val ink = if (active) colors.accentText else colors.secondaryText
                     Box(
-                        Modifier.weight(1f).heightIn(min = 60.dp).clip(CircleShape)
+                        Modifier.weight(1f).heightIn(min = 74.dp).clip(CircleShape)
                             .selectable(
                                 selected = active,
                                 interactionSource = interactions,
@@ -664,15 +672,15 @@ private fun FloatingTabs(selected: Tab, reducedMotion: Boolean, backdrop: GlassB
                                 role = Role.Tab,
                                 onClick = { onSelect(tab) },
                             )
-                            .padding(vertical = 7.dp),
+                            .padding(vertical = 8.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         Column(
                             Modifier.graphicsLayer { scaleX = scale.value; scaleY = scale.value },
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(3.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
-                            IrlGlyph(tab.icon, ink, Modifier.size(23.dp))
+                            IrlGlyph(tab.icon, ink, Modifier.size(27.dp))
                             Text(
                                 tab.title,
                                 color = ink,

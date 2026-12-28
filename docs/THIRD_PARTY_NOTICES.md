@@ -2,6 +2,12 @@
 
 ## Bundled Fonts
 
+### Bricolage Grotesque (`app/src/main/res/font/irl_bricolage_grotesque.ttf`)
+- Source: https://github.com/google/fonts/tree/main/ofl/bricolagegrotesque
+- SHA-256: `413E7357809DDD12FD80A96A8A396DE0E401638D4ACD3CB3E37532F0472AC682`
+- Copyright 2022 The Bricolage Grotesque Project Authors (https://github.com/ateliertriay/bricolage)
+- License: SIL Open Font License, Version 1.1 (full text at `assets/fonts/bricolage_grotesque_ofl.txt`)
+
 ### Space Grotesk (`app/src/main/res/font/irl_space_grotesk.ttf`)
 - Source: https://github.com/google/fonts/blob/main/ofl/spacegrotesk/SpaceGrotesk%5Bwght%5D.ttf (upstream: https://github.com/floriankarsten/space-grotesk)
 - SHA-256: `ACAD6DE1FC93436F5C0F1F4137751EF04F1AEA3063E7036535970FFCFBD79F72`
