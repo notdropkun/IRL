@@ -1,7 +1,7 @@
 plugins {
     id("com.android.application") version "9.5.3"
-    id("org.jetbrains.kotlin.plugin.compose") version "2.3.20"
-    id("com.google.devtools.ksp") version "2.3.14"
+    id("org.jetbrains.kotlin.plugin.compose") version "2.5.0"
+    id("com.google.devtools.ksp") version "2.3.16"
 }
 
 val githubReleaseRepository = providers.gradleProperty("irlGithubRepository").orElse("")
